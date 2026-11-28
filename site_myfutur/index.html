@@ -4,6 +4,141 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="My Futur : orientation, révisions et budget pour les élèves.">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#012F49">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Futur">
+<script>/* B.AI Pro : compteur de messages, code d'activation, parrainage, installation de l'appli. */
+(function(){
+  /* Liens de paiement : à remplir quand les comptes Wave / Orange Money / carte sont prêts. */
+  var PAY={wave:"",orange:"",card:"",contact:""};
+  var PRICE="1 000 FCFA";
+  function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
+  function dev(){
+    var d=store("mf.device");
+    if(!d||!/^[A-Za-z0-9-]{16,64}$/.test(d)){
+      d=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():("d"+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));
+      store("mf.device",d);
+    }
+    return d;
+  }
+  var st={pro:false,left:null,pro_until:null,bonus:0,referrals:0,daily:15};
+  function en(){try{return (JSON.parse(store("myfutur.v1")||"{}").settings||{}).lang==="en";}catch(e){return false;}}
+  function L(f,e){return en()?e:f;}
+  async function post(url,body){
+    var r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    var j=null;try{j=await r.json();}catch(e){}
+    return {status:r.status,data:j};
+  }
+  async function refresh(){
+    try{var r=await post("/api/pro",{action:"status",device:dev()});if(r.data&&r.data.ok){Object.assign(st,r.data);paint();}}catch(e){}
+  }
+  function note(q){if(q){st.pro=!!q.pro;if(q.left!=null)st.left=q.left;paint();}}
+  function fmtDate(s){try{return new Date(s).toLocaleDateString(en()?"en-GB":"fr-FR",{day:"numeric",month:"long"});}catch(e){return "";}}
+  function shareUrl(){return location.origin+"/?ref="+encodeURIComponent(dev());}
+  var css=".mfpro{font-weight:800!important;font-size:11px!important;letter-spacing:.04em;width:auto!important;min-width:44px;padding:0 9px!important}.top .brand b{white-space:nowrap}@media(max-width:380px){.top .brand b{font-size:.85em}}"+
+  ".mfpro.on{background:#780001!important;color:#FEF0D5!important}"+
+  "#mfpro-ov{position:fixed;inset:0;z-index:9999;background:rgba(1,47,73,.55);display:flex;align-items:flex-end;justify-content:center}"+
+  "#mfpro-ov[hidden]{display:none}"+
+  "#mfpro{background:#FEF0D5;color:#012F49;width:100%;max-width:480px;max-height:92vh;overflow:auto;border-radius:28px 28px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.25);font-family:inherit}"+
+  "@media(min-width:600px){#mfpro-ov{align-items:center}#mfpro{border-radius:28px}}"+
+  "#mfpro h2{font-family:'Edu NSW ACT Cursive',cursive;font-size:34px;margin:0 0 4px;color:#780001}"+
+  "#mfpro .st{background:#012F49;color:#FEF0D5;border-radius:18px;padding:12px 14px;margin:10px 0;font-weight:600}"+
+  "#mfpro ul{margin:8px 0 12px 0;padding-left:20px;line-height:1.5}"+
+  "#mfpro .pay{display:grid;gap:8px;margin:10px 0}"+
+  "#mfpro .b{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:999px;border:0;font:700 15px inherit;font-family:inherit;cursor:pointer;text-decoration:none;padding:0 18px}"+
+  "#mfpro .b1{background:#C11020;color:#fff}#mfpro .b2{background:#fff;color:#012F49;border:2px solid #012F49}"+
+  "#mfpro .row{display:flex;gap:8px;margin-top:8px}#mfpro input{flex:1;min-width:0;min-height:48px;border-radius:999px;border:2px solid #012F49;padding:0 16px;font:600 16px inherit;font-family:inherit;text-transform:uppercase;background:#fff;color:#012F49}"+
+  "#mfpro .msg{min-height:20px;margin:6px 4px;font-weight:600}#mfpro .ok{color:#1d6b3a}#mfpro .ko{color:#C11020}"+
+  "#mfpro hr{border:0;border-top:1px dashed rgba(1,47,73,.3);margin:16px 0}"+
+  "#mfpro .x{float:right;background:none;border:0;font-size:28px;line-height:1;color:#012F49;cursor:pointer;min-width:44px;min-height:44px}"+
+  "#mfpro small{opacity:.8;display:block;line-height:1.4}";
+  function el(h){var d=document.createElement("div");d.innerHTML=h;return d.firstElementChild;}
+  var ov,box,lastFocus;
+  function build(){
+    if(ov)return;
+    ov=el('<div id="mfpro-ov" hidden><div id="mfpro" role="dialog" aria-modal="true" aria-labelledby="mfpro-t"></div></div>');
+    box=ov.firstChild;document.body.appendChild(ov);
+    ov.addEventListener("click",function(e){if(e.target===ov)close();});
+    document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!ov.hidden)close();});
+  }
+  function statusLine(){
+    if(st.pro)return L("Tu es en Pro jusqu'au ","You're Pro until ")+fmtDate(st.pro_until)+L(". Jusqu'à 200 messages par jour."," . Up to 200 messages a day.");
+    if(st.left==null)return L("Version gratuite : 15 messages par jour.","Free version: 15 messages a day.");
+    return L("Version gratuite : il te reste ","Free version: ")+st.left+L(" message"+(st.left>1?"s":"")+" aujourd'hui."," message"+(st.left>1?"s":"")+" left today.");
+  }
+  function render(reason){
+    var head=reason==="quota"?L("Tu as utilisé tes messages gratuits du jour.","You've used today's free messages."):reason==="busy"?L("B.AI est très demandé en ce moment. Réessaie dans quelques minutes.","B.AI is very busy right now. Try again in a few minutes."):"";
+    var pays=[];
+    if(PAY.wave)pays.push('<a class="b b1" href="'+PAY.wave+'" target="_blank" rel="noopener">'+L("Payer avec Wave","Pay with Wave")+'</a>');
+    if(PAY.orange)pays.push('<a class="b b1" href="'+PAY.orange+'" target="_blank" rel="noopener">'+L("Payer avec Orange Money","Pay with Orange Money")+'</a>');
+    if(PAY.card)pays.push('<a class="b b2" href="'+PAY.card+'" target="_blank" rel="noopener">'+L("Payer par carte","Pay by card")+'</a>');
+    var how=pays.length?'<div class="pay">'+pays.join("")+'</div><small>'+L("Après le paiement, tu reçois un code. Saisis-le ci-dessous.","After paying you get a code. Enter it below.")+'</small>'
+      :'<small>'+L("Le paiement en ligne (Wave, Orange Money, carte) arrive bientôt. ","Online payment (Wave, Orange Money, card) is coming soon. ")+(PAY.contact?L("En attendant, demande ton code ici : ","Meanwhile, ask for your code here: ")+'<a href="'+PAY.contact+'" target="_blank" rel="noopener">'+L("contacter My Futur","contact My Futur")+'</a>.':L("En attendant, si tu as reçu un code, saisis-le ci-dessous.","Meanwhile, if you got a code, enter it below."))+'</small>';
+    box.innerHTML='<button class="x" type="button" aria-label="'+L("Fermer","Close")+'" data-x>×</button>'+
+      '<h2 id="mfpro-t">B.AI Pro</h2>'+(head?'<p style="font-weight:700;margin:4px 0">'+head+'</p>':'')+
+      '<div class="st">'+statusLine()+(st.bonus&&!st.pro?'<br><small>'+L("Dont ","Including ")+st.bonus+L(" messages bonus offerts par tes invitations."," bonus messages from your invites.")+'</small>':'')+'</div>'+
+      (st.pro?'':'<b>'+PRICE+L(" par mois"," per month")+'</b><ul><li>'+L("200 messages par jour au lieu de 15","200 messages a day instead of 15")+'</li><li>'+L("Réponses plus longues et plus détaillées","Longer, more detailed answers")+'</li><li>'+L("Assez de messages pour tes fiches, quiz, PDF et PowerPoint","Enough messages for flashcards, quizzes, PDF and PowerPoint")+'</li></ul>'+how)+
+      '<div class="row"><input id="mfpro-code" autocomplete="one-time-code" placeholder="'+L("Code Pro","Pro code")+'" aria-label="'+L("Code Pro","Pro code")+'"><button class="b b1" type="button" data-redeem>'+L("Activer","Activate")+'</button></div>'+
+      '<div class="msg" id="mfpro-msg" role="status"></div><hr>'+
+      '<b>'+L("Invite tes amis","Invite your friends")+'</b><small>'+L("Pour chaque ami qui ouvre My Futur avec ton lien, tu gagnes 10 messages bonus (et lui 5).","For each friend who opens My Futur with your link, you get 10 bonus messages (and they get 5).")+(st.referrals?' '+L("Amis invités : ","Friends invited: ")+st.referrals+'.':'')+'</small>'+
+      '<div class="row"><button class="b b2" type="button" data-share style="flex:1">'+L("Partager mon lien","Share my link")+'</button></div>'+
+      (installable()?'<hr><b>'+L("Installer l'appli","Install the app")+'</b><small>'+installHelp()+'</small>'+(deferred?'<div class="row"><button class="b b2" type="button" data-install style="flex:1">'+L("Installer My Futur","Install My Futur")+'</button></div>':''):'');
+    box.querySelector("[data-x]").onclick=close;
+    box.querySelector("[data-redeem]").onclick=redeem;
+    box.querySelector("#mfpro-code").onkeydown=function(e){if(e.key==="Enter")redeem();};
+    box.querySelector("[data-share]").onclick=share;
+    var ib=box.querySelector("[data-install]");if(ib)ib.onclick=install;
+  }
+  async function redeem(){
+    var inp=box.querySelector("#mfpro-code"),m=box.querySelector("#mfpro-msg"),c=inp.value.trim();
+    if(!c){inp.focus();return;}
+    m.className="msg";m.textContent=L("Vérification…","Checking…");
+    try{
+      var r=await post("/api/pro",{action:"redeem",device:dev(),code:c});
+      var d=r.data||{};
+      if(d.ok){st.pro=true;st.pro_until=d.pro_until;render();paint();var m2=box.querySelector("#mfpro-msg");m2.className="msg ok";m2.textContent=L("Bienvenue en Pro ! Valable jusqu'au ","Welcome to Pro! Valid until ")+fmtDate(d.pro_until)+".";}
+      else{m.className="msg ko";m.textContent=d.reason==="too_many"?L("Trop d'essais aujourd'hui. Réessaie demain.","Too many tries today. Try again tomorrow."):d.reason==="expired"?L("Ce code a expiré.","This code has expired."):L("Ce code n'est pas valable. Vérifie les lettres.","This code isn't valid. Check the letters.");}
+    }catch(e){m.className="msg ko";m.textContent=L("Pas de connexion. Réessaie.","No connection. Try again.");}
+  }
+  async function share(){
+    var u=shareUrl(),t=L("Je révise et je prépare mon orientation avec My Futur. Essaie, c'est gratuit : ","I study and plan my future with My Futur. Try it, it's free: ");
+    try{if(navigator.share){await navigator.share({title:"My Futur",text:t,url:u});return;}}catch(e){if(e&&e.name==="AbortError")return;}
+    try{await navigator.clipboard.writeText(t+u);var m=box.querySelector("#mfpro-msg");m.className="msg ok";m.textContent=L("Lien copié. Colle-le dans WhatsApp.","Link copied. Paste it in WhatsApp.");}
+    catch(e){window.open("https://wa.me/?text="+encodeURIComponent(t+u),"_blank","noopener");}
+  }
+  function open(reason){build();lastFocus=document.activeElement;render(reason);ov.hidden=false;setTimeout(function(){var x=box.querySelector("[data-x]");if(x)x.focus();},30);refresh().then(function(){if(!ov.hidden&&!reason)render();});}
+  function close(){if(!ov)return;ov.hidden=true;try{lastFocus&&lastFocus.focus();}catch(e){}}
+  function paint(){Array.prototype.forEach.call(document.querySelectorAll(".mfpro"),function(b){b.classList.toggle("on",!!st.pro);b.title=st.pro?"Pro":(st.left!=null?st.left+L(" messages restants"," messages left"):"");});}
+  /* installation */
+  var deferred=null;
+  window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferred=e;});
+  function standalone(){return (window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone;}
+  function installable(){return !standalone();}
+  function installHelp(){
+    var ua=navigator.userAgent||"";
+    if(/iPhone|iPad|iPod/.test(ua))return L("Sur iPhone : ouvre ce site dans Safari, touche le bouton Partager (carré avec une flèche), puis « Sur l'écran d'accueil ».","On iPhone: open this site in Safari, tap Share (square with arrow), then \"Add to Home Screen\".");
+    if(deferred)return L("My Futur s'ajoute à ton écran d'accueil, comme une vraie appli. Il marche aussi sans connexion pour le budget et les révisions.","My Futur is added to your home screen like a real app. Budget and revision also work offline.");
+    return L("Dans Chrome : touche les ⋮ en haut à droite, puis « Ajouter à l'écran d'accueil » ou « Installer l'application ».","In Chrome: tap ⋮ at the top right, then \"Add to Home screen\" or \"Install app\".");
+  }
+  async function install(){if(!deferred)return;deferred.prompt();try{await deferred.userChoice;}catch(e){}deferred=null;render();}
+  /* parrainage à la première visite */
+  (function(){
+    try{
+      var p=new URLSearchParams(location.search),ref=p.get("ref");
+      var isNew=!store("mf.device");dev();
+      if(ref&&isNew&&ref!==dev())post("/api/pro",{action:"referral",device:dev(),ref:ref}).then(refresh);
+      if(ref)history.replaceState(null,"",location.pathname+location.hash);
+    }catch(e){}
+  })();
+  if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});
+  window.MFPro={open:open,close:close,note:note,device:dev,refresh:refresh};
+  (function(){var s=document.createElement("style");s.textContent=css;document.head.appendChild(s);})();
+  document.addEventListener("DOMContentLoaded",function(){refresh();});
+})();
+</script>
 <script>/* My Futur hors Claude : l'assistant passe par /api/chat (DeepSeek, clé cachée sur le serveur). */
 (function(){
   function err(code){var e=new Error(code);e.code=code;return e;}
@@ -18,6 +153,7 @@
     var r;
     try{r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:signal});}
     catch(e){if(e&&e.name==="AbortError")throw err("aborted");throw err("network");}
+    if(r.status===402){var j={};try{j=await r.json();}catch(e){}if(window.MFPro)MFPro.open(j.error==="busy"?"busy":"quota");throw err(j.error==="busy"?"busy":"quota");}
     if(!r.ok){var c=r.status===413?"prompt_too_large":r.status===429?"rate_limited":r.status===400?"invalid_request":"server_error";throw err(c);}
     return r.json();
   }
@@ -26,7 +162,8 @@
     var msgs=toMsgs(input,opts),tools=opts.tools||null,map={};
     var defs=tools?tools.map(function(t){map[t.name]=t;return {type:"function",function:{name:t.name,description:t.description||"",parameters:t.inputSchema||{type:"object",properties:{}}}};}):null;
     for(var round=0;round<6;round++){
-      var d=await call({messages:msgs,tools:defs,json:!!opts._json},opts.signal);
+      var d=await call({device:window.MFPro?MFPro.device():"",messages:msgs,tools:defs},opts.signal);
+      if(d&&d.quota&&window.MFPro)MFPro.note(d.quota);
       var msg=d&&d.message||{};
       if(msg.tool_calls&&msg.tool_calls.length&&defs){
         msgs.push({role:"assistant",content:msg.content||"",tool_calls:msg.tool_calls});
@@ -966,6 +1103,8 @@ function errCopy(c){
     empty_completion:L("La réponse est arrivée vide. Appuie de nouveau sur le bouton.","The answer came back empty. Press the button again."),
     prompt_too_large:L("Le texte est trop long. Envoie un chapitre à la fois.","The text is too long. Send one chapter at a time."),
     refused:L("L'assistant ne peut pas répondre à cette demande. Reformule-la.","The assistant can't answer this request. Rephrase it."),
+    quota:L("Tu as utilisé tes 15 messages gratuits du jour. Passe à B.AI Pro (bouton PRO en haut) ou reviens demain.","You've used your 15 free messages today. Go Pro (PRO button at the top) or come back tomorrow."),
+    busy:L("B.AI est très demandé en ce moment. Réessaie dans quelques minutes.","B.AI is very busy right now. Try again in a few minutes."),
     sampling_disabled:L("L'assistant n'est pas disponible sur ce compte.","The assistant isn't available on this account.")})[c]||(L("Ça n'a pas marché. Réessaie dans un instant.","That didn't work. Try again in a moment.")+(c?" ("+String(c).slice(0,40)+")":""));
 }
 function toast(t,undo){var e=document.getElementById("toast");e.textContent=t;ui.undo=undo||null;if(undo){var b=document.createElement("button");b.type="button";b.className="undo";b.dataset.act="undo";b.textContent=L("Annuler","Undo");e.appendChild(b);}e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true;ui.undo=null;},undo?6000:2600);}
@@ -1142,7 +1281,7 @@ function effDark(){
 function numf(n){return nf(0).format(Math.round(n));}
 function header(photo){
   var dark=effDark();
-  return '<div class="top'+(photo?' onphoto':'')+'"><div class="brand">'+logo(photo?40:38)+'<b>My Futur</b></div><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="tbtn" data-act="theme" aria-label="'+(dark?L("Passer au thème clair","Switch to light theme"):L("Passer au thème sombre","Switch to dark theme"))+'">'+ic(dark?"sun":"moon")+'</button><button class="avatar" data-act="tab" data-tab="profil" aria-label="'+L("Mon profil","My profile")+'">'+esc((S.profile.name||"?").charAt(0).toUpperCase())+'</button></div></div>';
+  return '<div class="top'+(photo?' onphoto':'')+'"><div class="brand">'+logo(photo?40:38)+'<b>My Futur</b></div><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="tbtn mfpro" type="button" onclick="MFPro.open()" aria-label="B.AI Pro">PRO</button><button class="tbtn" data-act="theme" aria-label="'+(dark?L("Passer au thème clair","Switch to light theme"):L("Passer au thème sombre","Switch to dark theme"))+'">'+ic(dark?"sun":"moon")+'</button><button class="avatar" data-act="tab" data-tab="profil" aria-label="'+L("Mon profil","My profile")+'">'+esc((S.profile.name||"?").charAt(0).toUpperCase())+'</button></div></div>';
 }
 function langBar(){
   var l=lang();
