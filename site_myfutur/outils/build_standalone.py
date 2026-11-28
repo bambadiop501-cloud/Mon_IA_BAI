@@ -8,7 +8,7 @@ reps=[("ton compte Claude","ton compte"),("your Claude account","your account"),
 ("Answers are written by Claude, an AI.","Answers are written by B.AI, an AI."),
 ('<meta name="claude:viewport-fit-sides" content="cover">\n','')]
 reps+=[('<button class="tbtn" data-act="theme"','<button class="tbtn mfpro" type="button" onclick="MFPro.open()" aria-label="B.AI Pro">PRO</button><button class="tbtn" data-act="theme"'),
-('    sampling_disabled:L(','    quota:L("Tu as utilisé tes 15 messages gratuits du jour. Passe à B.AI Pro (bouton PRO en haut) ou reviens demain.","You\'ve used your 15 free messages today. Go Pro (PRO button at the top) or come back tomorrow."),\n    busy:L("B.AI est très demandé en ce moment. Réessaie dans quelques minutes.","B.AI is very busy right now. Try again in a few minutes."),\n    sampling_disabled:L(')]
+('    sampling_disabled:L(','    quota:L("Tu as utilisé ton crédit gratuit du jour. Passe à B.AI Pro (bouton PRO en haut) ou reviens demain.","You\'ve used today\'s free credit. Go Pro (PRO button at the top) or come back tomorrow."),\n    pro_limit:L("Tu as atteint la limite Pro du jour. Elle revient demain.","You\'ve reached today\'s Pro limit. It resets tomorrow."),\n    busy:L("B.AI est très demandé en ce moment. Réessaie dans quelques minutes.","B.AI is very busy right now. Try again in a few minutes."),\n    sampling_disabled:L(')]
 for a,b in reps:
     assert a in src,a; src=src.replace(a,b)
 import patch_bai3

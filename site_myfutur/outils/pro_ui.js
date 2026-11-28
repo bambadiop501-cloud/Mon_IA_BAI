@@ -68,9 +68,9 @@
   }
   function fmtPhone(p){p=String(p||"");if(/^221\d{9}$/.test(p)){p=p.slice(3);return p.slice(0,2)+" "+p.slice(2,5)+" "+p.slice(5,7)+" "+p.slice(7);}return "+"+p;}
   function statusLine(){
-    if(st.pro)return L("Tu es en Pro jusqu'au ","You're Pro until ")+fmtDate(st.pro_until)+L(". Jusqu'à 200 messages par jour.",". Up to 200 messages a day.");
-    if(st.left==null)return L("Version gratuite : 15 messages par jour.","Free version: 15 messages a day.");
-    return L("Version gratuite : il te reste ","Free version: ")+st.left+L(" message"+(st.left>1?"s":"")+" aujourd'hui."," message"+(st.left>1?"s":"")+" left today.");
+    if(st.pro)return L("Tu es en Pro jusqu'au ","You're Pro until ")+fmtDate(st.pro_until)+L(". Il te reste environ ",". About ")+(st.left!=null?st.left:"80")+L(" messages aujourd'hui."," messages left today.");
+    if(st.left==null)return L("Version gratuite : environ 15 messages par jour.","Free version: about 15 messages a day.");
+    return L("Version gratuite : il te reste environ ","Free version: about ")+st.left+L(" message"+(st.left>1?"s":"")+" aujourd'hui."," message"+(st.left>1?"s":"")+" left today.");
   }
   var view="main";
   function cardUrl(){if(!PAY.card)return "";return PAY.card+(PAY.card.indexOf("?")<0?"?":"&")+"checkout[custom][device]="+encodeURIComponent(dev());}
@@ -132,7 +132,7 @@
         '<div class="msg" id="mfpro-msg" role="status"></div><button class="lnk" type="button" data-go="main">← '+L("Retour","Back")+'</button>';
       box.querySelector("[data-send]").onclick=payreq;
     }else{
-      var head=reason==="deep"?L("« Réfléchir plus » utilise un modèle plus puissant pour les problèmes difficiles. Il est inclus dans B.AI Pro.","\"Think harder\" uses a stronger model for hard problems. It's included in B.AI Pro."):reason==="quota"?L("Tu as utilisé tes messages gratuits du jour.","You've used today's free messages."):reason==="busy"?L("B.AI est très demandé en ce moment. Réessaie dans quelques minutes.","B.AI is very busy right now. Try again in a few minutes."):"";
+      var head=reason==="pro_limit"?L("Tu as atteint la limite Pro du jour. Elle protège le service pour tout le monde et revient demain.","You've reached today's Pro limit. It keeps the service running for everyone and resets tomorrow."):reason==="deep"?L("« Réfléchir plus » utilise un modèle plus puissant pour les problèmes difficiles. Il est inclus dans B.AI Pro.","\"Think harder\" uses a stronger model for hard problems. It's included in B.AI Pro."):reason==="quota"?L("Tu as utilisé tes messages gratuits du jour.","You've used today's free messages."):reason==="busy"?L("B.AI est très demandé en ce moment. Réessaie dans quelques minutes.","B.AI is very busy right now. Try again in a few minutes."):"";
       var pays=[];
       if(PAY.wave)pays.push('<a class="b b1" href="'+PAY.wave+'" target="_blank" rel="noopener" data-wave>'+L("Payer avec Wave","Pay with Wave")+'</a>');
       if(PAY.orange)pays.push('<a class="b b1" href="'+PAY.orange+'" target="_blank" rel="noopener" data-wave>'+L("Payer avec Orange Money","Pay with Orange Money")+'</a>');
@@ -140,7 +140,7 @@
       var wait=st.pending?'<div class="st wait">'+L("Paiement en cours de vérification. Ton Pro s'activera tout seul ici, en général dans la journée.","Payment being checked. Pro will turn on here by itself, usually within the day.")+'</div>':'';
       box.innerHTML=x+'<h2 id="mfpro-t">B.AI Pro</h2>'+(head?'<p style="font-weight:700;margin:4px 0">'+head+'</p>':'')+
         '<div class="st">'+statusLine()+(st.bonus&&!st.pro?'<br><small>'+L("Dont ","Including ")+st.bonus+L(" messages bonus offerts par tes invitations."," bonus messages from your invites.")+'</small>':'')+'</div>'+wait+
-        (st.pro?'':'<b>'+PRICE+L(" par mois"," per month")+'</b><ul><li>'+L("200 messages par jour au lieu de 15","200 messages a day instead of 15")+'</li><li>'+L("Réponses plus longues et plus détaillées","Longer, more detailed answers")+'</li><li>'+L("« Réfléchir plus » : un modèle plus puissant pour les exercices difficiles","\"Think harder\": a stronger model for hard exercises")+'</li><li>'+L("Assez de messages pour tes fiches, quiz, PDF et PowerPoint","Enough messages for flashcards, quizzes, PDF and PowerPoint")+'</li></ul>'+
+        (st.pro?'':'<b>'+PRICE+L(" par mois"," per month")+'</b><ul><li>'+L("Environ 80 messages par jour au lieu de 15","About 80 messages a day instead of 15")+'</li><li>'+L("Réponses plus longues et plus détaillées","Longer, more detailed answers")+'</li><li>'+L("« Réfléchir plus » : un modèle plus puissant pour les exercices difficiles","\"Think harder\": a stronger model for hard exercises")+'</li><li>'+L("Assez de messages pour tes fiches, quiz, PDF et PowerPoint","Enough messages for flashcards, quizzes, PDF and PowerPoint")+'</li></ul>'+
           (pays.length?'<div class="pay">'+pays.join("")+'</div>':'')+
           (PAY.wave||PAY.orange?'<div class="row"><button class="b b2" type="button" data-go="paid" style="flex:1">'+L("J'ai payé avec Wave","I've paid with Wave")+'</button></div><small>'+L("Après le paiement Wave, touche « J'ai payé » : ton Pro s'activera tout seul ici.","After paying with Wave, tap \"I've paid\": Pro will turn on here by itself.")+'</small>':''))+
         '<hr><b>'+L("Mon compte","My account")+'</b>'+accountBlock()+

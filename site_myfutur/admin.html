@@ -56,6 +56,7 @@ var pass="";try{pass=sessionStorage.getItem("mfadmin")||"";}catch(e){}
 function $(i){return document.getElementById(i);}
 function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function tel(p){p=String(p||"");if(/^221\d{9}$/.test(p)){p=p.slice(3);return p.slice(0,2)+" "+p.slice(2,5)+" "+p.slice(5,7)+" "+p.slice(7);}return "+"+p;}
+function fcfa(u){return "≈ "+Math.round((Number(u)||0)*600/1e6).toLocaleString("fr-FR")+" FCFA";}
 function when(s){try{return new Date(s).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});}catch(e){return "";}}
 async function call(action,arg){
   var r=await fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pass:pass,action:action,arg:arg||{}})});
@@ -68,7 +69,7 @@ async function load(){
   var d=await call("list");if(!d.ok)return;
   $("login").hidden=true;$("app").hidden=false;
   var s=d.stats;
-  $("stats").innerHTML=[["Élèves (appareils)",s.devices],["Comptes",s.accounts],["Pro en cours",s.pro_now],["Actifs aujourd'hui",s.active_today],["Messages aujourd'hui",s.msgs_today],["Codes libres",s.free_codes],["Paiements carte",s.card_payments]].map(function(x){return '<div><b>'+x[1]+'</b><span>'+x[0]+'</span></div>';}).join("");
+  $("stats").innerHTML=[["Élèves (appareils)",s.devices],["Comptes",s.accounts],["Pro en cours",s.pro_now],["Actifs aujourd'hui",s.active_today],["Messages aujourd'hui",s.msgs_today],["Codes libres",s.free_codes],["Paiements carte",s.card_payments],["Coût IA aujourd'hui",fcfa(s.cost_today)],["Coût IA sur 30 jours",fcfa(s.cost_30d)]].map(function(x){return '<div><b>'+x[1]+'</b><span>'+x[0]+'</span></div>';}).join("");
   $("pending").innerHTML=d.pending.length?d.pending.map(function(p){return '<div class="card"><div class="tel">'+tel(p.phone)+'</div><div class="muted">'+when(p.created_at)+' · '+p.amount+' FCFA'+(p.ref?' · réf. '+esc(p.ref):'')+(p.has_account?' · a un compte':'')+'</div><div class="row"><button class="b ok" data-a="approve" data-id="'+p.id+'">Valider (1 mois)</button><button class="b ko" data-a="reject" data-id="'+p.id+'">Refuser</button></div></div>';}).join(""):'<p class="muted">Aucune demande en attente.</p>';
   $("recent").innerHTML=d.recent.length?d.recent.map(function(p){return tel(p.phone)+' · '+(p.status==="approved"?"validé":"refusé")+' · '+when(p.decided_at);}).join("<br>"):"Rien pour l'instant.";
 }

@@ -13,7 +13,7 @@
   }
   async function quotaFail(r){var j={};try{j=await r.json();}catch(e){}
     if(j.error==="pro_only"||j.error==="deep_limit"){if(window.MFDeep)MFDeep.set(false);if(j.error==="pro_only"&&window.MFPro)MFPro.open("deep");throw err(j.error);}
-    var c=j.error==="busy"?"busy":"quota";if(window.MFPro)MFPro.open(c);throw err(c);}
+    var c=j.error==="busy"?"busy":j.error==="pro_limit"?"pro_limit":"quota";if(window.MFPro)MFPro.open(c);throw err(c);}
   function httpErr(r){return err(r.status===413?"prompt_too_large":r.status===429?"rate_limited":r.status===400?"invalid_request":"server_error");}
   async function post(body,signal){
     var r;

@@ -1,5 +1,17 @@
-// Relais vers DeepSeek : la clé reste sur le serveur. Chaque appel est compté (gratuit : 15 messages/jour, Pro : 200).
+// Relais vers DeepSeek : la clé reste sur le serveur. Chaque réponse est comptée selon ses vrais tokens (budget quotidien en coût réel).
 const { api, readBody, sameOrigin } = require("./_db.js");
+// Prix en micro-dollars par token (tarifs DeepSeek « heures de pointe », hypothèse prudente).
+const PRICES = {
+  "deepseek-flash": { miss: 0.44, hit: 0.11, out: 1.32 },
+  "deepseek-v4-pro": { miss: 1.32, hit: 0.33, out: 3.96 },
+};
+function costOf(model, u) {
+  if (!u) return 0;
+  const p = PRICES[model] || PRICES["deepseek-flash"];
+  const hit = u.prompt_cache_hit_tokens || 0;
+  const miss = u.prompt_cache_miss_tokens != null ? u.prompt_cache_miss_tokens : Math.max(0, (u.prompt_tokens || 0) - hit);
+  return Math.ceil(miss * p.miss + hit * p.hit + (u.completion_tokens || 0) * p.out);
+}
 module.exports = async (req, res) => {
   if (req.method !== "POST") { res.status(405).json({ error: "method" }); return; }
   const key = process.env.DEEPSEEK_API_KEY || process.env.Deepseek_Api_key || process.env.DEEPSEEK_KEY;
@@ -45,7 +57,7 @@ module.exports = async (req, res) => {
     max_tokens: deep ? 6000 : q.pro ? 3000 : 1800, reasoning_effort: deep ? "high" : q.pro ? "high" : "low" };
   if (Array.isArray(body.tools) && body.tools.length) payload.tools = body.tools.slice(0, 20);
   const stream = body.stream === true;
-  if (stream) payload.stream = true;
+  if (stream) { payload.stream = true; payload.stream_options = { include_usage: true }; }
   try {
     const r = await fetch("https://api.deepseek.com/chat/completions", {
       method: "POST",
@@ -59,13 +71,27 @@ module.exports = async (req, res) => {
       res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
       res.setHeader("Cache-Control", "no-cache, no-transform");
       res.setHeader("X-Accel-Buffering", "no");
-      res.write("data: " + JSON.stringify({ mf_quota: { pro: !!q.pro, left: q.left } }) + "\n\n");
-      const reader = r.body.getReader();
-      for (;;) { const { done, value } = await reader.read(); if (done) break; res.write(Buffer.from(value)); }
+      // (le solde à jour est envoyé à la fin, une fois le coût réel compté)
+      const reader = r.body.getReader(); const dec = new TextDecoder(); let tail = "", usage = null;
+      for (;;) {
+        const { done, value } = await reader.read(); if (done) break;
+        res.write(Buffer.from(value));
+        tail += dec.decode(value, { stream: true });
+        const lines = tail.split("\n"); tail = lines.pop();
+        for (const l of lines) if (l.indexOf('"usage"') >= 0 && l.startsWith("data:")) { try { const j = JSON.parse(l.slice(5)); if (j.usage) usage = j.usage; } catch (e) {} }
+      }
+      if (tail.indexOf('"usage"') >= 0) { try { const j = JSON.parse(tail.replace(/^data:/, "")); if (j.usage) usage = j.usage; } catch (e) {} }
+      // Le coût réel de cette réponse est compté maintenant, d'après les tokens.
+      try {
+        const c = await api("charge", body.device, String(costOf(payload.model, usage)), req);
+        if (c && c.ok) res.write("data: " + JSON.stringify({ mf_quota: { pro: !!c.pro, left: c.left } }) + "\n\n");
+      } catch (e) {}
       res.end();
       return;
     }
     const d = await r.json();
-    res.status(200).json({ message: (d.choices && d.choices[0] && d.choices[0].message) || {}, quota: { pro: !!q.pro, left: q.left } });
+    let quota = { pro: !!q.pro, left: q.left };
+    try { const c = await api("charge", body.device, String(costOf(payload.model, d.usage)), req); if (c && c.ok) quota = { pro: !!c.pro, left: c.left }; } catch (e) {}
+    res.status(200).json({ message: (d.choices && d.choices[0] && d.choices[0].message) || {}, quota });
   } catch (e) { res.status(502).json({ error: "network" }); }
 };
