@@ -134,3 +134,18 @@ def test_formules_et_prof():
     exec(bloc, ns)
     assert ns["formules"](r"On a \(x^2=4\) donc \[x = \pm 2\]") == "On a $x^2=4$ donc $$x = \\pm 2$$"
     assert "Mode Prof pas à pas" in cerveau.consignes([], prof=True) and "Mode Prof" not in cerveau.consignes([])
+
+
+def test_pdf_code_tableaux_et_echecs():
+    contenu = ("# Python\n```python\nnom = \"Awa\"        # str\nfor i in range(3):\n    print(i)\n```\n"
+               "| Type | Exemple |\n|---|:---:|\n| `int` | `42` |\n\n- **Gras** et `code` --x-- ~~y~~\n" + "z" * 300)
+    data = outils.creer_pdf("Fiche Python", contenu, [])
+    assert data[:4] == b"%PDF" and len(data) > 5000
+    tour = cerveau.Tour(memoire=[], galerie=[])
+    orig = outils.creer_pdf
+    outils.creer_pdf = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("x"))
+    try:
+        assert "UNE seule fois" in cerveau.executer("creer_pdf", {"titre": "a", "contenu": "b"}, tour)
+        assert "N'essaie plus" in cerveau.executer("creer_pdf", {"titre": "a", "contenu": "b"}, tour)
+    finally:
+        outils.creer_pdf = orig

@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 from fpdf import FPDF
+from fpdf.enums import XPos, YPos
 from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
@@ -432,6 +433,72 @@ def _poser_image(pdf: FPDF, illus: dict, max_h: float = 95) -> None:
     pdf.ln(4)
 
 
+def _texte_md(t: str) -> str:
+    """Garde le gras (**…**), retire ce que fpdf2 interpréterait de travers (code `…`, --, ~~, __)."""
+    t = re.sub(r"`([^`]*)`", r"\1", t).replace("`", "")
+    return t.replace("--", "–").replace("~~", "").replace("__", "")
+
+
+def _texte_simple(t: str) -> str:
+    return _texte_md(t).replace("**", "")
+
+
+def _ligne(pdf, texte: str, h: float, retrait: float = 0, gras: bool = False) -> None:
+    """Une ligne de texte qui ne fait jamais échouer le document : avec gras, sinon sans, sinon ignorée."""
+    largeur = pdf.w - pdf.l_margin - pdf.r_margin - retrait
+    for essai in (True, False):
+        try:
+            pdf.set_x(pdf.l_margin + retrait)
+            pdf.multi_cell(largeur, h, texte if essai else texte.replace("**", ""), markdown=essai and not gras,
+                           new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            return
+        except Exception:
+            continue
+
+
+def _bloc_code(pdf, code: list) -> None:
+    """Code sur fond gris clair, police plus petite, lignes coupées si elles sont trop longues."""
+    if not code:
+        return
+    pdf.ln(1)
+    pdf.set_font("dejavu", "", 9.2)
+    pdf.set_fill_color(240, 241, 246)
+    pdf.set_text_color(30, 34, 52)
+    largeur = pdf.w - pdf.l_margin - pdf.r_margin
+    for c in code:
+        c = (c or " ").replace("\t", "    ")
+        try:
+            pdf.set_x(pdf.l_margin)
+            pdf.multi_cell(largeur, 5.2, " " + c, fill=True, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        except Exception:
+            continue
+    pdf.set_text_color(25, 25, 32)
+    pdf.ln(2)
+
+
+def _tableau(pdf, rangs: list) -> None:
+    """Tableau Markdown (| a | b |) en vrai tableau ; ligne de séparation |---| ignorée."""
+    brut = [[x.strip() for x in r.strip("|").split("|")] for r in rangs]
+    brut = [r for r in brut if not all(re.fullmatch(r":?-{2,}:?", x or "--") for x in r)]
+    cellules = [[_texte_simple(x) for x in r] for r in brut]
+    if not cellules:
+        return
+    n = max(len(r) for r in cellules)
+    cellules = [r + [""] * (n - len(r)) for r in cellules]
+    pdf.ln(1)
+    pdf.set_font("dejavu", "", 9.5)
+    try:
+        with pdf.table(text_align="LEFT", line_height=5.6, first_row_as_headings=len(cellules) > 1) as table:
+            for r in cellules:
+                ligne = table.row()
+                for x in r:
+                    ligne.cell(x)
+    except Exception:  # repli : une ligne par rangée
+        for r in cellules:
+            _ligne(pdf, " · ".join(x for x in r if x), 5.6)
+    pdf.ln(2)
+
+
 def creer_pdf(titre: str, contenu: str, illustrations: list | None = None) -> bytes:
     """PDF soigné. Les lignes [[image 1]], [[image 2]]… du contenu placent les illustrations à cet endroit."""
     illustrations = list(illustrations or [])
@@ -462,14 +529,33 @@ def creer_pdf(titre: str, contenu: str, illustrations: list | None = None) -> by
     if illustrations and illustrations[0] and 1 not in places:  # la première illustration ouvre le document
         _poser_image(pdf, illustrations[0], max_h=100)
         places.add(1)
-    for ligne in lignes:
-        l = ligne.rstrip()
+    i = 0
+    while i < len(lignes):
+        l = lignes[i].rstrip()
         m = MARQUE.match(l)
         if m:
             k = int(m.group(1))
             if 1 <= k <= len(illustrations) and illustrations[k - 1]:
                 _poser_image(pdf, illustrations[k - 1])
+            i += 1
             continue
+        if l.strip().startswith("```"):                      # bloc de code : fond gris, sans mise en forme
+            code = []
+            i += 1
+            while i < len(lignes) and not lignes[i].strip().startswith("```"):
+                code.append(lignes[i].rstrip())
+                i += 1
+            i += 1
+            _bloc_code(pdf, code)
+            continue
+        if l.strip().startswith("|") and l.strip().endswith("|"):   # tableau Markdown
+            rangs = []
+            while i < len(lignes) and lignes[i].strip().startswith("|"):
+                rangs.append(lignes[i].strip())
+                i += 1
+            _tableau(pdf, rangs)
+            continue
+        i += 1
         if not l.strip():
             pdf.ln(3)
             continue
@@ -477,16 +563,15 @@ def creer_pdf(titre: str, contenu: str, illustrations: list | None = None) -> by
         if m:
             pdf.ln(2)
             pdf.set_font("dejavu", "B", {1: 16, 2: 14, 3: 12}[len(m.group(1))])
-            pdf.multi_cell(0, 8, m.group(2).replace("**", ""))
+            _ligne(pdf, _texte_simple(m.group(2)), 8, gras=True)
             pdf.ln(1)
             continue
         puce = re.match(r"^\s*(?:[-*•]|\d+[.)])\s+(.*)", l)
         pdf.set_font("dejavu", "", 11)
         if puce:
-            pdf.set_x(24)
-            pdf.multi_cell(0, 6.4, "• " + puce.group(1), markdown=True)
+            _ligne(pdf, "• " + _texte_md(puce.group(1)), 6.4, retrait=6)
         else:
-            pdf.multi_cell(0, 6.4, l, markdown=True)
+            _ligne(pdf, _texte_md(l), 6.4)
     reste = [x for k, x in enumerate(illustrations, start=1) if x and k not in places]
     if reste:
         pdf.ln(4)

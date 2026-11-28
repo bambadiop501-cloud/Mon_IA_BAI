@@ -101,6 +101,7 @@ class Tour:
     sources: list = field(default_factory=list)
     suggestions: list = field(default_factory=list)
     cout: int = 0  # coût réel du tour, en micro-dollars (tokens envoyés, en cache et produits)
+    echecs: dict = field(default_factory=dict)  # échecs par outil pendant ce tour (évite les boucles d'essais)
 
 
 def consignes(memoire: list[str], document: str = "", nom_document: str = "", galerie: list | None = None,
@@ -261,7 +262,7 @@ def executer(nom: str, args: dict, tour: Tour) -> str:
             tour.pieces.append({"type": "fichier", "octets": data, "nom": outils.nom_fichier(titre, "pdf"), "mime": "application/pdf"})
             ok = sum(1 for x in illus if x)
             manque = len(specs) - ok
-            return (f"PDF créé avec {ok} illustration(s) : le bouton de téléchargement est sous ta réponse."
+            return (f"PDF créé avec {ok} illustration(s) : le bouton de téléchargement est sous ta réponse. Ne rappelle pas creer_pdf pour ce document."
                     + (f" {manque} illustration(s) n'ont pas pu être obtenues (services d'images saturés) : dis-le en une phrase." if manque > 0 else ""))
         if nom == "creer_powerpoint":
             titre = str(args.get("titre", "Présentation"))
@@ -289,7 +290,11 @@ def executer(nom: str, args: dict, tour: Tour) -> str:
             return "C'est retenu."
         return f"Outil inconnu : {nom}."
     except Exception as e:  # un outil ne doit jamais faire tomber la conversation
-        return f"Échec de l'outil {nom} : {type(e).__name__}."
+        tour.echecs[nom] = tour.echecs.get(nom, 0) + 1
+        if tour.echecs[nom] >= 2:
+            return (f"Échec de l'outil {nom} ({type(e).__name__}), pour la deuxième fois. N'essaie plus : dis en une phrase "
+                    "que le fichier n'a pas pu être créé cette fois, donne le contenu directement dans ta réponse, et propose de réessayer plus tard.")
+        return f"Échec de l'outil {nom} : {type(e).__name__}. Tu peux réessayer UNE seule fois, avec un contenu plus simple."
 
 
 # ---------------------------------------------------------------- boucle de réponse
