@@ -1,7 +1,7 @@
 /* B.AI Pro : compteur de messages, code d'activation, parrainage, installation de l'appli. */
 (function(){
   /* Liens de paiement : à remplir quand les comptes Wave / Orange Money / carte sont prêts. */
-  var PAY={wave:"",orange:"",card:"",contact:""};
+  var PAY={wave:"https://pay.wave.com/m/M_sn_RDp2Lkx-1Qmh/c/sn/?amount=1000",orange:"",card:"",contact:""};
   var PRICE="1 000 FCFA";
   function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
   function dev(){
@@ -63,7 +63,7 @@
     if(PAY.wave)pays.push('<a class="b b1" href="'+PAY.wave+'" target="_blank" rel="noopener">'+L("Payer avec Wave","Pay with Wave")+'</a>');
     if(PAY.orange)pays.push('<a class="b b1" href="'+PAY.orange+'" target="_blank" rel="noopener">'+L("Payer avec Orange Money","Pay with Orange Money")+'</a>');
     if(PAY.card)pays.push('<a class="b b2" href="'+PAY.card+'" target="_blank" rel="noopener">'+L("Payer par carte","Pay by card")+'</a>');
-    var how=pays.length?'<div class="pay">'+pays.join("")+'</div><small>'+L("Après le paiement, tu reçois un code. Saisis-le ci-dessous.","After paying you get a code. Enter it below.")+'</small>'
+    var how=pays.length?'<div class="pay">'+pays.join("")+'</div><small>'+L("Après le paiement, tu reçois ton code Pro par SMS ou WhatsApp sur le numéro qui a payé, en général dans la journée. Saisis-le ci-dessous.","After paying, you get your Pro code by SMS or WhatsApp on the number that paid, usually within the day. Enter it below.")+'</small>'
       :'<small>'+L("Le paiement en ligne (Wave, Orange Money, carte) arrive bientôt. ","Online payment (Wave, Orange Money, card) is coming soon. ")+(PAY.contact?L("En attendant, demande ton code ici : ","Meanwhile, ask for your code here: ")+'<a href="'+PAY.contact+'" target="_blank" rel="noopener">'+L("contacter My Futur","contact My Futur")+'</a>.':L("En attendant, si tu as reçu un code, saisis-le ci-dessous.","Meanwhile, if you got a code, enter it below."))+'</small>';
     box.innerHTML='<button class="x" type="button" aria-label="'+L("Fermer","Close")+'" data-x>×</button>'+
       '<h2 id="mfpro-t">B.AI Pro</h2>'+(head?'<p style="font-weight:700;margin:4px 0">'+head+'</p>':'')+
