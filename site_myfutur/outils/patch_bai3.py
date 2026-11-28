@@ -34,7 +34,9 @@ def apply(src):
         '''onText:function(u){var tx=String(u.text||"").replace(/\\n?[ \\t]*>>>[\\s\\S]*$/,"");ui.partial=tx;var b=document.getElementById("live");if(b){b.innerHTML=md(tx);scrollEnd();}}''')
     rep('''    var txt=String(r&&r.text||"").trim();''','''    var txt=String(r&&r.text||"").trim(),nx=[];
     txt=txt.replace(/\\n?[ \\t]*>>>[ \\t]*([^\\n]*)\\s*$/,function(a,b){nx=b.split("|").map(function(q){return q.trim().replace(/^[-•]\\s*/,"");}).filter(function(q){return q.length>1&&q.length<120;}).slice(0,3);return "";}).trim();''')
-    rep('''if(ui.newQuiz)am.quiz=ui.newQuiz;S.chat.push(am);}''','''if(ui.newQuiz)am.quiz=ui.newQuiz;if(nx.length)am.next=nx;S.chat.push(am);}''')
+    rep('''if(ui.newQuiz)am.quiz=ui.newQuiz;S.chat.push(am);}''','''if(ui.newQuiz)am.quiz=ui.newQuiz;if(nx.length)am.next=nx;
+      if(am.links){var cited=(txt.match(/\\[(\\d+)\\]/g)||[]).map(function(x){return x.replace(/\\D/g,"");});am.links=am.links.filter(function(k){var m=/^\\[(\\d+)\\]/.exec(k.label||"");return !m||cited.indexOf(m[1])>=0;});if(!am.links.length)delete am.links;}
+      S.chat.push(am);}''')
     # 6. écran : modifier la question, questions de suite, bouton mémoire
     rep('''    if(m.role==="user")return '<div class="mrow me"><div class="msg me">'+esc(m.content)+'</div></div>';''',
         '''    if(m.role==="user")return '<div class="mrow me"><div class="msg me">'+esc(m.content)+'</div></div>'+(!ui.busy&&(i===S.chat.length-1||i===S.chat.length-2)?'<div class="editq"><button type="button" class="mini" data-act="editq" data-m="'+i+'">'+ic("pen")+'<span>'+L("Modifier","Edit")+'</span></button></div>':'');''')

@@ -2226,7 +2226,9 @@ async function sendChat(text){
     }
     var txt=String(r&&r.text||"").trim(),nx=[];
     txt=txt.replace(/\n?[ \t]*>>>[ \t]*([^\n]*)\s*$/,function(a,b){nx=b.split("|").map(function(q){return q.trim().replace(/^[-•]\s*/,"");}).filter(function(q){return q.length>1&&q.length<120;}).slice(0,3);return "";}).trim();
-    if(txt||ui.actions.length){var am={role:"assistant",content:txt||ui.actions.join(". "),actions:ui.actions.slice()};if(ui.links.length)am.links=ui.links.slice();if(ui.newQuiz)am.quiz=ui.newQuiz;if(nx.length)am.next=nx;S.chat.push(am);}
+    if(txt||ui.actions.length){var am={role:"assistant",content:txt||ui.actions.join(". "),actions:ui.actions.slice()};if(ui.links.length)am.links=ui.links.slice();if(ui.newQuiz)am.quiz=ui.newQuiz;if(nx.length)am.next=nx;
+      if(am.links){var cited=(txt.match(/\[(\d+)\]/g)||[]).map(function(x){return x.replace(/\D/g,"");});am.links=am.links.filter(function(k){var m=/^\[(\d+)\]/.exec(k.label||"");return !m||cited.indexOf(m[1])>=0;});if(!am.links.length)delete am.links;}
+      S.chat.push(am);}
     sfx("ok");
   }catch(e){
     if(e&&e.text&&String(e.text).trim())S.chat.push({role:"assistant",content:e.text,actions:ui.actions.slice(),links:ui.links.slice()});

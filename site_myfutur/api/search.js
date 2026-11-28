@@ -10,12 +10,13 @@ async function tavily(q, lang, news) {
   const r = await fetch("https://api.tavily.com/search", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
-    body: JSON.stringify({ query: q, max_results: 4, search_depth: "basic", topic: news ? "news" : "general",
+    body: JSON.stringify({ query: q, max_results: 5, search_depth: "basic", topic: news ? "news" : "general",
       ...(news ? { days: 30 } : {}), include_answer: false }),
   });
   if (!r.ok) return null;
   const j = await r.json();
-  const out = (j.results || []).map(x => ({ title: String(x.title || "").slice(0, 140), url: String(x.url || ""), extract: String(x.content || "").slice(0, 1100) }))
+  const all = (j.results || []).filter(x => typeof x.score !== "number" || x.score >= 0.35);
+  const out = all.slice(0, 3).map(x => ({ title: String(x.title || "").slice(0, 140), url: String(x.url || ""), extract: String(x.content || "").slice(0, 1100) }))
     .filter(x => /^https:\/\//.test(x.url) && x.extract);
   return out.length ? out : null;
 }
