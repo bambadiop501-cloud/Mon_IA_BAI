@@ -163,16 +163,19 @@ def _tavily(requete: str, actualites: bool) -> list[dict]:
     try:
         r = requests.post("https://api.tavily.com/search", timeout=DELAI,
                           headers={"Authorization": f"Bearer {cle}", **ENTETES},
-                          json={"query": requete, "max_results": 6, "topic": "news" if actualites else "general"})
+                          json={"query": requete, "max_results": 6, "topic": "news" if actualites else "general",
+                                **({"days": 30} if actualites else {})})
         if r.status_code != 200:
             return []
+        # on écarte les résultats peu pertinents (score Tavily faible) : moins de sources hors sujet
         return [{"title": x.get("title", ""), "body": x.get("content", ""), "href": x.get("url", ""),
-                 "date": x.get("published_date") or ""} for x in r.json().get("results", [])]
+                 "date": x.get("published_date") or ""} for x in r.json().get("results", [])
+                if not isinstance(x.get("score"), (int, float)) or x["score"] >= 0.35][:5]
     except (requests.RequestException, ValueError):
         return []
 
 
-def recherche_web(requete: str, actualites: bool = False) -> str:
+def recherche_web(requete: str, actualites: bool = False, debut: int = 1) -> str:
     """Plusieurs moteurs l'un après l'autre : le premier qui répond gagne."""
     try:
         from ddgs import DDGS
@@ -195,12 +198,13 @@ def recherche_web(requete: str, actualites: bool = False) -> str:
         return ("La recherche web ne répond pas pour le moment (moteurs gratuits saturés). "
                 "Dis-le simplement, réponds avec tes connaissances en précisant qu'elles peuvent dater, et propose de réessayer plus tard.")
     lignes = []
-    for x in res:
+    for n, x in enumerate(res[:5], start=debut):
         url = x.get("href") or x.get("url") or ""
         date = f" ({x['date'][:10]})" if x.get("date") else ""
-        lignes.append(f"- {x.get('title', '')}{date} : {x.get('body', '')[:300]} [{url}]")
+        lignes.append(f"- [{n}] {x.get('title', '')}{date} : {x.get('body', '')[:300]} [{url}]")
     entete = "Résultats" + (" (source : Wikipédia, les moteurs web étaient saturés)" if source == "Wikipédia" else "")
-    return entete + " — cite tes sources avec leurs liens :\n" + "\n".join(lignes)
+    return (entete + " — appuie-toi dessus et cite chaque information avec le numéro de sa source entre crochets, "
+            "par exemple [1] ; ignore les résultats hors sujet :\n" + "\n".join(lignes))
 
 
 # ---------------------------------------------------------------- images

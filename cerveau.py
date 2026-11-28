@@ -119,7 +119,7 @@ Tes outils
 - Tu as de vrais outils : météo, heure, recherche web, image IA, photo libre, PDF, PowerPoint, mémoire. Utilise-les dès qu'ils servent la demande.
 - Pour un fichier ou une image, appelle toujours l'outil : ne dis jamais qu'un fichier est prêt si l'outil n'a pas répondu qu'il l'est.
 - Si un outil échoue, dis-le simplement et propose une autre solution.
-- Après une recherche web, appuie-toi sur les sources (elles s'affichent sous ta réponse).
+- Après une recherche web, appuie-toi sur les sources et cite chaque information avec le numéro de sa source entre crochets, par exemple [1] (seules les sources citées s'affichent sous ta réponse).
 
 Images
 - Choisis la bonne source : un vrai lieu, un monument, un animal, une plante ou un schéma scientifique → photo_reelle ;
@@ -214,8 +214,8 @@ def _illustrations(specs: list, tour: Tour, format_ia: str = "paysage") -> list:
 
 def _sources(texte: str) -> list[dict]:
     res = []
-    for m in re.finditer(r"^- (.+?) : .*\[(https?://[^\]\s]+)\]\s*$", texte, re.M):
-        res.append({"titre": m.group(1)[:90], "url": m.group(2)})
+    for m in re.finditer(r"^- (?:\[(\d+)\] )?(.+?) : .*\[(https?://[^\]\s]+)\]\s*$", texte, re.M):
+        res.append({"n": int(m.group(1)) if m.group(1) else len(res) + 1, "titre": m.group(2)[:90], "url": m.group(3)})
     return res
 
 
@@ -228,10 +228,8 @@ def executer(nom: str, args: dict, tour: Tour) -> str:
         if nom == "heure":
             return outils.heure(str(args.get("ville", "")))
         if nom == "recherche_web":
-            r = outils.recherche_web(str(args.get("requete", "")), bool(args.get("actualites")))
-            for s in _sources(r):
-                if s["url"] not in {x["url"] for x in tour.sources}:
-                    tour.sources.append(s)
+            r = outils.recherche_web(str(args.get("requete", "")), bool(args.get("actualites")), debut=len(tour.sources) + 1)
+            tour.sources.extend(_sources(r))
             return r
         if nom == "creer_image":
             desc = str(args.get("description_en", "")).strip()

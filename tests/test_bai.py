@@ -67,6 +67,8 @@ def test_pertinence_et_sources():
     assert outils.pertinence("Lake Retba Senegal", "File:Dakar market.jpg") < outils.SEUIL
     s = cerveau._sources("Résultats :\n- Campus France : texte [https://www.campusfrance.org/fr]\n- Autre (2026-01-01) : t [https://ex.org/a]")
     assert [x["url"] for x in s] == ["https://www.campusfrance.org/fr", "https://ex.org/a"]
+    s2 = cerveau._sources("Résultats :\n- [3] Bac 2026 (2026-08-21) : 54,5 % [https://www.rts.sn/bac]\n- [4] Autre : x [https://ex.org/b]")
+    assert [(x["n"], x["url"]) for x in s2] == [(3, "https://www.rts.sn/bac"), (4, "https://ex.org/b")]
 
 
 def test_memoire_et_noms():

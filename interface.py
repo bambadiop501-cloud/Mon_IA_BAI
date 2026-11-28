@@ -237,13 +237,16 @@ with st.sidebar:
 
 
 # ---------------------------------------------------------------- affichage d'un message
-def afficher_sources(sources: list) -> None:
+def afficher_sources(sources: list, texte: str = "") -> None:
+    """N'affiche que les sources citées dans la réponse ([1], [2]…) ; à défaut, les 4 premières."""
     if not sources:
         return
+    citees = {int(n) for n in re.findall(r"\[(\d+)\]", texte or "")}
+    choisies = [s for s in sources if s.get("n") in citees] or sources[:4]
     puces = "".join(
         f'<a href="{html.escape(s["url"])}" target="_blank" rel="noopener" title="{html.escape(s["titre"])}">'
-        f'<b>{i}</b><span>{html.escape(urlparse(s["url"]).netloc.replace("www.", ""))}</span></a>'
-        for i, s in enumerate(sources[:8], start=1) if s["url"].startswith("http"))
+        f'<b>{s.get("n", i)}</b><span>{html.escape(urlparse(s["url"]).netloc.replace("www.", ""))}</span></a>'
+        for i, s in enumerate(choisies[:8], start=1) if s["url"].startswith("http"))
     st.markdown(f'<div class="bai-etiquette">Sources</div><div class="bai-sources">{puces}</div>', unsafe_allow_html=True)
 
 
@@ -292,7 +295,7 @@ def afficher_message(i: int, m: dict, dernier: bool) -> None:
             st.error(m["content"])
         else:
             st.markdown(formules(m["content"]) if m["role"] == "assistant" else m["content"])
-        afficher_sources(m.get("sources", []))
+        afficher_sources(m.get("sources", []), m.get("content", ""))
         afficher_pieces(m.get("pieces", []), f"m{i}", dernier)
         if dernier and m["role"] == "assistant":
             choix_suite = {"🔁 Régénérer": {"type": "regen"}}
