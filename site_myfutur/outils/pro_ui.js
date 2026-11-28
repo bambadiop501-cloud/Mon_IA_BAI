@@ -53,7 +53,9 @@
   "#mfinst .mfi-no{flex:none;width:44px;height:44px;border:0;background:none;color:#FEF0D5;font-size:24px;cursor:pointer}"+
   "@keyframes mfin{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){#mfinst{animation:none}}"+
   "#mfpro .memlist{list-style:none;padding:0;margin:12px 0}#mfpro .memlist li{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff;border-radius:14px;padding:6px 6px 6px 12px;margin-bottom:6px}"+
-  "#mfpro .sw{display:flex;align-items:center;gap:8px;font-weight:700;min-height:44px}#mfpro .sw input{width:22px;height:22px;min-height:0;accent-color:#C11020}"+
+  "#mfpro .sw{display:flex;align-items:center;gap:10px;font:700 15px inherit;font-family:inherit;color:#012F49;background:none;border:0;min-height:44px;cursor:pointer;padding:0}"+
+  "#mfpro .sw .knob{width:46px;height:28px;border-radius:999px;background:#b9c3ca;position:relative;flex:none;transition:background .2s}#mfpro .sw .knob::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}"+
+  "#mfpro .sw[aria-checked=true] .knob{background:#1d6b3a}#mfpro .sw[aria-checked=true] .knob::after{transform:translateX(18px)}"+
   "#mfpro details.code{margin-top:12px}#mfpro details.code summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}";
   function el(h){var d=document.createElement("div");d.innerHTML=h;return d.firstElementChild;}
   var ov,box,lastFocus;
@@ -93,13 +95,13 @@
       var M=window.MFMem,items=M?M.list():[],on=M?M.on():false;
       box.innerHTML=x+'<h2 id="mfpro-t">'+L("Ce que B.AI retient","What B.AI remembers")+'</h2>'+
         '<small>'+L("B.AI note ici les faits utiles que tu lui donnes (ta classe, tes matières, ton projet) pour mieux t'aider. Tout reste sur ton téléphone. Tu peux tout effacer.","B.AI keeps useful facts you share (your class, subjects, plans) to help you better. Everything stays on your phone. You can delete anything.")+'</small>'+
-        '<div class="row"><label class="sw"><input type="checkbox" id="mf-memon"'+(on?" checked":"")+'> '+L("Mémoire activée","Memory on")+'</label></div>'+
+        '<div class="row"><button type="button" class="sw" id="mf-memon" role="switch" aria-checked="'+on+'"><span class="knob" aria-hidden="true"></span>'+(on?L("Mémoire activée","Memory on"):L("Mémoire désactivée","Memory off"))+'</button></div>'+
         (items.length?'<ul class="memlist">'+items.map(function(it,k){return '<li><span>'+esc(it.t)+'</span><button type="button" class="lnk" data-memdel="'+k+'" aria-label="'+L("Effacer : ","Delete: ")+esc(it.t)+'">'+L("Effacer","Delete")+'</button></li>';}).join("")+'</ul>'+
           '<div class="row"><button class="b b2" type="button" data-memclear style="flex:1">'+L("Tout effacer","Delete all")+'</button></div>'
          :'<p style="margin:14px 2px">'+L("Rien pour l'instant. Dis par exemple à B.AI : « Je suis en Terminale S2 et je veux faire médecine ».","Nothing yet. Tell B.AI for example: \"I'm in my final year and want to study medicine\".")+'</p>')+
         '<div class="row"><button class="b b1" type="button" data-x2 style="flex:1">'+L("Fermer","Close")+'</button></div>';
       box.querySelector("[data-x2]").onclick=close;
-      var cb=box.querySelector("#mf-memon");if(cb)cb.onchange=function(){if(M)M.setOn(cb.checked);};
+      var cb=box.querySelector("#mf-memon");if(cb)cb.onclick=function(){if(M){M.setOn(!M.on());render();}};
       Array.prototype.forEach.call(box.querySelectorAll("[data-memdel]"),function(b){b.onclick=function(){M.del(Number(b.dataset.memdel));render();};});
       var mc=box.querySelector("[data-memclear]");if(mc)mc.onclick=function(){if(confirm(L("Effacer tout ce que B.AI retient ?","Delete everything B.AI remembers?"))){M.clear();render();}};
     }else if(view==="install"){
