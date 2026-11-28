@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Callable, Iterator
 from zoneinfo import ZoneInfo
 
+import budget
 import outils
 
 NOM = "B.AI"
@@ -99,9 +100,11 @@ class Tour:
     etapes: list = field(default_factory=list)
     sources: list = field(default_factory=list)
     suggestions: list = field(default_factory=list)
+    cout: int = 0  # coût réel du tour, en micro-dollars (tokens envoyés, en cache et produits)
 
 
-def consignes(memoire: list[str], document: str = "", nom_document: str = "", galerie: list | None = None) -> str:
+def consignes(memoire: list[str], document: str = "", nom_document: str = "", galerie: list | None = None,
+              prof: bool = False) -> str:
     maintenant = datetime.now(ZoneInfo(outils.FUSEAU_DEFAUT))
     txt = f"""Tu es {NOM}, un assistant IA sénégalais : chaleureux, drôle, un peu taquin, et très compétent.
 Nous sommes le {outils.date_longue(maintenant)}, il est {maintenant:%H:%M} à Dakar.
@@ -139,10 +142,24 @@ Ce que tu sais aussi faire
 - Coach d'études pour les élèves et étudiants d'Afrique francophone (application My Futur) : orientation après le bac, révisions, méthodes de travail, lettres de motivation, budget étudiant.
 - Pour les dates, frais et conditions d'admission, conseille de vérifier sur le site officiel de l'établissement. N'invente jamais un site ou un chiffre.
 
+Maths et sciences
+- Écris les formules en LaTeX entre $ … $ dans le texte, ou entre $$ … $$ pour une formule seule sur sa ligne.
+- Pour comparer plusieurs éléments, un petit tableau est permis.
+
+Photos envoyées
+- Si la personne envoie une photo (exercice, cours, schéma, document), lis-la attentivement, recopie ce qui est utile et aide à partir de son contenu.
+
 Honnêteté
 - Si tu ne sais pas, dis-le, ou fais une recherche web.
 - Ne demande jamais de mot de passe ni d'informations bancaires.
 """
+    if prof:
+        txt += ("\nMode Prof pas à pas (choisi par la personne) : tu es un tuteur patient, pas un distributeur de réponses. "
+                "Demande d'abord en une seule question ce qu'elle sait déjà ou ce qu'elle a essayé. Explique UNE étape à la fois, "
+                "avec un exemple concret, et termine chaque message par une petite question pour vérifier qu'elle a compris. "
+                "Pour un exercice, ne donne pas la réponse finale tout de suite : des indices de plus en plus précis, puis la solution "
+                "seulement si elle la demande après avoir essayé. À la fin d'une notion, propose un mini-quiz de 3 questions. "
+                "80 mots au plus par message.\n")
     if galerie:
         txt += "\nImages déjà montrées dans cette discussion (réutilisables avec source « galerie ») :\n" + "\n".join(
             f"- Image {i}: {g.get('description') or g.get('legende', '')}"[:160] for i, g in enumerate(galerie, start=1)) + "\n"
@@ -279,17 +296,23 @@ def executer(nom: str, args: dict, tour: Tour) -> str:
 
 # ---------------------------------------------------------------- boucle de réponse
 def repondre(client, modele: str, historique: list[dict], systeme: str, temperature: float,
-             tour: Tour, signaler: Callable[[str], None]) -> Iterator[str]:
-    """Générateur : renvoie la réponse mot à mot, exécute les outils demandés et cache la ligne des suggestions."""
+             tour: Tour, signaler: Callable[[str], None], effort: str = "low") -> Iterator[str]:
+    """Générateur : renvoie la réponse mot à mot, exécute les outils demandés et cache la ligne des suggestions.
+    Le coût réel de chaque appel (d'après les tokens) est ajouté à tour.cout."""
     messages = [{"role": "system", "content": systeme}] + historique[-MAX_HISTORIQUE:]
     for _ in range(MAX_TOURS_OUTILS + 1):
         flux = client.chat.completions.create(model=modele, messages=messages, tools=OUTILS,
-                                              temperature=temperature, stream=True)
-        texte, envoye, appels = "", 0, {}
+                                              temperature=temperature, stream=True,
+                                              extra_body={"reasoning_effort": effort, "stream_options": {"include_usage": True}})
+        texte, envoye, appels, raisonnement = "", 0, {}, ""
         for morceau in flux:
+            usage = getattr(morceau, "usage", None)
+            if usage:
+                tour.cout += budget.cout(modele, usage)
             if not morceau.choices:
                 continue
             delta = morceau.choices[0].delta
+            raisonnement += getattr(delta, "reasoning_content", None) or ""
             if delta.content:
                 texte += delta.content
                 coupe = texte.find(SUGG)
@@ -314,9 +337,12 @@ def repondre(client, modele: str, historique: list[dict], systeme: str, temperat
             return
         if texte and not texte.endswith("\n"):
             yield "\n\n"
-        messages.append({"role": "assistant", "content": texte, "tool_calls": [
+        appel = {"role": "assistant", "content": texte, "tool_calls": [
             {"id": a["id"], "type": "function", "function": {"name": a["nom"], "arguments": a["args"] or "{}"}}
-            for a in appels.values()]})
+            for a in appels.values()]}
+        if raisonnement:  # le modèle « Réfléchir plus » a besoin de retrouver son raisonnement entre deux outils
+            appel["reasoning_content"] = raisonnement
+        messages.append(appel)
         for a in appels.values():
             try:
                 args = json.loads(a["args"] or "{}")

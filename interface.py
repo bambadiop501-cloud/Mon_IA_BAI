@@ -20,14 +20,18 @@ from openai import (APIConnectionError, APIStatusError, APITimeoutError, Authent
 from pypdf import PdfReader
 
 import importlib
+import re
+import uuid
 
+import budget
 import cerveau
 import outils
 
 # Après une mise à jour sur GitHub, Streamlit Cloud peut garder l'ancienne version de ces fichiers en mémoire :
 # on la recharge si elle ne correspond pas à interface.py.
-if not hasattr(cerveau, "Tour") or not hasattr(outils, "pertinence"):
+if not hasattr(cerveau, "Tour") or not hasattr(outils, "pertinence") or not hasattr(cerveau.Tour, "cout"):
     outils = importlib.reload(outils)
+    budget = importlib.reload(budget)
     cerveau = importlib.reload(cerveau)
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -49,7 +53,11 @@ def config(nom: str, defaut: str = "") -> str:
 
 
 CLE = config("DEEPSEEK_API_KEY")
-MODELE = config("DEEPSEEK_MODEL", "deepseek-chat")
+MODELE = config("DEEPSEEK_MODEL", "deepseek-flash")
+if MODELE in ("deepseek-chat", "deepseek-reasoner"):  # anciens noms retirés par DeepSeek en 2026
+    MODELE = "deepseek-flash"
+MODELE_FORT = "deepseek-v4-pro"  # « Réfléchir plus » (ne lit pas les images)
+CODE_PROPRIO = config("CODE_PROPRIO")  # facultatif : lève la limite par visiteur pour toi
 ADRESSE = config("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
 for _nom in ("HF_TOKEN", "TAVILY_API_KEY"):  # facultatifs : secours pour les images IA et la recherche web
     if config(_nom):
@@ -63,6 +71,37 @@ def client_ia(cle: str, adresse: str) -> OpenAI:
     return OpenAI(api_key=cle, base_url=adresse, timeout=120, max_retries=1)
 
 
+@st.cache_resource
+def compteurs() -> budget.Budget:
+    """Partagé par tous les visiteurs : plafonds par jour, réglables dans les Secrets (en micro-dollars)."""
+    return budget.Budget(session=int(config("BUDGET_VISITEUR", "40000")), ip=int(config("BUDGET_CONNEXION", "120000")),
+                         jour=int(config("BUDGET_JOUR", "2000000")))
+
+
+def adresse_ip() -> str:
+    try:
+        return str(st.context.headers.get("X-Forwarded-For", "")).split(",")[0].strip()
+    except Exception:
+        return ""
+
+
+def formules(texte: str) -> str:
+    """Les formules écrites \\( … \\) ou \\[ … \\] deviennent $ … $ et $$ … $$, que Streamlit sait afficher."""
+    texte = re.sub(r"\\\[(.+?)\\\]", lambda m: "$$" + m.group(1).replace("\n", " ") + "$$", texte, flags=re.S)
+    return re.sub(r"\\\((.+?)\\\)", lambda m: "$" + m.group(1).strip() + "$", texte, flags=re.S)
+
+
+def photo_en_data_url(octets: bytes) -> tuple[str, bytes]:
+    """Réduit la photo (1280 px, JPEG) : moins de données envoyées, moins de tokens. Renvoie (data URL, aperçu)."""
+    from PIL import Image, ImageOps
+    im = ImageOps.exif_transpose(Image.open(io.BytesIO(octets))).convert("RGB")
+    im.thumbnail((1280, 1280))
+    tampon = io.BytesIO()
+    im.save(tampon, "JPEG", quality=80)
+    data = tampon.getvalue()
+    return "data:image/jpeg;base64," + base64.b64encode(data).decode(), data
+
+
 @st.cache_data
 def logo_base64() -> str:
     with open(AVATAR_IA, "rb") as f:
@@ -71,9 +110,10 @@ def logo_base64() -> str:
 
 # ---------------------------------------------------------------- état de la session (propre à chaque visiteur)
 for cle, defaut in {"messages": [], "galerie": [], "memoire": [], "discussions": [], "action": None,
-                    "doc_texte": "", "doc_nom": "", "doc_id": ""}.items():
+                    "doc_texte": "", "doc_nom": "", "doc_id": "", "sid": uuid.uuid4().hex, "proprio": False}.items():
     st.session_state.setdefault(cle, defaut)
 S = st.session_state
+IP = adresse_ip()
 
 # ---------------------------------------------------------------- style
 st.markdown("""
@@ -151,8 +191,21 @@ with st.sidebar:
                 st.rerun()
 
     st.divider()
+    reflechir = st.toggle("🧠 Réfléchir plus", help="Un modèle plus puissant (DeepSeek V4 Pro) pour les problèmes difficiles. "
+                                                   "Plus lent et environ 5 fois plus coûteux : il use le crédit du jour plus vite.")
+    prof = st.toggle("🎓 Prof pas à pas", help="B.AI te guide étape par étape avec des questions et des indices, au lieu de donner la réponse.")
+    restant = compteurs().restant(S.sid, IP, S.proprio)
+    st.progress(1 - compteurs().part_utilisee(S.sid) if not S.proprio else 1.0,
+                text=f"Crédit du jour : environ {restant} message{'s' if restant > 1 else ''}")
     with st.expander("⚙️ Réglages"):
         creativite = st.slider("Créativité", 0.0, 1.3, 0.7, 0.1, help="Bas : réponses précises. Haut : réponses plus inventives.")
+        if CODE_PROPRIO and not S.proprio:
+            code = st.text_input("Code du propriétaire", type="password", help="Lève la limite par visiteur (pour toi seulement).")
+            if code and code == CODE_PROPRIO:
+                S.proprio = True
+                st.rerun()
+        elif S.proprio:
+            st.caption("✅ Mode propriétaire : pas de limite par visiteur.")
     if S.galerie:
         with st.expander(f"🖼️ Images de la discussion ({len(S.galerie)})"):
             cols = st.columns(3)
@@ -180,7 +233,7 @@ with st.sidebar:
         else:
             st.caption("Rien pour l'instant. Dis-lui par exemple « retiens que je suis en terminale ». "
                        "Cette mémoire reste propre à toi et s'efface quand tu fermes la page.")
-    st.caption(f"{cerveau.NOM} 2.1 · modèle {MODELE}")
+    st.caption(f"{cerveau.NOM} 3.0 · {MODELE if not reflechir else MODELE_FORT}")
 
 
 # ---------------------------------------------------------------- affichage d'un message
@@ -233,10 +286,12 @@ def afficher_message(i: int, m: dict, dernier: bool) -> None:
             with st.expander(f"🛠️ {len(m['etapes'])} outil{'s' if len(m['etapes']) > 1 else ''} utilisé{'s' if len(m['etapes']) > 1 else ''}"):
                 for e in m["etapes"]:
                     st.caption(e)
+        if m.get("photo"):
+            st.image(m["photo"], width=220)
         if m.get("erreur"):
             st.error(m["content"])
         else:
-            st.markdown(m["content"])
+            st.markdown(formules(m["content"]) if m["role"] == "assistant" else m["content"])
         afficher_sources(m.get("sources", []))
         afficher_pieces(m.get("pieces", []), f"m{i}", dernier)
         if dernier and m["role"] == "assistant":
@@ -248,7 +303,7 @@ def afficher_message(i: int, m: dict, dernier: bool) -> None:
 
 # ---------------------------------------------------------------- en-tête et accueil
 st.markdown(f"""<div class="bai-tete"><img src="data:image/png;base64,{logo_base64()}" alt="">
-<div><h1>{cerveau.NOM}</h1><p>Ton assistant personnel : il cherche, explique, crée des PDF, des PowerPoint et des images.</p></div></div>""",
+<div><h1>{cerveau.NOM}</h1><p>Ton assistant personnel : il cherche, explique, lit tes photos, crée des PDF, des PowerPoint et des images.</p></div></div>""",
             unsafe_allow_html=True)
 
 if not CLE:
@@ -260,7 +315,7 @@ SUGGESTIONS = [("🌤️", "Quel temps fait-il à Dakar ?"), ("📊", "Fais-moi 
 choix = None
 if not S.messages:
     st.markdown('<div class="bai-accueil"><b>Salut, moi c\'est B.AI 👋</b><br>Pose-moi une question, ou demande-moi un document, '
-                'une présentation, une image. Je peux aussi lire tes PDF.</div>', unsafe_allow_html=True)
+                'une présentation, une image. Je peux aussi lire tes PDF et tes photos (exercice, cours, schéma).</div>', unsafe_allow_html=True)
     cols = st.columns(2)
     for i, (icone, s) in enumerate(SUGGESTIONS):
         if cols[i % 2].button(f"{icone}  {s}", key=f"sugg-{i}", use_container_width=True):
@@ -269,7 +324,8 @@ if not S.messages:
 for i, m in enumerate(S.messages):
     afficher_message(i, m, dernier=(i == len(S.messages) - 1))
 
-saisie = st.chat_input(f"Écris à {cerveau.NOM}…", accept_file=True, file_type=["pdf", "txt", "md"], disabled=not CLE)
+saisie = st.chat_input(f"Écris à {cerveau.NOM}…", accept_file=True, file_type=["pdf", "txt", "md", "png", "jpg", "jpeg", "webp"],
+                       disabled=not CLE)
 
 
 # ---------------------------------------------------------------- actions des boutons (autre version, régénérer, suite)
@@ -306,9 +362,18 @@ if action:
         if S.messages and S.messages[-1]["role"] == "user":
             texte, regenerer = S.messages[-1]["content"], True
 
+photo_url, photo_apercu = "", b""
 if saisie is not None:
     texte = (saisie.text or "").strip()
     for f in saisie.files or []:
+        if f.name.lower().rsplit(".", 1)[-1] in ("png", "jpg", "jpeg", "webp"):
+            try:
+                photo_url, photo_apercu = photo_en_data_url(f.getvalue())
+                if not texte:
+                    texte = "Aide-moi avec ce que montre cette photo."
+            except Exception:
+                st.toast("Cette photo n'a pas pu être lue. Essaie une autre image.")
+            continue
         if f.file_id != S.doc_id:
             contenu, info = lire_fichier(f)
             if contenu:
@@ -318,21 +383,36 @@ if saisie is not None:
                 texte = f"J'ai joint « {f.name} ». Résume-le en quelques points." if contenu else ""
 
 # ---------------------------------------------------------------- nouveau message
-if texte and CLE:
+autorise, raison = compteurs().verifier(S.sid, IP, S.proprio) if texte and CLE else (True, "")
+if texte and CLE and not autorise:
     if not regenerer:
         S.messages.append({"role": "user", "content": texte})
+    S.messages.append({"role": "assistant", "erreur": True, "content": (
+        "⏳ B.AI a atteint sa limite d'utilisation pour aujourd'hui. Elle protège le service pour tout le monde. Reviens demain !"
+        if raison == "jour" else
+        "⏳ Tu as utilisé ton crédit du jour sur B.AI. Il revient demain. En attendant, tu peux utiliser My Futur : myfutur.vercel.app")})
+    st.rerun()
+if texte and CLE:
+    if not regenerer:
+        S.messages.append({"role": "user", "content": texte, **({"photo": photo_apercu} if photo_apercu else {})})
         with st.chat_message("user", avatar=AVATAR_MOI):
+            if photo_apercu:
+                st.image(photo_apercu, width=220)
             st.markdown(texte)
     with st.chat_message("assistant", avatar=AVATAR_IA):
         etat = st.empty()
         tour = cerveau.Tour(S.memoire, S.galerie)
         historique = [{"role": m["role"], "content": m["content"]} for m in S.messages if not m.get("erreur")]
-        systeme = cerveau.consignes(S.memoire, S.doc_texte, S.doc_nom, S.galerie)
+        if photo_url and historique:  # la photo n'est envoyée qu'avec la question qui l'accompagne
+            historique[-1] = {"role": "user", "content": [{"type": "text", "text": historique[-1]["content"]},
+                                                          {"type": "image_url", "image_url": {"url": photo_url}}]}
+        modele = MODELE_FORT if reflechir and not photo_url else MODELE
+        systeme = cerveau.consignes(S.memoire, S.doc_texte, S.doc_nom, S.galerie, prof=prof)
         erreur, debut = False, time.time()
         try:
-            with st.spinner(f"{cerveau.NOM} réfléchit…"):
-                flux = cerveau.repondre(client_ia(CLE, ADRESSE), MODELE, historique, systeme, creativite,
-                                        tour, lambda t: etat.info(t))
+            with st.spinner(f"{cerveau.NOM} réfléchit en profondeur…" if modele == MODELE_FORT else f"{cerveau.NOM} réfléchit…"):
+                flux = cerveau.repondre(client_ia(CLE, ADRESSE), modele, historique, systeme, creativite,
+                                        tour, lambda t: etat.info(t), effort="high" if modele == MODELE_FORT else "low")
                 reponse = st.write_stream(flux)
         except AuthenticationError:
             erreur, reponse = True, "🔑 Ma clé DeepSeek est refusée. Il faut la vérifier dans les réglages (Secrets) de l'appli."
@@ -347,6 +427,7 @@ if texte and CLE:
         except (APIConnectionError, APITimeoutError):
             erreur, reponse = True, "📡 Je n'arrive pas à joindre le service IA. Vérifie la connexion et réessaie."
         etat.empty()
+        compteurs().ajouter(S.sid, IP, tour.cout)  # coût réel de la réponse, d'après les tokens
         if not isinstance(reponse, str):
             reponse = "".join(map(str, reponse or []))
         if erreur:

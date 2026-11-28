@@ -57,3 +57,17 @@ La première ligne vérifie la boucle de réponse, le PDF et la mémoire. Les de
 - Les images de Pollinations portent parfois une petite mention « pollinations.ai » dans un coin.
 - Réglages facultatifs dans les secrets : `DEEPSEEK_MODEL` (par défaut `deepseek-chat`), `DEEPSEEK_BASE_URL`, `HF_TOKEN` (un jeton Hugging Face gratuit : B.AI s'en sert pour les images quand Pollinations est saturé) et `TAVILY_API_KEY` (clé gratuite sur tavily.com, 1 000 recherches par mois : recherche web fiable, car les moteurs gratuits bloquent souvent les serveurs).
 - Chaque outil a des secours : recherche (Tavily si `TAVILY_API_KEY`, puis DuckDuckGo et Google, puis Wikipédia), photos (Wikimedia Commons, Wikipédia, Openverse), images (Pollinations, Hugging Face si `HF_TOKEN`, puis chargement direct par le navigateur).
+
+## Limites d'utilisation (B.AI 3.0)
+
+Chaque réponse est comptée selon son coût réel en tokens (envoyés, en cache, produits ; modèle Flash ou V4 Pro).
+Plafonds par jour, en micro-dollars (1 000 000 = 1 $), réglables dans les Secrets de Streamlit :
+
+| Secret | Par défaut | Rôle |
+|---|---|---|
+| `BUDGET_VISITEUR` | 40000 | par visiteur (≈ 40 messages ordinaires) |
+| `BUDGET_CONNEXION` | 120000 | par connexion internet |
+| `BUDGET_JOUR` | 2000000 | pour toute l'appli (≈ 2 $ par jour au maximum) |
+| `CODE_PROPRIO` | (vide) | code à taper dans Réglages pour lever la limite par visiteur |
+
+Modèles : `deepseek-flash` (lit aussi les photos) et `deepseek-v4-pro` pour « Réfléchir plus ».

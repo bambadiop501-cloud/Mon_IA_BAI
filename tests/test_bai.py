@@ -82,3 +82,53 @@ if __name__ == "__main__":
         if nom.startswith("test_"):
             f()
             print("OK ", nom)
+
+
+def test_budget_tokens_et_plafonds():
+    import budget
+    u = {"prompt_tokens": 3400, "prompt_cache_hit_tokens": 3200, "prompt_cache_miss_tokens": 200, "completion_tokens": 150}
+    c_flash, c_pro = budget.cout("deepseek-flash", u), budget.cout("deepseek-v4-pro", u)
+    assert 600 < c_flash < 700 and c_pro == pytest_approx(c_flash * 3)
+    b = budget.Budget(session=2000, ip=3000, jour=5000)
+    assert b.verifier("a", "1.1.1.1") == (True, "")
+    b.ajouter("a", "1.1.1.1", 2100)
+    assert b.verifier("a", "1.1.1.1") == (False, "session")
+    assert b.verifier("a", "1.1.1.1", illimite=True) == (True, "")
+    assert b.verifier("b", "1.1.1.1") == (True, "") and b.restant("b", "1.1.1.1") == 0  # 900 restants sur l'IP < 1 message moyen
+    b.ajouter("b", "1.1.1.1", 1000)
+    assert b.verifier("c", "1.1.1.1") == (False, "ip") and b.verifier("c", "2.2.2.2") == (True, "")
+    b.ajouter("c", "2.2.2.2", 2000)
+    assert b.verifier("d", "3.3.3.3", illimite=True) == (False, "jour")
+
+
+def pytest_approx(v, tol=3):
+    class A:
+        def __eq__(self, o):
+            return abs(o - v) <= tol
+    return A()
+
+
+def test_cout_compte_dans_la_boucle():
+    class Client(FauxClient):
+        def create(self, **kw):
+            assert kw["extra_body"]["stream_options"]["include_usage"] and kw["extra_body"]["reasoning_effort"] == "high"
+            return iter([morceau("Bonjour"), N(choices=[], usage={"prompt_tokens": 1000, "prompt_cache_hit_tokens": 0,
+                                                                  "prompt_cache_miss_tokens": 1000, "completion_tokens": 100})])
+    tour = cerveau.Tour(memoire=[], galerie=[])
+    texte = "".join(cerveau.repondre(Client(), "deepseek-v4-pro", [{"role": "user", "content": "x"}], "s", 0.7, tour,
+                                     lambda t: None, effort="high"))
+    assert texte == "Bonjour" and tour.cout == budget_cout_attendu()
+
+
+def budget_cout_attendu():
+    return int(1000 * 1.32 + 100 * 3.96 + 0.999)
+
+
+def test_formules_et_prof():
+    import importlib.util, re
+    src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "interface.py")).read()
+    bloc = src[src.index("def formules"):src.index("def photo_en_data_url")]
+    ns = {"re": re}
+    exec(bloc, ns)
+    assert ns["formules"](r"On a \(x^2=4\) donc \[x = \pm 2\]") == "On a $x^2=4$ donc $$x = \\pm 2$$"
+    assert "Mode Prof pas à pas" in cerveau.consignes([], prof=True) and "Mode Prof" not in cerveau.consignes([])
