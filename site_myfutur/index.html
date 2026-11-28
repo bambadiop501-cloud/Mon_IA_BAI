@@ -10,6 +10,61 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="My Futur">
+<script>/* B.AI v3 : mémoire (comme ChatGPT et Claude), formules de maths (KaTeX), styles des nouveaux éléments. */
+(function(){
+  function get(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+  function set(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}}
+  /* ---- mémoire : faits durables sur l'élève, visibles et effaçables ---- */
+  function load(){try{var a=JSON.parse(get("mf.memory")||"[]");return Array.isArray(a)?a:[];}catch(e){return [];}}
+  function save(a){set("mf.memory",JSON.stringify(a.slice(-40)));}
+  window.MFMem={
+    on:function(){return get("mf.memoryOff")!=="1";},
+    setOn:function(b){set("mf.memoryOff",b?null:"1");},
+    list:function(){return load();},
+    add:function(t){t=String(t||"").replace(/\s+/g," ").trim().slice(0,200);if(!t)return false;var a=load();
+      var low=t.toLowerCase();if(a.some(function(x){return x.t.toLowerCase()===low;}))return true;a.push({t:t,d:new Date().toISOString().slice(0,10)});save(a);return true;},
+    forget:function(q){q=String(q||"").toLowerCase().trim();var a=load(),n=a.length;a=a.filter(function(x){return x.t.toLowerCase().indexOf(q)<0;});save(a);return n-a.length;},
+    del:function(i){var a=load();a.splice(i,1);save(a);},
+    clear:function(){save([]);},
+    prompt:function(){if(!this.on())return "";var a=load();if(!a.length)return "";
+      return "\nCe que tu sais déjà de l'élève (mémoire, à utiliser naturellement sans le répéter) :\n- "+a.map(function(x){return x.t;}).join("\n- ")+"\n";}
+  };
+  /* ---- formules de maths : KaTeX chargé seulement quand une formule apparaît ---- */
+  var KV="0.16.9",CDN="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/"+KV+"/",loading=null;
+  function loadKatex(){
+    if(window.renderMathInElement)return Promise.resolve();
+    if(loading)return loading;
+    loading=new Promise(function(res,rej){
+      var l=document.createElement("link");l.rel="stylesheet";l.href=CDN+"katex.min.css";document.head.appendChild(l);
+      var s=document.createElement("script");s.src=CDN+"katex.min.js";s.onload=function(){var a=document.createElement("script");a.src=CDN+"contrib/auto-render.min.js";a.onload=res;a.onerror=rej;document.head.appendChild(a);};s.onerror=rej;document.head.appendChild(s);
+    });
+    return loading;
+  }
+  var MATH=/\\\(|\\\[|\$\$|\$[^$\n]+\$/;
+  function renderMath(){
+    var els=document.querySelectorAll(".msg.ai:not([data-math])");
+    var todo=[];Array.prototype.forEach.call(els,function(e){if(e.id==="live")return;if(MATH.test(e.textContent))todo.push(e);else e.setAttribute("data-math","0");});
+    if(!todo.length)return;
+    loadKatex().then(function(){todo.forEach(function(e){try{renderMathInElement(e,{delimiters:[{left:"$$",right:"$$",display:true},{left:"\\[",right:"\\]",display:true},{left:"\\(",right:"\\)",display:false},{left:"$",right:"$",display:false}],throwOnError:false});}catch(x){}e.setAttribute("data-math","1");});}).catch(function(){});
+  }
+  var t=null;new MutationObserver(function(){clearTimeout(t);t=setTimeout(renderMath,120);}).observe(document.documentElement,{childList:true,subtree:true});
+  /* ---- styles ---- */
+  var css=
+  ".msg.ai table{border-collapse:collapse;margin:8px 0;font-size:.92em;display:block;overflow-x:auto;max-width:100%}"+
+  ".msg.ai th,.msg.ai td{border:1px solid rgba(1,47,73,.25);padding:6px 9px;text-align:left;vertical-align:top}.msg.ai th{background:rgba(1,47,73,.08);font-weight:700}"+
+  ".msg.ai pre{background:#012F49;color:#FEF0D5;border-radius:12px;padding:10px 12px;overflow-x:auto;font-size:.86em;line-height:1.45;margin:8px 0}"+
+  ".msg.ai code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}.msg.ai :not(pre)>code{background:rgba(1,47,73,.1);padding:1px 5px;border-radius:6px}"+
+  ".msg.ai h3,.msg.ai h4{margin:10px 0 4px;font-size:1.02em}.msg.ai ol{padding-left:22px}.msg.ai a{color:inherit;text-decoration:underline}"+
+  ".msg.ai .katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}"+
+  ".mfstep{font-size:.9em;opacity:.8;font-style:italic;margin-top:4px}"+
+  ".nextq{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:6px 0 2px 40px}"+
+  ".nextq button{border:1.5px solid currentColor;background:transparent;color:inherit;border-radius:16px;padding:8px 12px;font:inherit;font-size:.9em;text-align:left;cursor:pointer;min-height:40px;opacity:.9}"+
+  ".nextq button::before{content:'↳ ';opacity:.6}"+
+  ".editq{display:flex;justify-content:flex-end;margin:2px 4px 0}"+
+  ".mini.src{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}";
+  var st=document.createElement("style");st.textContent=css;(document.head||document.documentElement).appendChild(st);
+})();
+</script>
 <script>/* B.AI Pro : compteur de messages, code d'activation, parrainage, installation de l'appli. */
 (function(){
   /* Liens de paiement : à remplir quand les comptes Wave / Orange Money / carte sont prêts. */
@@ -64,6 +119,8 @@
   "#mfinst .mfi-go{flex:none;width:auto;min-height:44px;border-radius:999px;border:0;background:#C11020;color:#fff;font:700 15px inherit;font-family:inherit;padding:0 16px;cursor:pointer}"+
   "#mfinst .mfi-no{flex:none;width:44px;height:44px;border:0;background:none;color:#FEF0D5;font-size:24px;cursor:pointer}"+
   "@keyframes mfin{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){#mfinst{animation:none}}"+
+  "#mfpro .memlist{list-style:none;padding:0;margin:12px 0}#mfpro .memlist li{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff;border-radius:14px;padding:6px 6px 6px 12px;margin-bottom:6px}"+
+  "#mfpro .sw{display:flex;align-items:center;gap:8px;font-weight:700;min-height:44px}#mfpro .sw input{width:22px;height:22px;min-height:0;accent-color:#C11020}"+
   "#mfpro details.code{margin-top:12px}#mfpro details.code summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}";
   function el(h){var d=document.createElement("div");d.innerHTML=h;return d.firstElementChild;}
   var ov,box,lastFocus;
@@ -99,6 +156,19 @@
         '<div class="row"><button class="b b1" type="button" data-auth style="flex:1">'+(su?L("Créer mon compte","Create account"):L("Me connecter","Sign in"))+'</button></div>'+
         '<div class="msg" id="mfpro-msg" role="status"></div><button class="lnk" type="button" data-go="main">← '+L("Retour","Back")+'</button>';
       box.querySelector("[data-auth]").onclick=function(){auth(su);};
+    }else if(view==="memory"){
+      var M=window.MFMem,items=M?M.list():[],on=M?M.on():false;
+      box.innerHTML=x+'<h2 id="mfpro-t">'+L("Ce que B.AI retient","What B.AI remembers")+'</h2>'+
+        '<small>'+L("B.AI note ici les faits utiles que tu lui donnes (ta classe, tes matières, ton projet) pour mieux t'aider. Tout reste sur ton téléphone. Tu peux tout effacer.","B.AI keeps useful facts you share (your class, subjects, plans) to help you better. Everything stays on your phone. You can delete anything.")+'</small>'+
+        '<div class="row"><label class="sw"><input type="checkbox" id="mf-memon"'+(on?" checked":"")+'> '+L("Mémoire activée","Memory on")+'</label></div>'+
+        (items.length?'<ul class="memlist">'+items.map(function(it,k){return '<li><span>'+esc(it.t)+'</span><button type="button" class="lnk" data-memdel="'+k+'" aria-label="'+L("Effacer : ","Delete: ")+esc(it.t)+'">'+L("Effacer","Delete")+'</button></li>';}).join("")+'</ul>'+
+          '<div class="row"><button class="b b2" type="button" data-memclear style="flex:1">'+L("Tout effacer","Delete all")+'</button></div>'
+         :'<p style="margin:14px 2px">'+L("Rien pour l'instant. Dis par exemple à B.AI : « Je suis en Terminale S2 et je veux faire médecine ».","Nothing yet. Tell B.AI for example: \"I'm in my final year and want to study medicine\".")+'</p>')+
+        '<div class="row"><button class="b b1" type="button" data-x2 style="flex:1">'+L("Fermer","Close")+'</button></div>';
+      box.querySelector("[data-x2]").onclick=close;
+      var cb=box.querySelector("#mf-memon");if(cb)cb.onchange=function(){if(M)M.setOn(cb.checked);};
+      Array.prototype.forEach.call(box.querySelectorAll("[data-memdel]"),function(b){b.onclick=function(){M.del(Number(b.dataset.memdel));render();};});
+      var mc=box.querySelector("[data-memclear]");if(mc)mc.onclick=function(){if(confirm(L("Effacer tout ce que B.AI retient ?","Delete everything B.AI remembers?"))){M.clear();render();}};
     }else if(view==="install"){
       box.innerHTML=x+'<h2 id="mfpro-t">'+L("Installer My Futur","Install My Futur")+'</h2>'+installSteps()+
         (deferred?'<div class="row"><button class="b b1" type="button" data-install style="flex:1">'+L("Installer maintenant","Install now")+'</button></div>':'')+
@@ -188,7 +258,7 @@
     try{await navigator.clipboard.writeText(t+u);var m=box.querySelector("#mfpro-msg");m.className="msg ok";m.textContent=L("Lien copié. Colle-le dans WhatsApp.","Link copied. Paste it in WhatsApp.");}
     catch(e){window.open("https://wa.me/?text="+encodeURIComponent(t+u),"_blank","noopener");}
   }
-  function open(reason,v){build();view=v||"main";lastFocus=document.activeElement;render(reason);ov.hidden=false;setTimeout(function(){var x=box.querySelector("[data-x]");if(x)x.focus();},30);refresh().then(function(){if(!ov.hidden&&!reason&&view==="main")render();});}
+  function open(reason,v){build();view=v||"main";lastFocus=document.activeElement;render(reason);ov.hidden=false;setTimeout(function(){var x=box.querySelector("[data-x]");if(x)x.focus();},30);if(view==="main")refresh().then(function(){if(!ov.hidden&&!reason&&view==="main")render();});}
   function close(){if(!ov)return;ov.hidden=true;try{lastFocus&&lastFocus.focus();}catch(e){}}
   function paint(){Array.prototype.forEach.call(document.querySelectorAll(".mfpro"),function(b){b.classList.toggle("on",!!st.pro);b.title=st.pro?"Pro":(st.left!=null?st.left+L(" messages restants"," messages left"):"");});}
   /* installation */
@@ -252,7 +322,8 @@
   document.addEventListener("DOMContentLoaded",function(){refresh();});
 })();
 </script>
-<script>/* My Futur hors Claude : l'assistant passe par /api/chat (DeepSeek, clé cachée sur le serveur). */
+<script>/* My Futur hors Claude : B.AI passe par /api/chat (DeepSeek, clé cachée sur le serveur).
+   Réponses en direct, étapes visibles pendant les outils, voix du téléphone (dictée et lecture). */
 (function(){
   function err(code){var e=new Error(code);e.code=code;return e;}
   function toMsgs(input,opts){
@@ -262,46 +333,117 @@
     else (input||[]).forEach(function(t){var c=t.content;if(Array.isArray(c))c=c.map(function(p){return typeof p==="string"?p:(p&&p.text)||"";}).join("\n");m.push({role:t.role==="assistant"?"assistant":"user",content:String(c||"")});});
     return m;
   }
-  async function call(body,signal){
+  async function quotaFail(r){var j={};try{j=await r.json();}catch(e){}var c=j.error==="busy"?"busy":"quota";if(window.MFPro)MFPro.open(c);throw err(c);}
+  function httpErr(r){return err(r.status===413?"prompt_too_large":r.status===429?"rate_limited":r.status===400?"invalid_request":"server_error");}
+  async function post(body,signal){
     var r;
     try{r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:signal});}
-    catch(e){if(e&&e.name==="AbortError")throw err("aborted");throw err("network");}
-    if(r.status===402){var j={};try{j=await r.json();}catch(e){}if(window.MFPro)MFPro.open(j.error==="busy"?"busy":"quota");throw err(j.error==="busy"?"busy":"quota");}
-    if(!r.ok){var c=r.status===413?"prompt_too_large":r.status===429?"rate_limited":r.status===400?"invalid_request":"server_error";throw err(c);}
-    return r.json();
+    catch(e){if(e&&e.name==="AbortError")throw err("cancelled");throw err("network");}
+    if(r.status===402)await quotaFail(r);
+    if(!r.ok)throw httpErr(r);
+    return r;
   }
+  /* lit le flux SSE : texte + appels d'outils morceau par morceau */
+  async function readStream(r,onDelta){
+    var reader=r.body.getReader(),dec=new TextDecoder(),buf="",content="",calls=[],quota=null;
+    for(;;){
+      var x=await reader.read();if(x.done)break;
+      buf+=dec.decode(x.value,{stream:true});
+      var parts=buf.split("\n");buf=parts.pop();
+      for(var i=0;i<parts.length;i++){
+        var l=parts[i].trim();if(l.indexOf("data:")!==0)continue;
+        var d=l.slice(5).trim();if(!d||d==="[DONE]")continue;
+        var j;try{j=JSON.parse(d);}catch(e){continue;}
+        if(j.mf_quota){quota=j.mf_quota;continue;}
+        var dl=j.choices&&j.choices[0]&&j.choices[0].delta;if(!dl)continue;
+        if(dl.content){content+=dl.content;onDelta(content);}
+        (dl.tool_calls||[]).forEach(function(tc){
+          var k=tc.index||0;calls[k]=calls[k]||{id:"",type:"function",function:{name:"",arguments:""}};
+          if(tc.id)calls[k].id=tc.id;
+          if(tc.function){if(tc.function.name)calls[k].function.name+=tc.function.name;if(tc.function.arguments)calls[k].function.arguments+=tc.function.arguments;}
+        });
+      }
+    }
+    return {message:{role:"assistant",content:content,tool_calls:calls.filter(Boolean)},quota:quota};
+  }
+  var STEP={web_search:["Recherche sur le web…","Searching the web…"],create_pdf:["Préparation du PDF…","Preparing the PDF…"],create_slides:["Préparation du PowerPoint…","Preparing the slides…"],
+    create_quiz:["Création du quiz…","Creating the quiz…"],create_flashcards:["Création des fiches…","Creating flashcards…"],get_overview:["Lecture de ton budget…","Reading your budget…"],
+    remember:["Je retiens ça…","Saving to memory…"],get_official_sites:["Recherche des sites officiels…","Finding official sites…"]};
+  function en(){try{return (JSON.parse(localStorage.getItem("myfutur.v1")||"{}").settings||{}).lang==="en";}catch(e){return false;}}
+  function status(name){var s=STEP[name]||["Je m'en occupe…","Working on it…"];var t=s[en()?1:0];var el=document.querySelector("#live .shim");if(el)el.textContent=t;else{var lv=document.getElementById("live");if(lv&&!lv.querySelector(".mfstep"))lv.insertAdjacentHTML("beforeend",'<div class="mfstep">'+t+'</div>');else if(lv)lv.querySelector(".mfstep").textContent=t;}}
   async function sample(input,opts){
     opts=opts||{};
-    var msgs=toMsgs(input,opts),tools=opts.tools||null,map={};
+    var msgs=toMsgs(input,opts),tools=opts.tools||null,map={},dev=window.MFPro?MFPro.device():"";
     var defs=tools?tools.map(function(t){map[t.name]=t;return {type:"function",function:{name:t.name,description:t.description||"",parameters:t.inputSchema||{type:"object",properties:{}}}};}):null;
+    var shown="";
     for(var round=0;round<6;round++){
-      var d=await call({device:window.MFPro?MFPro.device():"",messages:msgs,tools:defs},opts.signal);
-      if(d&&d.quota&&window.MFPro)MFPro.note(d.quota);
-      var msg=d&&d.message||{};
+      var r=await post({device:dev,messages:msgs,tools:defs,stream:true},opts.signal);
+      var out;
+      try{out=await readStream(r,function(c){if(opts.onText){try{opts.onText({text:shown+c});}catch(e){}}});}
+      catch(e){if(e&&e.name==="AbortError")throw err("cancelled");throw err("network");}
+      if(out.quota&&window.MFPro)MFPro.note(out.quota);
+      var msg=out.message;
       if(msg.tool_calls&&msg.tool_calls.length&&defs){
+        if(msg.content)shown+=msg.content+"\n\n";
         msgs.push({role:"assistant",content:msg.content||"",tool_calls:msg.tool_calls});
         for(var i=0;i<msg.tool_calls.length;i++){
-          var tc=msg.tool_calls[i],t=map[tc.function&&tc.function.name],out;
-          try{var a=JSON.parse(tc.function.arguments||"{}");out=t?await t.execute(a):{error:"unknown tool"};}
-          catch(e){out={error:String(e&&e.message||e)};}
-          msgs.push({role:"tool",tool_call_id:tc.id,content:typeof out==="string"?out:JSON.stringify(out===undefined?{ok:true}:out)});
+          var tc=msg.tool_calls[i],t=map[tc.function&&tc.function.name],res;
+          status(tc.function&&tc.function.name);
+          try{var a=JSON.parse(tc.function.arguments||"{}");res=t?await t.execute(a):{error:"unknown tool"};}
+          catch(e){res={error:String(e&&e.message||e)};}
+          msgs.push({role:"tool",tool_call_id:tc.id,content:typeof res==="string"?res:JSON.stringify(res===undefined?{ok:true}:res)});
         }
         continue;
       }
-      var text=String(msg.content||"");
+      var text=shown+String(msg.content||"");
       if(opts.onText)try{opts.onText({text:text});}catch(e){}
       return {text:text};
     }
     throw err("server_error");
   }
   sample.json=async function(prompt,opts){
-    var r=await sample(String(prompt)+"\n\nRéponds uniquement avec du JSON valide, sans texte autour.",Object.assign({},opts,{_json:false}));
+    var r=await sample(String(prompt)+"\n\nRéponds uniquement avec du JSON valide, sans texte autour.",Object.assign({},opts,{onText:null}));
     var t=r.text.replace(/^\s*```(?:json)?/i,"").replace(/```\s*$/,"").trim();
     var a=t.search(/[\[{]/);if(a>0)t=t.slice(a);
     try{return JSON.parse(t);}catch(e){throw err("invalid_json");}
   };
   sample.limits=async function(){return {tools:true,images:false};};
-  window.claude={use:function(n){return Promise.resolve(n==="sample"?sample:null);}};
+
+  /* lecture à voix haute avec la voix du téléphone */
+  var tts=null;
+  if("speechSynthesis" in window&&window.SpeechSynthesisUtterance){
+    var ttsCb=null;
+    function pickVoice(lg){var v=speechSynthesis.getVoices()||[];var p=lg==="en"?"en":"fr";return v.filter(function(x){return (x.lang||"").toLowerCase().indexOf(p)===0;}).sort(function(a,b){return (b.localService?1:0)-(a.localService?1:0);})[0]||null;}
+    tts={
+      speak:function(text){return new Promise(function(res,rej){
+        try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(String(text));var lg=en()?"en":"fr";u.lang=lg==="en"?"en-GB":"fr-FR";var v=pickVoice(lg);if(v)u.voice=v;u.rate=1.02;
+          u.onend=function(){if(ttsCb)ttsCb({state:"idle"});res();};u.onerror=function(e){if(ttsCb)ttsCb({state:"idle"});(e&&(e.error==="interrupted"||e.error==="canceled"))?res():rej(err("tts_failed"));};
+          speechSynthesis.speak(u);}catch(e){rej(err("tts_failed"));}});},
+      stop:function(){try{speechSynthesis.cancel();}catch(e){}if(ttsCb)ttsCb({state:"idle"});return Promise.resolve();},
+      onState:function(cb){ttsCb=cb;}
+    };
+    try{speechSynthesis.getVoices();}catch(e){}
+  }
+  /* dictée avec la reconnaissance vocale du téléphone */
+  var dict=null,SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){
+    var cbP=null,cbF=null,cbS=null,rec=null;
+    dict={
+      onPartial:function(cb){cbP=cb;},onFinal:function(cb){cbF=cb;},onState:function(cb){cbS=cb;},
+      start:function(o){return new Promise(function(res,rej){
+        try{
+          rec=new SR();rec.lang=(o&&o.language)==="en"?"en-GB":"fr-FR";rec.interimResults=true;rec.continuous=false;
+          rec.onstart=function(){if(cbS)cbS({state:"listening"});res();};
+          rec.onresult=function(e){var fin="",part="";for(var i=e.resultIndex;i<e.results.length;i++){var t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t;else part+=t;}if(part&&cbP)cbP({text:part});if(fin&&cbF)cbF({text:fin.trim()});};
+          rec.onerror=function(e){if(cbS)cbS({state:"idle"});if(e&&(e.error==="not-allowed"||e.error==="service-not-allowed"))rej(err("not_granted"));else rej(err(e&&e.error==="aborted"?"dismissed":"failed"));};
+          rec.onend=function(){if(cbS)cbS({state:"idle"});};
+          if(cbS)cbS({state:"starting"});rec.start();
+        }catch(e){rej(err("failed"));}
+      });},
+      stop:function(){try{rec&&rec.stop();}catch(e){}return Promise.resolve();}
+    };
+  }
+  window.claude={use:function(n){return Promise.resolve(n==="sample"?sample:n==="tts"?tts:n==="dictation"?dict:null);}};
 })();
 </script>
 </head>
@@ -1044,15 +1186,30 @@ function baiAv(sz){return '<span class="baiav" style="--s:'+sz+'px" aria-hidden=
 var BAI_URL="https://bddiop70.streamlit.app";
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function md(t){
-  var out="",inl=false;
-  esc(t).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").split("\n").forEach(function(l){
-    var m=l.match(/^\s*[-*•]\s+(.*)/)||l.match(/^\s*\d+[.)]\s+(.*)/);
-    if(m){if(!inl){out+="<ul>";inl=true;}out+="<li>"+m[1]+"</li>";return;}
-    if(inl){out+="</ul>";inl=false;}
+  t=String(t||"");
+  t=t.replace(/\$\$([\s\S]+?)\$\$/g,function(a,b){return "$$"+b.replace(/\n/g," ")+"$$";}).replace(/\\\[([\s\S]+?)\\\]/g,function(a,b){return "\\["+b.replace(/\n/g," ")+"\\]";});
+  var codes=[];t=t.replace(/```[a-zA-Z0-9+#-]*\n?([\s\S]*?)(```|$)/g,function(a,b){codes.push(b.replace(/\n$/,""));return "\n\u0001C"+(codes.length-1)+"\u0001\n";});
+  var out="",list=null,tbl=null;
+  function inl(x){return x.replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s.,;:!?)]|$)/g,"$1<em>$2</em>").replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');}
+  function closeList(){if(list){out+="</"+list+">";list=null;}}
+  function closeTbl(){if(tbl){out+=tbl+"</tbody></table>";tbl=null;}}
+  esc(t).split("\n").forEach(function(l){
+    var cm=l.match(/^\u0001C(\d+)\u0001$/);
+    if(cm){closeList();closeTbl();out+="<pre><code>"+esc(codes[+cm[1]])+"</code></pre>";return;}
+    if(/^\s*\|.*\|\s*$/.test(l)){
+      closeList();var cells=l.trim().slice(1,-1).split("|").map(function(c){return c.trim();});
+      if(cells.every(function(c){return /^:?-{2,}:?$/.test(c);}))return;
+      if(!tbl){tbl="<table><thead><tr>"+cells.map(function(c){return "<th>"+inl(c)+"</th>";}).join("")+"</tr></thead><tbody>";return;}
+      tbl+="<tr>"+cells.map(function(c){return "<td>"+inl(c)+"</td>";}).join("")+"</tr>";return;
+    }
+    closeTbl();
+    var ul=l.match(/^\s*[-*•]\s+(.*)/),ol=l.match(/^\s*\d+[.)]\s+(.*)/);
+    if(ul||ol){var k=ul?"ul":"ol";if(list!==k){closeList();out+="<"+k+">";list=k;}out+="<li>"+inl((ul||ol)[1])+"</li>";return;}
+    closeList();
     var h=l.match(/^#+\s*(.*)/);
-    if(h)out+="<p><strong>"+h[1]+"</strong></p>"; else if(l.trim())out+="<p>"+l+"</p>";
+    if(h)out+="<h4>"+inl(h[1])+"</h4>";else if(l.trim())out+="<p>"+inl(l)+"</p>";
   });
-  if(inl)out+="</ul>";
+  closeList();closeTbl();
   return out;
 }
 function plain(t){return String(t||"").replace(/\*\*/g,"").replace(/^#+\s*/gm,"").replace(/^\s*[-*•]\s+/gm,"");}
@@ -1796,10 +1953,12 @@ async function genPlan(i){
 }
 
 /* ----- discussion ----- */
-function modes(){return [["libre",L("Libre","Open"),"sparkle"],["orient",L("Orientation","Guidance"),"compass"],["budget","Budget","wallet"],["revis",L("Révisions","Revision"),"book"],["dossier",L("Dossiers & lettres","Applications"),"letter"]];}
-function chatMode(){var m=S.settings.chatMode;return ["libre","orient","budget","revis","dossier"].indexOf(m)>=0?m:"libre";}
+function modes(){return [["libre",L("Libre","Open"),"sparkle"],["prof",L("Prof pas à pas","Step-by-step tutor"),"cap"],["orient",L("Orientation","Guidance"),"compass"],["budget","Budget","wallet"],["revis",L("Révisions","Revision"),"book"],["dossier",L("Dossiers & lettres","Applications"),"letter"]];}
+function chatMode(){var m=S.settings.chatMode;return ["libre","prof","orient","budget","revis","dossier"].indexOf(m)>=0?m:"libre";}
 function suggestions(mode){
   var p=S.profile;
+  if(mode==="prof")return [L("Apprends-moi les équations du second degré","Teach me quadratic equations"),L("Je ne comprends pas la mitose, guide-moi","I don't get mitosis, guide me"),
+    L("Aide-moi sur mon exercice sans me donner la réponse","Help me with my exercise without giving the answer"),L("Teste-moi sur les dates de l'histoire du Sénégal","Quiz me on key dates in Senegal's history")];
   if(mode==="orient")return [p.field?L("Quelles études mènent à des métiers en lien avec : ","Which studies lead to jobs related to: ")+p.field+" ?":L("Comment savoir quelle filière me correspond ?","How do I know which track suits me?"),
     L("Comment comparer deux filières avant de choisir ?","How do I compare two tracks before choosing?"),L("Où faire mes vœux d'orientation dans mon pays ?","Where do I submit my course choices in my country?"),L("Étudier à l'étranger : par où commencer ?","Studying abroad: where do I start?")];
   if(mode==="budget")return [L("Fais le point sur mon budget du mois","Review my budget for this month"),L("Comment garder ","How can I save ")+fmt(ex(0))+L(" de côté chaque mois ?"," every month?"),
@@ -1814,11 +1973,11 @@ function suggestions(mode){
 function chatScreen(){
   var mode=chatMode(),idle=!S.chat.length&&!ui.busy;
   var st=ui.busy?'<span class="status busy"><i></i>'+L("Réfléchit…","Thinking…")+'</span>':(sample||!capsReady)?'<span class="status"><i></i>'+(capsReady?L("Prêt à t'aider","Ready to help"):L("Connexion…","Connecting…"))+'</span>':'<span class="status off"><i></i>'+L("Indisponible ici","Unavailable here")+'</span>';
-  var head='<div class="card t-navy"><div class="chathead">'+baiAv(54)+'<div class="who"><h2>B.AI<small>'+L("ton assistant","your assistant")+'</small></h2>'+st+'</div>'+(BAI_URL?'<a class="tbtn" href="'+esc(BAI_URL)+'" target="_blank" rel="noopener" aria-label="'+L("Ouvrir l'appli B.AI","Open the B.AI app")+'" title="'+L("Ouvrir l'appli B.AI","Open the B.AI app")+'">'+ic("arrow")+'</a>':'')+(S.chat.length&&!ui.busy?'<button type="button" class="tbtn" data-act="clearchat" aria-label="'+L("Nouvelle discussion","New chat")+'" title="'+L("Nouvelle discussion","New chat")+'">'+ic("plus")+'</button>':"")+'</div>'+
+  var head='<div class="card t-navy"><div class="chathead">'+baiAv(54)+'<div class="who"><h2>B.AI<small>'+L("ton assistant","your assistant")+'</small></h2>'+st+'</div>'+(BAI_URL?'<a class="tbtn" href="'+esc(BAI_URL)+'" target="_blank" rel="noopener" aria-label="'+L("Ouvrir l'appli B.AI","Open the B.AI app")+'" title="'+L("Ouvrir l'appli B.AI","Open the B.AI app")+'">'+ic("arrow")+'</a>':'')+('<button type="button" class="tbtn" data-act="memory" aria-label="'+L("Ce que B.AI retient de toi","What B.AI remembers about you")+'" title="'+L("Mémoire de B.AI","B.AI memory")+'">'+ic("pin")+'</button>')+(S.chat.length&&!ui.busy?'<button type="button" class="tbtn" data-act="clearchat" aria-label="'+L("Nouvelle discussion","New chat")+'" title="'+L("Nouvelle discussion","New chat")+'">'+ic("plus")+'</button>':"")+'</div>'+
    '<div class="modes" role="group" aria-label="'+L("Sujet de la discussion","Chat topic")+'">'+modes().map(function(m){return '<button type="button" class="chipbtn'+(mode===m[0]?" on":"")+'" data-act="mode" data-v="'+m[0]+'" aria-pressed="'+(mode===m[0])+'">'+ic(m[2])+m[1]+'</button>';}).join("")+'</div>'+
    '<p class="muted small">'+L("Réponses écrites par B.AI, une IA. Pour les dates, les frais et les conditions d'admission, vérifie toujours auprès de l'établissement.","Answers are written by B.AI, an AI. For dates, fees and admission rules, always check with the school.")+'</p></div>';
   var msgs=S.chat.map(function(m,i){
-    if(m.role==="user")return '<div class="mrow me"><div class="msg me">'+esc(m.content)+'</div></div>';
+    if(m.role==="user")return '<div class="mrow me"><div class="msg me">'+esc(m.content)+'</div></div>'+(!ui.busy&&(i===S.chat.length-1||i===S.chat.length-2)?'<div class="editq"><button type="button" class="mini" data-act="editq" data-m="'+i+'">'+ic("pen")+'<span>'+L("Modifier","Edit")+'</span></button></div>':'');
     var h='<div class="mrow">'+baiAv(30)+'<div class="msg ai">'+md(m.content)+'</div></div>';
     var under=(m.actions||[]).map(function(a){return '<span class="chip ok">'+ic("check")+esc(a)+'</span>';}).join("");
     under+=(m.links||[]).map(function(k,j){
@@ -1827,12 +1986,12 @@ function chatScreen(){
       return '<button type="button" class="mini go2" data-act="chatlink" data-m="'+i+'" data-k="'+j+'">'+ic("arrow")+esc(k.label)+'</button>';}).join("");
     under+=speakBtn("m"+i)+'<button type="button" class="mini" data-act="copymsg" data-m="'+i+'">'+ic("copy")+'<span>'+L("Copier","Copy")+'</span></button>'+
       (i===S.chat.length-1&&!ui.busy&&i>0?'<button type="button" class="mini" data-act="regen">'+ic("refresh")+'<span>'+L("Autre réponse","Try again")+'</span></button>':'');
-    return h+'<div class="under">'+under+'</div>';
+    return h+'<div class="under">'+under+'</div>'+(i===S.chat.length-1&&!ui.busy&&m.next&&m.next.length?'<div class="nextq" role="group" aria-label="'+L("Questions de suite","Follow-up questions")+'">'+m.next.map(function(q){return '<button type="button" data-act="ask" data-q="'+esc(q)+'">'+esc(q)+'</button>';}).join("")+'</div>':'');
   }).join("");
   if(ui.busy)msgs+='<div class="mrow">'+baiAv(30)+'<div class="msg ai" id="live">'+(ui.partial?md(ui.partial):'<span class="typing"><span class="dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="shim">'+L("L'assistant écrit…","Writing…")+'</span></span>')+'</div></div>';
   var welcome="",sug="";
   if(idle){
-    welcome='<div class="mrow">'+baiAv(30)+'<div class="msg ai">'+md(L("Salut "+S.profile.name+", moi c'est B.AI. Choisis un sujet ou écris ta question.","Hi "+S.profile.name+", I'm B.AI. Pick a topic or type your question.")+(ui.toolsOk?L(" Je peux aussi agir dans l'appli (noter une dépense, fixer une limite, mettre ton profil à jour, créer des fiches ou un quiz) et te préparer un PDF ou un PowerPoint."," I can also act in the app (log an expense, set a limit, update your profile, make flashcards or a quiz) and prepare a PDF or a PowerPoint for you."):""))+'</div></div>';
+    welcome='<div class="mrow">'+baiAv(30)+'<div class="msg ai">'+md(L("Salut "+S.profile.name+", moi c'est B.AI. Choisis un sujet ou écris ta question.","Hi "+S.profile.name+", I'm B.AI. Pick a topic or type your question.")+(ui.toolsOk?L(" Je peux agir dans l'appli (dépenses, limites, profil, fiches, quiz), te préparer un PDF ou un PowerPoint, chercher une info avec ses sources et retenir ce qui compte pour toi. Pour comprendre une notion, essaie le mode **Prof pas à pas**. Tu peux aussi me parler au micro."," I can act in the app (expenses, limits, profile, flashcards, quizzes), prepare a PDF or a PowerPoint, look things up with sources and remember what matters to you. To learn a topic, try **Step-by-step tutor** mode. You can also talk to me with the mic."):""))+'</div></div>';
     if(mode==="libre")welcome+='<div class="qa tiles">'+[["orient",L("Ma voie","My way"),L("Filières, métiers","Tracks, jobs"),"compass","red"],["revis",L("Réviser","Revise"),L("Quiz, fiches","Quizzes, cards"),"book","blue"],["budget","Budget",L("Faire le point","Take stock"),"wallet","cream"],["dossier",L("Mon dossier","My file"),L("Lettre, CV","Letter, CV"),"letter","wine"]].map(function(t){
       return tile("qa-"+t[0],t[3],t[1],t[2],t[4],'data-act="mode" data-v="'+t[0]+'"');}).join("")+'</div>';
     sug='<div class="sugg">'+suggestions(mode).map(function(s){return '<button type="button" data-act="ask" data-q="'+esc(s)+'">'+esc(s)+'</button>';}).join("")+'</div>';
@@ -1847,6 +2006,7 @@ function modeLine(){
   if(m==="orient")return "Sujet choisi par l'élève : orientation et études. S'il manque une information qui change la réponse (pays, niveau, matières), pose une seule question. Pour les plateformes d'inscription ou les études à l'étranger, appelle get_official_sites et cite seulement les adresses qu'il renvoie.\n";
   if(m==="budget")return "Sujet choisi par l'élève : budget et argent. Appelle get_overview avant tout conseil, et appuie-toi sur ses vrais chiffres.\n";
   if(m==="revis")return "Sujet choisi par l'élève : révisions. Explique simplement, avec un exemple concret. Si l'élève demande un quiz ou des fiches, crée-les avec create_quiz ou create_flashcards : contenu exact, à son niveau, uniquement sur le sujet demandé.\n";
+  if(m==="prof")return "Mode Prof pas à pas : tu es un tuteur patient, pas un distributeur de réponses. D'abord, demande en une seule question ce que l'élève sait déjà ou ce qu'il a essayé. Ensuite, explique UNE étape à la fois, avec un exemple concret de la vie courante, et termine chaque message par une petite question pour vérifier qu'il a compris avant de passer à la suite. Pour un exercice ou un devoir, ne donne pas la réponse finale tout de suite : guide-le avec des indices de plus en plus précis ; donne la solution complète seulement s'il la demande après avoir essayé, ou après deux indices. Dis précisément ce qui est juste, corrige les erreurs sans jugement. Quand une notion est comprise, propose un mini-quiz de 3 questions (create_quiz) puis dis ce qu'il maîtrise et ce qu'il doit revoir. 80 mots au plus par message.\n";
   if(m==="dossier")return "Sujet choisi par l'élève : dossiers de candidature, lettres de motivation, CV, entretiens, bourses. Pour une lettre, demande d'abord la formation visée et deux ou trois faits sur l'élève s'ils manquent, puis écris un brouillon court et concret, sans formules toutes faites ni tiret long.\n";
   return "";
 }
@@ -1856,6 +2016,7 @@ function chatRules(){
   "\nBudget du mois : rentrées "+fmt(st.in)+", dépenses "+fmt(st.out)+", épargne "+fmt(st.sv)+(S.goal.target?", objectif d'épargne « "+S.goal.name+" » de "+fmt(S.goal.target)+" (déjà "+fmt(savedTotal())+")":"")+
   ".\n"+modeLine()+VOICE+" Réponds en 120 mots au plus, sauf pour un brouillon de lettre ou si on te demande plus. Adapte-toi à son niveau et à son pays ; si le pays manque et qu'il change la réponse, demande-le. Pour l'argent : habitudes simples, pas de placement risqué, pas de crédit. Termine, quand c'est utile, par une seule action à faire cette semaine. Si la personne écrit dans une autre langue (wolof, anglais, etc.), réponds dans cette langue si tu la maîtrises."+
   (ui.toolsOk?" Tu disposes d'outils pour agir dans l'application. Appelle get_overview avant un conseil de budget. N'enregistre une opération, une limite, un objectif, une note ou un changement de profil que si la personne le demande clairement, puis confirme en une phrase ce que tu as fait. Si tu crées un quiz ou des fiches, dis-le en une phrase : un bouton pour les ouvrir s'affiche sous ta réponse. Quand on te demande un document (fiche, lettre, CV, exposé, résumé), appelle create_pdf ; une présentation, appelle create_slides ; écris toi-même un contenu complet et soigné, puis dis en une phrase que le bouton de téléchargement est sous ta réponse. Pour montrer des étapes, un cycle ou les parties d'un tout (organe, plante, machine), ajoute un schéma : diagrams dans un PDF (placé avec une ligne [[diagram 1]]), diagram sur une diapositive. N'écris jamais de schéma avec des caractères (|, —, ->). Tu ne peux pas mettre de photos dans les documents de My Futur : si on t'en demande, fais un schéma et dis que l'appli B.AI fait des documents avec de vraies photos (bouton flèche en haut de la discussion, ou https://bddiop70.streamlit.app). Ne dis jamais à l'élève d'ajouter lui-même les images. Ne dis jamais qu'un fichier est prêt sans avoir appelé l'outil. Pour l'heure ou la date exactes, appelle get_time.":"")+
+  (ui.toolsOk?" Mémoire : dès que le message de l'élève contient un fait durable sur lui (classe, série, ville, matières fortes ou faibles, projet d'études ou de métier, contraintes, goûts) qui n'est pas déjà dans ce que tu sais de lui, appelle d'abord remember (un appel par fait, phrase courte), puis réponds normalement ; jamais de mot de passe, de numéro de pièce, de santé ni de détail intime. S'il te demande d'oublier quelque chose, appelle forget_memory. Recherche : pour une définition, une date, un chiffre, une personne, un lieu, un événement ou un fait dont tu n'es pas certain, appelle web_search, appuie-toi sur les résultats et cite la source entre crochets [1], [2] ; ne cite que des sources renvoyées par l'outil. Maths et sciences : écris les formules en LaTeX entre \\( et \\), ou entre \\[ et \\] pour une formule seule sur sa ligne. Pour comparer plusieurs éléments, un petit tableau Markdown est permis. Pour finir : ajoute toujours une toute dernière ligne qui commence par >>> suivie de 2 ou 3 courtes questions que l'élève pourrait te poser ensuite, séparées par |, écrites comme s'il parlait (exemple : >>> Tu peux me donner un exemple ? | Fais-moi un quiz). Cette ligne devient des boutons.":"")+(window.MFMem?MFMem.prompt():"")+
   (lang()==="en"?"\nReply in English unless the user writes in another language.":"\nRéponds en français simple, sauf si la personne écrit dans une autre langue.");
 }
 function actionTools(){
@@ -1920,7 +2081,21 @@ function actionTools(){
       ui.links.push({kind:"pptx",label:t+".pptx",f:{title:t,slides:sl}});note(L("PowerPoint prêt : ","PowerPoint ready: ")+(sl.length+1)+L(" diapositives"," slides"));return "ok";}},
    {name:"add_journal_note",description:"Adds a short note to the user's logbook. Use only when the user asks for it.",
     inputSchema:{type:"object",properties:{text:{type:"string"}},required:["text"]},
-    execute:function(i){var t=String(i.text||"").trim().slice(0,200);if(!t)throw new Error("text is empty");S.journal.push({id:uid8(),date:today(),text:t});queueSave();note(L("Note ajoutée au carnet","Note added to the logbook"));return "ok";}}
+    execute:function(i){var t=String(i.text||"").trim().slice(0,200);if(!t)throw new Error("text is empty");S.journal.push({id:uid8(),date:today(),text:t});queueSave();note(L("Note ajoutée au carnet","Note added to the logbook"));return "ok";}},
+   {name:"remember",description:"Saves one short durable fact about the student to B.AI's memory: class, track, strong or weak subjects, city, plans, preferences, constraints. Never save passwords, ID numbers, health or intimate details. Call it FIRST, before answering, every time the student's message reveals such a fact that is not already in memory (one call per fact).",
+    inputSchema:{type:"object",properties:{fact:{type:"string",description:"One short sentence in the student's language, e.g. « Est en Terminale S2 à Thiès »"}},required:["fact"]},
+    execute:function(i){if(!window.MFMem||!MFMem.on())return "memory is turned off by the student";MFMem.add(i.fact);note(L("Retenu : ","Remembered: ")+String(i.fact||"").slice(0,70));return "ok";}},
+   {name:"forget_memory",description:"Deletes memory entries that contain the given words, when the student asks B.AI to forget something.",
+    inputSchema:{type:"object",properties:{about:{type:"string"}},required:["about"]},
+    execute:function(i){var n=window.MFMem?MFMem.forget(i.about):0;note(L("Mémoire : ","Memory: ")+n+L(" élément(s) oublié(s)"," item(s) forgotten"));return {deleted:n};}},
+   {name:"web_search",description:"Searches Wikipedia for facts you are not sure about: definitions, dates, people, places, events, figures, how something works. Returns numbered sources with extracts. Base your answer on them and cite them as [1], [2].",
+    inputSchema:{type:"object",properties:{query:{type:"string",description:"Short keywords, in the student's language"}},required:["query"]},
+    execute:async function(i){
+      var r;try{r=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q:String(i.query||""),lang:lang(),device:window.MFPro?MFPro.device():""})});}catch(e){return {error:"no connection"};}
+      if(!r.ok)return {error:"search unavailable"};
+      var j=await r.json(),res=(j.results||[]).slice(0,3),base=ui.links.filter(function(l){return /^\[\d+\]/.test(l.label||"");}).length;
+      return {results:res.map(function(x,k){var n=base+k+1;if(!ui.links.some(function(l){return l.u===x.url;}))ui.links.push({kind:"url",u:x.url,label:"["+n+"] "+x.title});return {n:n,title:x.title,url:x.url,extract:x.extract};})};}}
+
   ];
 }
 async function sendChat(text){
@@ -1937,7 +2112,7 @@ async function sendChat(text){
     if(last&&last.role===role)last.content+="\n\n"+c;else hist.push({role:role,content:c});});
   while(hist.length&&hist[0].role!=="user")hist.shift();
   var turns=[{role:"user",content:chatRules()+(hist.length?"\n\n---\n\n"+hist[0].content:"")}].concat(hist.slice(1));
-  var opts={cache:false,signal:ui.ctl.signal,onText:function(u){ui.partial=u.text;var b=document.getElementById("live");if(b){b.innerHTML=md(u.text);scrollEnd();}}};
+  var opts={cache:false,signal:ui.ctl.signal,onText:function(u){var tx=String(u.text||"").replace(/\n?[ \t]*>>>[\s\S]*$/,"");ui.partial=tx;var b=document.getElementById("live");if(b){b.innerHTML=md(tx);scrollEnd();}}};
   if(ui.toolsOk)opts.tools=actionTools();
   try{
     var r;
@@ -1948,8 +2123,9 @@ async function sendChat(text){
       turns[turns.length-1]={role:"user",content:turns[turns.length-1].content};
       r=await sample(turns.length>3?[turns[0]].concat(turns.slice(-3)):turns,opts);
     }
-    var txt=String(r&&r.text||"").trim();
-    if(txt||ui.actions.length){var am={role:"assistant",content:txt||ui.actions.join(". "),actions:ui.actions.slice()};if(ui.links.length)am.links=ui.links.slice();if(ui.newQuiz)am.quiz=ui.newQuiz;S.chat.push(am);}
+    var txt=String(r&&r.text||"").trim(),nx=[];
+    txt=txt.replace(/\n?[ \t]*>>>[ \t]*([^\n]*)\s*$/,function(a,b){nx=b.split("|").map(function(q){return q.trim().replace(/^[-•]\s*/,"");}).filter(function(q){return q.length>1&&q.length<120;}).slice(0,3);return "";}).trim();
+    if(txt||ui.actions.length){var am={role:"assistant",content:txt||ui.actions.join(". "),actions:ui.actions.slice()};if(ui.links.length)am.links=ui.links.slice();if(ui.newQuiz)am.quiz=ui.newQuiz;if(nx.length)am.next=nx;S.chat.push(am);}
     sfx("ok");
   }catch(e){
     if(e&&e.text&&String(e.text).trim())S.chat.push({role:"assistant",content:e.text,actions:ui.actions.slice(),links:ui.links.slice()});
@@ -2692,6 +2868,8 @@ function act(a,t){
       if(e){e.done=!e.done;queueSave();render();}
       break;
     case "ask":sendChat(d.q);break;
+    case "editq":(function(){if(ui.busy)return;var k=Number(d.m),m=S.chat[k];if(!m||m.role!=="user")return;var tx=m.content;S.chat=S.chat.slice(0,k);queueSave();render();var bx=document.getElementById("chatbox");if(bx){bx.value=tx;bx.focus();try{bx.setSelectionRange(tx.length,tx.length);}catch(e){}}})();break;
+    case "memory":if(window.MFPro)MFPro.open(null,"memory");break;
     case "stop":if(ui.ctl)ui.ctl.abort();break;
     case "mic":micToggle();break;
     case "speak":speak(d.id);break;

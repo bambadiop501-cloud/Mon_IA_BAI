@@ -52,6 +52,8 @@
   "#mfinst .mfi-go{flex:none;width:auto;min-height:44px;border-radius:999px;border:0;background:#C11020;color:#fff;font:700 15px inherit;font-family:inherit;padding:0 16px;cursor:pointer}"+
   "#mfinst .mfi-no{flex:none;width:44px;height:44px;border:0;background:none;color:#FEF0D5;font-size:24px;cursor:pointer}"+
   "@keyframes mfin{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){#mfinst{animation:none}}"+
+  "#mfpro .memlist{list-style:none;padding:0;margin:12px 0}#mfpro .memlist li{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff;border-radius:14px;padding:6px 6px 6px 12px;margin-bottom:6px}"+
+  "#mfpro .sw{display:flex;align-items:center;gap:8px;font-weight:700;min-height:44px}#mfpro .sw input{width:22px;height:22px;min-height:0;accent-color:#C11020}"+
   "#mfpro details.code{margin-top:12px}#mfpro details.code summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}";
   function el(h){var d=document.createElement("div");d.innerHTML=h;return d.firstElementChild;}
   var ov,box,lastFocus;
@@ -87,6 +89,19 @@
         '<div class="row"><button class="b b1" type="button" data-auth style="flex:1">'+(su?L("Créer mon compte","Create account"):L("Me connecter","Sign in"))+'</button></div>'+
         '<div class="msg" id="mfpro-msg" role="status"></div><button class="lnk" type="button" data-go="main">← '+L("Retour","Back")+'</button>';
       box.querySelector("[data-auth]").onclick=function(){auth(su);};
+    }else if(view==="memory"){
+      var M=window.MFMem,items=M?M.list():[],on=M?M.on():false;
+      box.innerHTML=x+'<h2 id="mfpro-t">'+L("Ce que B.AI retient","What B.AI remembers")+'</h2>'+
+        '<small>'+L("B.AI note ici les faits utiles que tu lui donnes (ta classe, tes matières, ton projet) pour mieux t'aider. Tout reste sur ton téléphone. Tu peux tout effacer.","B.AI keeps useful facts you share (your class, subjects, plans) to help you better. Everything stays on your phone. You can delete anything.")+'</small>'+
+        '<div class="row"><label class="sw"><input type="checkbox" id="mf-memon"'+(on?" checked":"")+'> '+L("Mémoire activée","Memory on")+'</label></div>'+
+        (items.length?'<ul class="memlist">'+items.map(function(it,k){return '<li><span>'+esc(it.t)+'</span><button type="button" class="lnk" data-memdel="'+k+'" aria-label="'+L("Effacer : ","Delete: ")+esc(it.t)+'">'+L("Effacer","Delete")+'</button></li>';}).join("")+'</ul>'+
+          '<div class="row"><button class="b b2" type="button" data-memclear style="flex:1">'+L("Tout effacer","Delete all")+'</button></div>'
+         :'<p style="margin:14px 2px">'+L("Rien pour l'instant. Dis par exemple à B.AI : « Je suis en Terminale S2 et je veux faire médecine ».","Nothing yet. Tell B.AI for example: \"I'm in my final year and want to study medicine\".")+'</p>')+
+        '<div class="row"><button class="b b1" type="button" data-x2 style="flex:1">'+L("Fermer","Close")+'</button></div>';
+      box.querySelector("[data-x2]").onclick=close;
+      var cb=box.querySelector("#mf-memon");if(cb)cb.onchange=function(){if(M)M.setOn(cb.checked);};
+      Array.prototype.forEach.call(box.querySelectorAll("[data-memdel]"),function(b){b.onclick=function(){M.del(Number(b.dataset.memdel));render();};});
+      var mc=box.querySelector("[data-memclear]");if(mc)mc.onclick=function(){if(confirm(L("Effacer tout ce que B.AI retient ?","Delete everything B.AI remembers?"))){M.clear();render();}};
     }else if(view==="install"){
       box.innerHTML=x+'<h2 id="mfpro-t">'+L("Installer My Futur","Install My Futur")+'</h2>'+installSteps()+
         (deferred?'<div class="row"><button class="b b1" type="button" data-install style="flex:1">'+L("Installer maintenant","Install now")+'</button></div>':'')+
@@ -176,7 +191,7 @@
     try{await navigator.clipboard.writeText(t+u);var m=box.querySelector("#mfpro-msg");m.className="msg ok";m.textContent=L("Lien copié. Colle-le dans WhatsApp.","Link copied. Paste it in WhatsApp.");}
     catch(e){window.open("https://wa.me/?text="+encodeURIComponent(t+u),"_blank","noopener");}
   }
-  function open(reason,v){build();view=v||"main";lastFocus=document.activeElement;render(reason);ov.hidden=false;setTimeout(function(){var x=box.querySelector("[data-x]");if(x)x.focus();},30);refresh().then(function(){if(!ov.hidden&&!reason&&view==="main")render();});}
+  function open(reason,v){build();view=v||"main";lastFocus=document.activeElement;render(reason);ov.hidden=false;setTimeout(function(){var x=box.querySelector("[data-x]");if(x)x.focus();},30);if(view==="main")refresh().then(function(){if(!ov.hidden&&!reason&&view==="main")render();});}
   function close(){if(!ov)return;ov.hidden=true;try{lastFocus&&lastFocus.focus();}catch(e){}}
   function paint(){Array.prototype.forEach.call(document.querySelectorAll(".mfpro"),function(b){b.classList.toggle("on",!!st.pro);b.title=st.pro?"Pro":(st.left!=null?st.left+L(" messages restants"," messages left"):"");});}
   /* installation */
