@@ -21,7 +21,7 @@
     return {status:r.status,data:j};
   }
   async function refresh(){
-    try{var r=await post("/api/pro",{action:"status",device:dev()});if(r.data&&r.data.ok){st.account=null;Object.assign(st,r.data);paint();if(st.pending)poll();}}catch(e){}
+    try{var r=await post("/api/pro",{action:"status",device:dev()});if(r.data&&r.data.ok){var had=!!st.account;st.account=null;Object.assign(st,r.data);paint();if(st.pending)poll();if(st.account&&!had&&window.MFSync)MFSync.pull();}}catch(e){}
   }
   function note(q){if(q){st.pro=!!q.pro;if(q.left!=null)st.left=q.left;paint();}}
   function fmtDate(s){try{return new Date(s).toLocaleDateString(en()?"en-GB":"fr-FR",{day:"numeric",month:"long"});}catch(e){return "";}}
@@ -91,6 +91,19 @@
         '<div class="row"><button class="b b1" type="button" data-auth style="flex:1">'+(su?L("Créer mon compte","Create account"):L("Me connecter","Sign in"))+'</button></div>'+
         '<div class="msg" id="mfpro-msg" role="status"></div><button class="lnk" type="button" data-go="main">← '+L("Retour","Back")+'</button>';
       box.querySelector("[data-auth]").onclick=function(){auth(su);};
+    }else if(view==="space"){
+      var H=window.MFHist,cv=H?H.list():[];
+      box.innerHTML=x+'<h2 id="mfpro-t">'+L("Ton espace B.AI","Your B.AI space")+'</h2>'+
+        '<b>'+L("Mes discussions","My chats")+'</b>'+
+        (cv.length?'<ul class="memlist">'+cv.map(function(c){return '<li><button type="button" class="lnk cv" data-cv="'+esc(c.id)+'" style="text-decoration:none;text-align:left;flex:1;color:#012F49">'+esc(c.t)+'<br><small>'+esc(c.d)+'</small></button><button type="button" class="lnk" data-cvdel="'+esc(c.id)+'" aria-label="'+L("Supprimer","Delete")+'">×</button></li>';}).join("")+'</ul>'
+          :'<p style="margin:10px 2px">'+L("Tes anciennes discussions apparaîtront ici quand tu en commenceras une nouvelle avec le bouton +.","Your past chats will appear here when you start a new one with the + button.")+'</p>')+
+        '<hr><b>'+L("Mémoire","Memory")+'</b><small>'+(window.MFMem?MFMem.list().length:0)+L(" chose(s) retenue(s) sur toi"," thing(s) remembered about you")+'</small>'+
+        '<div class="row"><button class="b b2" type="button" data-go="memory" style="flex:1">'+L("Ce que B.AI retient","What B.AI remembers")+'</button></div>'+
+        '<small style="margin-top:10px">'+(st.account?L("Sauvegardé dans ton compte : tu retrouves tout sur tes autres appareils.","Saved to your account: you'll find everything on your other devices."):L("Crée un compte (bouton PRO) pour retrouver tes discussions, ta mémoire, ton budget et tes révisions sur tous tes appareils.","Create an account (PRO button) to find your chats, memory, budget and revision on all your devices."))+'</small>'+
+        '<div class="row"><button class="b b1" type="button" data-x2 style="flex:1">'+L("Fermer","Close")+'</button></div>';
+      box.querySelector("[data-x2]").onclick=close;
+      Array.prototype.forEach.call(box.querySelectorAll("[data-cv]"),function(b){b.onclick=function(){H.open(b.dataset.cv);close();};});
+      Array.prototype.forEach.call(box.querySelectorAll("[data-cvdel]"),function(b){b.onclick=function(){H.del(b.dataset.cvdel);render();};});
     }else if(view==="memory"){
       var M=window.MFMem,items=M?M.list():[],on=M?M.on():false;
       box.innerHTML=x+'<h2 id="mfpro-t">'+L("Ce que B.AI retient","What B.AI remembers")+'</h2>'+
@@ -119,7 +132,7 @@
         '<div class="msg" id="mfpro-msg" role="status"></div><button class="lnk" type="button" data-go="main">← '+L("Retour","Back")+'</button>';
       box.querySelector("[data-send]").onclick=payreq;
     }else{
-      var head=reason==="quota"?L("Tu as utilisé tes messages gratuits du jour.","You've used today's free messages."):reason==="busy"?L("B.AI est très demandé en ce moment. Réessaie dans quelques minutes.","B.AI is very busy right now. Try again in a few minutes."):"";
+      var head=reason==="deep"?L("« Réfléchir plus » utilise un modèle plus puissant pour les problèmes difficiles. Il est inclus dans B.AI Pro.","\"Think harder\" uses a stronger model for hard problems. It's included in B.AI Pro."):reason==="quota"?L("Tu as utilisé tes messages gratuits du jour.","You've used today's free messages."):reason==="busy"?L("B.AI est très demandé en ce moment. Réessaie dans quelques minutes.","B.AI is very busy right now. Try again in a few minutes."):"";
       var pays=[];
       if(PAY.wave)pays.push('<a class="b b1" href="'+PAY.wave+'" target="_blank" rel="noopener" data-wave>'+L("Payer avec Wave","Pay with Wave")+'</a>');
       if(PAY.orange)pays.push('<a class="b b1" href="'+PAY.orange+'" target="_blank" rel="noopener" data-wave>'+L("Payer avec Orange Money","Pay with Orange Money")+'</a>');
@@ -127,7 +140,7 @@
       var wait=st.pending?'<div class="st wait">'+L("Paiement en cours de vérification. Ton Pro s'activera tout seul ici, en général dans la journée.","Payment being checked. Pro will turn on here by itself, usually within the day.")+'</div>':'';
       box.innerHTML=x+'<h2 id="mfpro-t">B.AI Pro</h2>'+(head?'<p style="font-weight:700;margin:4px 0">'+head+'</p>':'')+
         '<div class="st">'+statusLine()+(st.bonus&&!st.pro?'<br><small>'+L("Dont ","Including ")+st.bonus+L(" messages bonus offerts par tes invitations."," bonus messages from your invites.")+'</small>':'')+'</div>'+wait+
-        (st.pro?'':'<b>'+PRICE+L(" par mois"," per month")+'</b><ul><li>'+L("200 messages par jour au lieu de 15","200 messages a day instead of 15")+'</li><li>'+L("Réponses plus longues et plus détaillées","Longer, more detailed answers")+'</li><li>'+L("Assez de messages pour tes fiches, quiz, PDF et PowerPoint","Enough messages for flashcards, quizzes, PDF and PowerPoint")+'</li></ul>'+
+        (st.pro?'':'<b>'+PRICE+L(" par mois"," per month")+'</b><ul><li>'+L("200 messages par jour au lieu de 15","200 messages a day instead of 15")+'</li><li>'+L("Réponses plus longues et plus détaillées","Longer, more detailed answers")+'</li><li>'+L("« Réfléchir plus » : un modèle plus puissant pour les exercices difficiles","\"Think harder\": a stronger model for hard exercises")+'</li><li>'+L("Assez de messages pour tes fiches, quiz, PDF et PowerPoint","Enough messages for flashcards, quizzes, PDF and PowerPoint")+'</li></ul>'+
           (pays.length?'<div class="pay">'+pays.join("")+'</div>':'')+
           (PAY.wave||PAY.orange?'<div class="row"><button class="b b2" type="button" data-go="paid" style="flex:1">'+L("J'ai payé avec Wave","I've paid with Wave")+'</button></div><small>'+L("Après le paiement Wave, touche « J'ai payé » : ton Pro s'activera tout seul ici.","After paying with Wave, tap \"I've paid\": Pro will turn on here by itself.")+'</small>':''))+
         '<hr><b>'+L("Mon compte","My account")+'</b>'+accountBlock()+
@@ -152,7 +165,7 @@
     msg(L("Un instant…","One moment…"),true);
     try{
       var r=await post("/api/pro",{action:su?"signup":"login",device:dev(),phone:ph,pin:pin,name:nm});var d=r.data||{};
-      if(d.ok){await refresh();view="main";render();msg(su?L("Compte créé. Ton Pro te suivra sur tous tes téléphones.","Account created. Pro will follow you on all your phones."):L("Connecté.","Signed in."),true);return;}
+      if(d.ok){try{localStorage.removeItem("mf.syncAt");}catch(e){}await refresh();view="main";render();msg(su?L("Compte créé. Ton Pro te suivra sur tous tes téléphones.","Account created. Pro will follow you on all your phones."):L("Connecté.","Signed in."),true);return;}
       msg({phone:L("Ce numéro n'est pas valable.","This number isn't valid."),pin:L("Le code secret doit avoir 6 chiffres.","The secret code must be 6 digits."),exists:L("Ce numéro a déjà un compte. Touche « Me connecter ».","This number already has an account. Tap \"Sign in\"."),locked:L("Trop d'essais. Réessaie dans 15 minutes.","Too many tries. Try again in 15 minutes."),bad:L("Numéro ou code secret incorrect.","Wrong number or secret code.")}[d.reason]||L("Ça n'a pas marché. Réessaie.","That didn't work. Try again."));
     }catch(e){msg(L("Pas de connexion. Réessaie.","No connection. Try again."));}
   }
@@ -252,7 +265,7 @@
     }catch(e){}
   })();
   if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});
-  window.MFPro={open:open,close:close,note:note,device:dev,refresh:refresh};
+  window.MFPro={open:open,close:close,note:note,device:dev,refresh:refresh,state:function(){return st;}};
   (function(){var s=document.createElement("style");s.textContent=css;document.head.appendChild(s);})();
   document.addEventListener("DOMContentLoaded",function(){refresh();});
 })();

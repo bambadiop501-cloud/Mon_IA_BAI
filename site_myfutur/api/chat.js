@@ -8,9 +8,30 @@ module.exports = async (req, res) => {
   const body = readBody(req);
   const msgs = Array.isArray(body.messages) ? body.messages : null;
   if (!msgs || !msgs.length || msgs.length > 40) { res.status(400).json({ error: "messages" }); return; }
-  if (JSON.stringify(msgs).length > 120000) { res.status(413).json({ error: "too_large" }); return; }
+  // Photos (exercice, cours) : 2 au plus, images JPEG/PNG/WebP déjà réduites par le téléphone.
+  let images = 0, bad = false;
+  for (const m of msgs) {
+    if (Array.isArray(m.content)) {
+      for (const p of m.content) {
+        if (p && p.type === "image_url") {
+          const u = p.image_url && p.image_url.url;
+          if (typeof u !== "string" || !/^data:image\/(jpeg|png|webp);base64,/.test(u) || u.length > 900000) bad = true;
+          images++;
+        } else if (!p || p.type !== "text") bad = true;
+      }
+    }
+  }
+  if (bad || images > 2) { res.status(400).json({ error: "invalid_request" }); return; }
+  if (JSON.stringify(msgs).length > (images ? 2000000 : 120000)) { res.status(413).json({ error: "too_large" }); return; }
+  const deep = body.deep === true && !images;
   const last = msgs[msgs.length - 1] || {};
   const kind = last.role === "tool" ? "call" : "msg";
+  if (deep && kind === "msg") {
+    try {
+      const dq = await api("deep", body.device, null, req);
+      if (!dq || !dq.ok) { res.status(402).json({ error: (dq && dq.reason) || "pro_only" }); return; }
+    } catch (e) { res.status(503).json({ error: "busy" }); return; }
+  }
   let q;
   try { q = await api("use", body.device, kind, req); }
   catch (e) { res.status(503).json({ error: "busy" }); return; }
@@ -19,7 +40,9 @@ module.exports = async (req, res) => {
     res.status(why === "device" ? 400 : 402).json({ error: why === "device" ? "invalid_request" : why, pro: !!(q && q.pro) });
     return;
   }
-  const payload = { model: "deepseek-chat", messages: msgs, max_tokens: q.pro ? 3000 : 1800, temperature: 0.7 };
+  // Modèle : Flash (lit aussi les images) ; V4 Pro pour « Réfléchir plus » (abonnés Pro).
+  const payload = { model: deep ? "deepseek-v4-pro" : "deepseek-flash", messages: msgs,
+    max_tokens: deep ? 6000 : q.pro ? 3000 : 1800, reasoning_effort: deep ? "high" : q.pro ? "high" : "low" };
   if (Array.isArray(body.tools) && body.tools.length) payload.tools = body.tools.slice(0, 20);
   const stream = body.stream === true;
   if (stream) payload.stream = true;

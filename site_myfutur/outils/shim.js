@@ -6,10 +6,14 @@
     var m=[];
     if(opts&&opts.system)m.push({role:"system",content:String(opts.system)});
     if(typeof input==="string")m.push({role:"user",content:input});
-    else (input||[]).forEach(function(t){var c=t.content;if(Array.isArray(c))c=c.map(function(p){return typeof p==="string"?p:(p&&p.text)||"";}).join("\n");m.push({role:t.role==="assistant"?"assistant":"user",content:String(c||"")});});
+    else (input||[]).forEach(function(t){var c=t.content,role=t.role==="assistant"?"assistant":"user";
+      if(Array.isArray(c)&&c.some(function(p){return p&&p.type==="image_url";})){m.push({role:role,content:c.map(function(p){return typeof p==="string"?{type:"text",text:p}:p;})});return;}
+      if(Array.isArray(c))c=c.map(function(p){return typeof p==="string"?p:(p&&p.text)||"";}).join("\n");m.push({role:role,content:String(c||"")});});
     return m;
   }
-  async function quotaFail(r){var j={};try{j=await r.json();}catch(e){}var c=j.error==="busy"?"busy":"quota";if(window.MFPro)MFPro.open(c);throw err(c);}
+  async function quotaFail(r){var j={};try{j=await r.json();}catch(e){}
+    if(j.error==="pro_only"||j.error==="deep_limit"){if(window.MFDeep)MFDeep.set(false);if(j.error==="pro_only"&&window.MFPro)MFPro.open("deep");throw err(j.error);}
+    var c=j.error==="busy"?"busy":"quota";if(window.MFPro)MFPro.open(c);throw err(c);}
   function httpErr(r){return err(r.status===413?"prompt_too_large":r.status===429?"rate_limited":r.status===400?"invalid_request":"server_error");}
   async function post(body,signal){
     var r;
@@ -21,7 +25,7 @@
   }
   /* lit le flux SSE : texte + appels d'outils morceau par morceau */
   async function readStream(r,onDelta){
-    var reader=r.body.getReader(),dec=new TextDecoder(),buf="",content="",calls=[],quota=null;
+    var reader=r.body.getReader(),dec=new TextDecoder(),buf="",content="",reasoning="",calls=[],quota=null;
     for(;;){
       var x=await reader.read();if(x.done)break;
       buf+=dec.decode(x.value,{stream:true});
@@ -32,6 +36,7 @@
         var j;try{j=JSON.parse(d);}catch(e){continue;}
         if(j.mf_quota){quota=j.mf_quota;continue;}
         var dl=j.choices&&j.choices[0]&&j.choices[0].delta;if(!dl)continue;
+        if(dl.reasoning_content){if(!reasoning&&!content)thinking();reasoning+=dl.reasoning_content;}
         if(dl.content){content+=dl.content;onDelta(content);}
         (dl.tool_calls||[]).forEach(function(tc){
           var k=tc.index||0;calls[k]=calls[k]||{id:"",type:"function",function:{name:"",arguments:""}};
@@ -40,12 +45,13 @@
         });
       }
     }
-    return {message:{role:"assistant",content:content,tool_calls:calls.filter(Boolean)},quota:quota};
+    return {message:{role:"assistant",content:content,reasoning_content:reasoning,tool_calls:calls.filter(Boolean)},quota:quota};
   }
   var STEP={web_search:["Recherche sur le web…","Searching the web…"],create_pdf:["Préparation du PDF…","Preparing the PDF…"],create_slides:["Préparation du PowerPoint…","Preparing the slides…"],
     create_quiz:["Création du quiz…","Creating the quiz…"],create_flashcards:["Création des fiches…","Creating flashcards…"],get_overview:["Lecture de ton budget…","Reading your budget…"],
     remember:["Je retiens ça…","Saving to memory…"],get_official_sites:["Recherche des sites officiels…","Finding official sites…"]};
   function en(){try{return (JSON.parse(localStorage.getItem("myfutur.v1")||"{}").settings||{}).lang==="en";}catch(e){return false;}}
+  function thinking(){var t=window.MFDeep&&MFDeep.on()?(en()?"Thinking it through…":"Réflexion approfondie…"):(en()?"Thinking…":"Je réfléchis…");var el=document.querySelector("#live .shim");if(el)el.textContent=t;}
   function status(name){var s=STEP[name]||["Je m'en occupe…","Working on it…"];var t=s[en()?1:0];var el=document.querySelector("#live .shim");if(el)el.textContent=t;else{var lv=document.getElementById("live");if(lv&&!lv.querySelector(".mfstep"))lv.insertAdjacentHTML("beforeend",'<div class="mfstep">'+t+'</div>');else if(lv)lv.querySelector(".mfstep").textContent=t;}}
   async function sample(input,opts){
     opts=opts||{};
@@ -53,7 +59,8 @@
     var defs=tools?tools.map(function(t){map[t.name]=t;return {type:"function",function:{name:t.name,description:t.description||"",parameters:t.inputSchema||{type:"object",properties:{}}}};}):null;
     var shown="";
     for(var round=0;round<6;round++){
-      var r=await post({device:dev,messages:msgs,tools:defs,stream:true},opts.signal);
+      var deep=!!(window.MFDeep&&MFDeep.on());
+      var r=await post({device:dev,messages:msgs,tools:defs,stream:true,deep:deep},opts.signal);
       var out;
       try{out=await readStream(r,function(c){if(opts.onText){try{opts.onText({text:shown+c});}catch(e){}}});}
       catch(e){if(e&&e.name==="AbortError")throw err("cancelled");throw err("network");}
@@ -61,7 +68,7 @@
       var msg=out.message;
       if(msg.tool_calls&&msg.tool_calls.length&&defs){
         if(msg.content)shown+=msg.content+"\n\n";
-        msgs.push({role:"assistant",content:msg.content||"",tool_calls:msg.tool_calls});
+        var am={role:"assistant",content:msg.content||"",tool_calls:msg.tool_calls};if(msg.reasoning_content)am.reasoning_content=msg.reasoning_content;msgs.push(am);
         for(var i=0;i<msg.tool_calls.length;i++){
           var tc=msg.tool_calls[i],t=map[tc.function&&tc.function.name],res;
           status(tc.function&&tc.function.name);

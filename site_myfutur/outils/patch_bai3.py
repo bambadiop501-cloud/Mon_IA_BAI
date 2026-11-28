@@ -42,7 +42,25 @@ def apply(src):
     rep('''(S.chat.length&&!ui.busy?'<button type="button" class="tbtn" data-act="clearchat"''','''('<button type="button" class="tbtn" data-act="memory" aria-label="'+L("Ce que B.AI retient de toi","What B.AI remembers about you")+'" title="'+L("Mémoire de B.AI","B.AI memory")+'">'+ic("pin")+'</button>')+(S.chat.length&&!ui.busy?'<button type="button" class="tbtn" data-act="clearchat"''')
     rep('''    case "ask":sendChat(d.q);break;''','''    case "ask":sendChat(d.q);break;
     case "editq":(function(){if(ui.busy)return;var k=Number(d.m),m=S.chat[k];if(!m||m.role!=="user")return;var tx=m.content;S.chat=S.chat.slice(0,k);queueSave();render();var bx=document.getElementById("chatbox");if(bx){bx.value=tx;bx.focus();try{bx.setSelectionRange(tx.length,tx.length);}catch(e){}}})();break;
-    case "memory":if(window.MFPro)MFPro.open(null,"memory");break;''')
+    case "memory":if(window.MFPro)MFPro.open(null,"space");break;
+    case "photo":if(window.MFAttach)MFAttach.pick();break;
+    case "unphoto":if(window.MFAttach){MFAttach.clear();render();}break;
+    case "deep":if(window.MFDeep)MFDeep.toggle();break;''')
     rep('''L(" Je peux aussi agir dans l'appli (noter une dépense, fixer une limite, mettre ton profil à jour, créer des fiches ou un quiz) et te préparer un PDF ou un PowerPoint."," I can also act in the app (log an expense, set a limit, update your profile, make flashcards or a quiz) and prepare a PDF or a PowerPoint for you.")''',
         '''L(" Je peux agir dans l'appli (dépenses, limites, profil, fiches, quiz), te préparer un PDF ou un PowerPoint, chercher une info avec ses sources et retenir ce qui compte pour toi. Pour comprendre une notion, essaie le mode **Prof pas à pas**. Tu peux aussi me parler au micro."," I can act in the app (expenses, limits, profile, flashcards, quizzes), prepare a PDF or a PowerPoint, look things up with sources and remember what matters to you. To learn a topic, try **Step-by-step tutor** mode. You can also talk to me with the mic.")''')
+    # 7. v4 : pont vers les modules ajoutés (la page vit dans une fonction fermée)
+    rep('''var S=defaults();''','''var S=defaults();
+window.MFApp={getS:function(){return S;},setS:function(v){S=v;},render:function(){render();},save:function(){queueSave();},normalize:function(o){return normalize(o);}};''')
+    # photo, réfléchir plus, historique
+    rep('''case "clearchat":S.chat=[];''','''case "clearchat":if(window.MFHist)MFHist.archive();S.chat=[];''')
+    rep('''  text=(text||"").trim();
+  if(!text||ui.busy)return;''','''  text=(text||"").trim();
+  if(!text&&window.MFAttach&&MFAttach.img)text=L("Aide-moi avec ce que montre la photo.","Help me with what this photo shows.");
+  if(!text||ui.busy)return;''')
+    rep('''ui.chatErr="";S.chat.push({role:"user",content:text});''','''ui.chatErr="";S.chat.push(Object.assign({role:"user",content:text},window.MFAttach&&MFAttach.thumb?{thumb:MFAttach.thumb}:{}));''')
+    rep('''  var opts={cache:false,signal:ui.ctl.signal,''','''  if(window.MFAttach&&MFAttach.img){var lt=turns[turns.length-1];turns[turns.length-1]={role:"user",content:[{type:"text",text:String(lt.content)},{type:"image_url",image_url:{url:MFAttach.img}}]};MFAttach.clear();}
+  var opts={cache:false,signal:ui.ctl.signal,''')
+    rep('''<div class="msg me">'+esc(m.content)+'</div>''','''<div class="msg me">'+(m.thumb&&/^data:image\\/jpeg;base64,/.test(m.thumb)?'<img class="uthumb" src="'+m.thumb+'" alt="'+L("Photo jointe","Attached photo")+'">':'')+esc(m.content)+'</div>''')
+    rep('''<form class="composer" data-form="chat">''',''''+(window.MFExtras&&!ui.busy?MFExtras():'')+'<form class="composer" data-form="chat">''')
+    rep('''<textarea id="chatbox" rows="1"''','''<button class="mic" type="button" data-act="photo" aria-label="'+L("Joindre une photo d\\'exercice ou de cours","Attach a photo of an exercise or notes")+'" title="'+L("Photo","Photo")+'">'+ic("upload")+'</button><textarea id="chatbox" rows="1"''')
     return src
