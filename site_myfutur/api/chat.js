@@ -1,7 +1,7 @@
 // Relais vers DeepSeek : la clé reste sur le serveur (variable DEEPSEEK_API_KEY dans Vercel).
 module.exports = async (req, res) => {
   if (req.method !== "POST") { res.status(405).json({ error: "method" }); return; }
-  const key = process.env.DEEPSEEK_API_KEY;
+  const key = process.env.DEEPSEEK_API_KEY || process.env.Deepseek_Api_key || process.env.DEEPSEEK_KEY;
   if (!key) { res.status(503).json({ error: "no_key" }); return; }
   const host = req.headers.host || "";
   const origin = req.headers.origin || req.headers.referer || "";
