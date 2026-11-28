@@ -58,6 +58,12 @@
   "#mfpro .lb{display:block;font-weight:700;margin:12px 4px 6px}#mfpro label+input,#mfpro .lb+input{width:100%;box-sizing:border-box;text-transform:none}"+
   "#mfpro .lnk{background:none;border:0;color:#780001;font:700 15px inherit;font-family:inherit;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 4px}"+
   "#mfpro .acc{margin:6px 0}#mfpro .st.wait{background:#689ABC;color:#012F49}"+
+  "#mfpro ol.steps{list-style:none;padding:0;margin:12px 0}#mfpro ol.steps li{display:flex;gap:12px;align-items:flex-start;margin:0 0 12px;line-height:1.45}#mfpro ol.steps .n{flex:none;width:30px;height:30px;border-radius:50%;background:#C11020;color:#fff;display:grid;place-items:center;font-weight:800}"+
+  "#mfinst{position:fixed;left:12px;right:12px;z-index:9000;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;background:#012F49;color:#FEF0D5;border-radius:22px;padding:10px 8px 10px 12px;box-shadow:0 10px 30px rgba(1,47,73,.35);font-family:inherit;animation:mfin .35s ease-out}"+
+  "#mfinst[hidden]{display:none}#mfinst img{border-radius:10px;flex:none;box-shadow:0 0 0 2px rgba(254,240,213,.45)}#mfinst .t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}#mfinst .t span{font-size:13px;opacity:.85}"+
+  "#mfinst .mfi-go{flex:none;width:auto;min-height:44px;border-radius:999px;border:0;background:#C11020;color:#fff;font:700 15px inherit;font-family:inherit;padding:0 16px;cursor:pointer}"+
+  "#mfinst .mfi-no{flex:none;width:44px;height:44px;border:0;background:none;color:#FEF0D5;font-size:24px;cursor:pointer}"+
+  "@keyframes mfin{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){#mfinst{animation:none}}"+
   "#mfpro details.code{margin-top:12px}#mfpro details.code summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}";
   function el(h){var d=document.createElement("div");d.innerHTML=h;return d.firstElementChild;}
   var ov,box,lastFocus;
@@ -93,6 +99,12 @@
         '<div class="row"><button class="b b1" type="button" data-auth style="flex:1">'+(su?L("Créer mon compte","Create account"):L("Me connecter","Sign in"))+'</button></div>'+
         '<div class="msg" id="mfpro-msg" role="status"></div><button class="lnk" type="button" data-go="main">← '+L("Retour","Back")+'</button>';
       box.querySelector("[data-auth]").onclick=function(){auth(su);};
+    }else if(view==="install"){
+      box.innerHTML=x+'<h2 id="mfpro-t">'+L("Installer My Futur","Install My Futur")+'</h2>'+installSteps()+
+        (deferred?'<div class="row"><button class="b b1" type="button" data-install style="flex:1">'+L("Installer maintenant","Install now")+'</button></div>':'')+
+        '<div class="row"><button class="b b2" type="button" data-x2 style="flex:1">'+L("Compris","Got it")+'</button></div>';
+      var ib2=box.querySelector("[data-install]");if(ib2)ib2.onclick=install;
+      box.querySelector("[data-x2]").onclick=close;
     }else if(view==="paid"){
       box.innerHTML=x+'<h2 id="mfpro-t">'+L("J'ai payé","I've paid")+'</h2>'+
         '<small>'+L("Indique le numéro Wave qui a payé. Dès que le paiement est vérifié, ton Pro s'active tout seul ici, sans code à taper.","Enter the Wave number that paid. Once the payment is checked, Pro turns on here by itself, no code needed.")+'</small>'+
@@ -176,7 +188,7 @@
     try{await navigator.clipboard.writeText(t+u);var m=box.querySelector("#mfpro-msg");m.className="msg ok";m.textContent=L("Lien copié. Colle-le dans WhatsApp.","Link copied. Paste it in WhatsApp.");}
     catch(e){window.open("https://wa.me/?text="+encodeURIComponent(t+u),"_blank","noopener");}
   }
-  function open(reason){build();view="main";lastFocus=document.activeElement;render(reason);ov.hidden=false;setTimeout(function(){var x=box.querySelector("[data-x]");if(x)x.focus();},30);refresh().then(function(){if(!ov.hidden&&!reason)render();});}
+  function open(reason,v){build();view=v||"main";lastFocus=document.activeElement;render(reason);ov.hidden=false;setTimeout(function(){var x=box.querySelector("[data-x]");if(x)x.focus();},30);refresh().then(function(){if(!ov.hidden&&!reason&&view==="main")render();});}
   function close(){if(!ov)return;ov.hidden=true;try{lastFocus&&lastFocus.focus();}catch(e){}}
   function paint(){Array.prototype.forEach.call(document.querySelectorAll(".mfpro"),function(b){b.classList.toggle("on",!!st.pro);b.title=st.pro?"Pro":(st.left!=null?st.left+L(" messages restants"," messages left"):"");});}
   /* installation */
@@ -190,7 +202,41 @@
     if(deferred)return L("My Futur s'ajoute à ton écran d'accueil, comme une vraie appli. Il marche aussi sans connexion pour le budget et les révisions.","My Futur is added to your home screen like a real app. Budget and revision also work offline.");
     return L("Dans Chrome : touche les ⋮ en haut à droite, puis « Ajouter à l'écran d'accueil » ou « Installer l'application ».","In Chrome: tap ⋮ at the top right, then \"Add to Home screen\" or \"Install app\".");
   }
-  async function install(){if(!deferred)return;deferred.prompt();try{await deferred.userChoice;}catch(e){}deferred=null;render();}
+  var SHARE='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-4px"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var PLUS='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="vertical-align:-4px"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  function ios(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
+  function installSteps(){
+    var li=function(n,t){return '<li><span class="n">'+n+'</span><span>'+t+'</span></li>';};
+    if(ios())return '<ol class="steps">'+li(1,L("Ouvre ce site dans <b>Safari</b>.","Open this site in <b>Safari</b>."))+li(2,L("Touche le bouton <b>Partager</b> "+SHARE+" (s'il n'est pas visible, touche d'abord <b>⋯</b> en bas à droite).","Tap <b>Share</b> "+SHARE+" (if you don't see it, tap <b>⋯</b> at the bottom right first)."))+li(3,L("Fais défiler et touche <b>Sur l'écran d'accueil</b> "+PLUS+".","Scroll and tap <b>Add to Home Screen</b> "+PLUS+"."))+li(4,L("Touche <b>Ajouter</b>. L'icône My Futur apparaît sur ton écran d'accueil.","Tap <b>Add</b>. The My Futur icon appears on your home screen."))+'</ol>';
+    if(deferred)return '<p>'+L("Touche le bouton ci-dessous : My Futur s'ajoute à ton écran d'accueil comme une vraie appli, et s'ouvre même sans connexion pour le budget et les révisions.","Tap the button below: My Futur is added to your home screen like a real app, and opens offline for budget and revision.")+'</p>';
+    return '<ol class="steps">'+li(1,L("Ouvre ce site dans <b>Chrome</b>.","Open this site in <b>Chrome</b>."))+li(2,L("Touche les <b>⋮</b> en haut à droite.","Tap <b>⋮</b> at the top right."))+li(3,L("Touche <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>.","Tap <b>Install app</b> or <b>Add to Home screen</b>."))+'</ol>';
+  }
+  var bar=null;
+  function hideBarFor(days){store("mf.installHide",String(Date.now()+days*864e5));if(bar)bar.hidden=true;}
+  function barWanted(){
+    if(standalone())return false;
+    var h=Number(store("mf.installHide")||0);if(h>Date.now())return false;
+    var nav=document.querySelector("nav");if(!nav)return false;
+    if(document.getElementById("chatbox"))return false;
+    if(ov&&!ov.hidden)return false;
+    return true;
+  }
+  function tickBar(){
+    var want=barWanted();
+    if(!want){if(bar)bar.hidden=true;return;}
+    if(!bar){
+      bar=el('<div id="mfinst" role="region" aria-label="'+L("Installer l'appli","Install the app")+'"><img src="/icon-192.png" alt="" width="40" height="40"><div class="t"><b>'+L("Installe My Futur","Install My Futur")+'</b><span>'+L("Sur ton écran d'accueil, comme une vraie appli.","On your home screen, like a real app.")+'</span></div><button type="button" class="mfi-go">'+L("Installer","Install")+'</button><button type="button" class="mfi-no" aria-label="'+L("Plus tard","Later")+'">×</button></div>');
+      document.body.appendChild(bar);
+      bar.querySelector(".mfi-go").onclick=function(){if(deferred&&!ios()){install();}else open(null,"install");};
+      bar.querySelector(".mfi-no").onclick=function(){hideBarFor(7);};
+    }
+    var nav=document.querySelector("nav"),top=nav.getBoundingClientRect().top;
+    bar.style.bottom=Math.max(12,Math.round(window.innerHeight-top+10))+"px";
+    bar.hidden=false;
+  }
+  window.addEventListener("appinstalled",function(){hideBarFor(3650);});
+  setTimeout(function(){tickBar();setInterval(tickBar,700);},2500);
+  async function install(){if(!deferred){open(null,"install");return;}deferred.prompt();var c=null;try{c=await deferred.userChoice;}catch(e){}deferred=null;if(c&&c.outcome==="accepted")hideBarFor(3650);if(ov&&!ov.hidden)render();}
   /* parrainage à la première visite */
   (function(){
     try{
