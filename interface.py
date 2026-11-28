@@ -29,7 +29,8 @@ import outils
 
 # Après une mise à jour sur GitHub, Streamlit Cloud peut garder l'ancienne version de ces fichiers en mémoire :
 # on la recharge si elle ne correspond pas à interface.py.
-if not hasattr(cerveau, "Tour") or not hasattr(outils, "pertinence") or not hasattr(cerveau.Tour, "cout"):
+if (not hasattr(cerveau, "Tour") or not hasattr(outils, "_bloc_code")
+        or "echecs" not in getattr(cerveau.Tour, "__dataclass_fields__", {})):
     outils = importlib.reload(outils)
     budget = importlib.reload(budget)
     cerveau = importlib.reload(cerveau)
