@@ -33,7 +33,7 @@
     return {status:r.status,data:j};
   }
   async function refresh(){
-    try{var r=await post("/api/pro",{action:"status",device:dev()});if(r.data&&r.data.ok){Object.assign(st,r.data);paint();}}catch(e){}
+    try{var r=await post("/api/pro",{action:"status",device:dev()});if(r.data&&r.data.ok){st.account=null;Object.assign(st,r.data);paint();if(st.pending)poll();}}catch(e){}
   }
   function note(q){if(q){st.pro=!!q.pro;if(q.left!=null)st.left=q.left;paint();}}
   function fmtDate(s){try{return new Date(s).toLocaleDateString(en()?"en-GB":"fr-FR",{day:"numeric",month:"long"});}catch(e){return "";}}
@@ -54,7 +54,11 @@
   "#mfpro .msg{min-height:20px;margin:6px 4px;font-weight:600}#mfpro .ok{color:#1d6b3a}#mfpro .ko{color:#C11020}"+
   "#mfpro hr{border:0;border-top:1px dashed rgba(1,47,73,.3);margin:16px 0}"+
   "#mfpro .x{float:right;background:none;border:0;font-size:28px;line-height:1;color:#012F49;cursor:pointer;min-width:44px;min-height:44px}"+
-  "#mfpro small{opacity:.8;display:block;line-height:1.4}";
+  "#mfpro small{opacity:.8;display:block;line-height:1.4}"+
+  "#mfpro .lb{display:block;font-weight:700;margin:12px 4px 6px}#mfpro label+input,#mfpro .lb+input{width:100%;box-sizing:border-box;text-transform:none}"+
+  "#mfpro .lnk{background:none;border:0;color:#780001;font:700 15px inherit;font-family:inherit;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 4px}"+
+  "#mfpro .acc{margin:6px 0}#mfpro .st.wait{background:#689ABC;color:#012F49}"+
+  "#mfpro details.code{margin-top:12px}#mfpro details.code summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}";
   function el(h){var d=document.createElement("div");d.innerHTML=h;return d.firstElementChild;}
   var ov,box,lastFocus;
   function build(){
@@ -64,44 +68,107 @@
     ov.addEventListener("click",function(e){if(e.target===ov)close();});
     document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!ov.hidden)close();});
   }
+  function fmtPhone(p){p=String(p||"");if(/^221\d{9}$/.test(p)){p=p.slice(3);return p.slice(0,2)+" "+p.slice(2,5)+" "+p.slice(5,7)+" "+p.slice(7);}return "+"+p;}
   function statusLine(){
-    if(st.pro)return L("Tu es en Pro jusqu'au ","You're Pro until ")+fmtDate(st.pro_until)+L(". Jusqu'à 200 messages par jour."," . Up to 200 messages a day.");
+    if(st.pro)return L("Tu es en Pro jusqu'au ","You're Pro until ")+fmtDate(st.pro_until)+L(". Jusqu'à 200 messages par jour.",". Up to 200 messages a day.");
     if(st.left==null)return L("Version gratuite : 15 messages par jour.","Free version: 15 messages a day.");
     return L("Version gratuite : il te reste ","Free version: ")+st.left+L(" message"+(st.left>1?"s":"")+" aujourd'hui."," message"+(st.left>1?"s":"")+" left today.");
   }
+  var view="main";
+  function cardUrl(){if(!PAY.card)return "";return PAY.card+(PAY.card.indexOf("?")<0?"?":"&")+"checkout[custom][device]="+encodeURIComponent(dev());}
+  function accountBlock(){
+    if(st.account)return '<div class="acc">'+L("Connecté : ","Signed in: ")+'<b>'+esc(st.account.name?st.account.name+" · ":"")+fmtPhone(st.account.phone)+'</b> <button class="lnk" type="button" data-go="logout">'+L("Se déconnecter","Sign out")+'</button></div>';
+    return '<div class="acc"><small>'+L("Crée ton compte pour garder ton Pro sur tous tes téléphones, même si tu changes d'appareil.","Create an account to keep Pro on all your phones, even if you switch devices.")+'</small><div class="row"><button class="b b2" type="button" data-go="signup" style="flex:1">'+L("Créer mon compte","Create account")+'</button><button class="b b2" type="button" data-go="login" style="flex:1">'+L("Me connecter","Sign in")+'</button></div></div>';
+  }
+  function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
   function render(reason){
-    var head=reason==="quota"?L("Tu as utilisé tes messages gratuits du jour.","You've used today's free messages."):reason==="busy"?L("B.AI est très demandé en ce moment. Réessaie dans quelques minutes.","B.AI is very busy right now. Try again in a few minutes."):"";
-    var pays=[];
-    if(PAY.wave)pays.push('<a class="b b1" href="'+PAY.wave+'" target="_blank" rel="noopener">'+L("Payer avec Wave","Pay with Wave")+'</a>');
-    if(PAY.orange)pays.push('<a class="b b1" href="'+PAY.orange+'" target="_blank" rel="noopener">'+L("Payer avec Orange Money","Pay with Orange Money")+'</a>');
-    if(PAY.card)pays.push('<a class="b b2" href="'+PAY.card+'" target="_blank" rel="noopener">'+L("Payer par carte","Pay by card")+'</a>');
-    var how=pays.length?'<div class="pay">'+pays.join("")+'</div><small>'+L("Après le paiement, tu reçois ton code Pro par SMS ou WhatsApp sur le numéro qui a payé, en général dans la journée. Saisis-le ci-dessous.","After paying, you get your Pro code by SMS or WhatsApp on the number that paid, usually within the day. Enter it below.")+'</small>'
-      :'<small>'+L("Le paiement en ligne (Wave, Orange Money, carte) arrive bientôt. ","Online payment (Wave, Orange Money, card) is coming soon. ")+(PAY.contact?L("En attendant, demande ton code ici : ","Meanwhile, ask for your code here: ")+'<a href="'+PAY.contact+'" target="_blank" rel="noopener">'+L("contacter My Futur","contact My Futur")+'</a>.':L("En attendant, si tu as reçu un code, saisis-le ci-dessous.","Meanwhile, if you got a code, enter it below."))+'</small>';
-    box.innerHTML='<button class="x" type="button" aria-label="'+L("Fermer","Close")+'" data-x>×</button>'+
-      '<h2 id="mfpro-t">B.AI Pro</h2>'+(head?'<p style="font-weight:700;margin:4px 0">'+head+'</p>':'')+
-      '<div class="st">'+statusLine()+(st.bonus&&!st.pro?'<br><small>'+L("Dont ","Including ")+st.bonus+L(" messages bonus offerts par tes invitations."," bonus messages from your invites.")+'</small>':'')+'</div>'+
-      (st.pro?'':'<b>'+PRICE+L(" par mois"," per month")+'</b><ul><li>'+L("200 messages par jour au lieu de 15","200 messages a day instead of 15")+'</li><li>'+L("Réponses plus longues et plus détaillées","Longer, more detailed answers")+'</li><li>'+L("Assez de messages pour tes fiches, quiz, PDF et PowerPoint","Enough messages for flashcards, quizzes, PDF and PowerPoint")+'</li></ul>'+how)+
-      '<div class="row"><input id="mfpro-code" autocomplete="one-time-code" placeholder="'+L("Code Pro","Pro code")+'" aria-label="'+L("Code Pro","Pro code")+'"><button class="b b1" type="button" data-redeem>'+L("Activer","Activate")+'</button></div>'+
-      '<div class="msg" id="mfpro-msg" role="status"></div><hr>'+
-      '<b>'+L("Invite tes amis","Invite your friends")+'</b><small>'+L("Pour chaque ami qui ouvre My Futur avec ton lien, tu gagnes 10 messages bonus (et lui 5).","For each friend who opens My Futur with your link, you get 10 bonus messages (and they get 5).")+(st.referrals?' '+L("Amis invités : ","Friends invited: ")+st.referrals+'.':'')+'</small>'+
-      '<div class="row"><button class="b b2" type="button" data-share style="flex:1">'+L("Partager mon lien","Share my link")+'</button></div>'+
-      (installable()?'<hr><b>'+L("Installer l'appli","Install the app")+'</b><small>'+installHelp()+'</small>'+(deferred?'<div class="row"><button class="b b2" type="button" data-install style="flex:1">'+L("Installer My Futur","Install My Futur")+'</button></div>':''):'');
+    var x='<button class="x" type="button" aria-label="'+L("Fermer","Close")+'" data-x>×</button>';
+    if(view==="signup"||view==="login"){
+      var su=view==="signup";
+      box.innerHTML=x+'<h2 id="mfpro-t">'+(su?L("Créer mon compte","Create account"):L("Me connecter","Sign in"))+'</h2>'+
+        '<small>'+L("Ton numéro de téléphone et un code secret de 6 chiffres. Garde ce code pour toi.","Your phone number and a 6-digit secret code. Keep it to yourself.")+'</small>'+
+        (su?'<label class="lb" for="mf-name">'+L("Prénom","First name")+'</label><input id="mf-name" autocomplete="given-name" maxlength="40">':'')+
+        '<label class="lb" for="mf-phone">'+L("Numéro de téléphone","Phone number")+'</label><input id="mf-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="77 123 45 67">'+
+        '<label class="lb" for="mf-pin">'+L("Code secret (6 chiffres)","Secret code (6 digits)")+'</label><input id="mf-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="'+(su?"new-password":"current-password")+'">'+
+        '<div class="row"><button class="b b1" type="button" data-auth style="flex:1">'+(su?L("Créer mon compte","Create account"):L("Me connecter","Sign in"))+'</button></div>'+
+        '<div class="msg" id="mfpro-msg" role="status"></div><button class="lnk" type="button" data-go="main">← '+L("Retour","Back")+'</button>';
+      box.querySelector("[data-auth]").onclick=function(){auth(su);};
+    }else if(view==="paid"){
+      box.innerHTML=x+'<h2 id="mfpro-t">'+L("J'ai payé","I've paid")+'</h2>'+
+        '<small>'+L("Indique le numéro Wave qui a payé. Dès que le paiement est vérifié, ton Pro s'active tout seul ici, sans code à taper.","Enter the Wave number that paid. Once the payment is checked, Pro turns on here by itself, no code needed.")+'</small>'+
+        '<label class="lb" for="mf-phone">'+L("Numéro Wave","Wave number")+'</label><input id="mf-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="77 123 45 67" value="'+esc(st.account?fmtPhone(st.account.phone):"")+'">'+
+        '<label class="lb" for="mf-ref">'+L("Référence de la transaction (facultatif)","Transaction reference (optional)")+'</label><input id="mf-ref" maxlength="60">'+
+        '<div class="row"><button class="b b1" type="button" data-send style="flex:1">'+L("Envoyer","Send")+'</button></div>'+
+        '<div class="msg" id="mfpro-msg" role="status"></div><button class="lnk" type="button" data-go="main">← '+L("Retour","Back")+'</button>';
+      box.querySelector("[data-send]").onclick=payreq;
+    }else{
+      var head=reason==="quota"?L("Tu as utilisé tes messages gratuits du jour.","You've used today's free messages."):reason==="busy"?L("B.AI est très demandé en ce moment. Réessaie dans quelques minutes.","B.AI is very busy right now. Try again in a few minutes."):"";
+      var pays=[];
+      if(PAY.wave)pays.push('<a class="b b1" href="'+PAY.wave+'" target="_blank" rel="noopener" data-wave>'+L("Payer avec Wave","Pay with Wave")+'</a>');
+      if(PAY.orange)pays.push('<a class="b b1" href="'+PAY.orange+'" target="_blank" rel="noopener" data-wave>'+L("Payer avec Orange Money","Pay with Orange Money")+'</a>');
+      if(PAY.card)pays.push('<a class="b b2" href="'+esc(cardUrl())+'" target="_blank" rel="noopener">'+L("Payer par carte (activation immédiate)","Pay by card (instant)")+'</a>');
+      var wait=st.pending?'<div class="st wait">'+L("Paiement en cours de vérification. Ton Pro s'activera tout seul ici, en général dans la journée.","Payment being checked. Pro will turn on here by itself, usually within the day.")+'</div>':'';
+      box.innerHTML=x+'<h2 id="mfpro-t">B.AI Pro</h2>'+(head?'<p style="font-weight:700;margin:4px 0">'+head+'</p>':'')+
+        '<div class="st">'+statusLine()+(st.bonus&&!st.pro?'<br><small>'+L("Dont ","Including ")+st.bonus+L(" messages bonus offerts par tes invitations."," bonus messages from your invites.")+'</small>':'')+'</div>'+wait+
+        (st.pro?'':'<b>'+PRICE+L(" par mois"," per month")+'</b><ul><li>'+L("200 messages par jour au lieu de 15","200 messages a day instead of 15")+'</li><li>'+L("Réponses plus longues et plus détaillées","Longer, more detailed answers")+'</li><li>'+L("Assez de messages pour tes fiches, quiz, PDF et PowerPoint","Enough messages for flashcards, quizzes, PDF and PowerPoint")+'</li></ul>'+
+          (pays.length?'<div class="pay">'+pays.join("")+'</div>':'')+
+          (PAY.wave||PAY.orange?'<div class="row"><button class="b b2" type="button" data-go="paid" style="flex:1">'+L("J'ai payé avec Wave","I've paid with Wave")+'</button></div><small>'+L("Après le paiement Wave, touche « J'ai payé » : ton Pro s'activera tout seul ici.","After paying with Wave, tap \"I've paid\": Pro will turn on here by itself.")+'</small>':''))+
+        '<hr><b>'+L("Mon compte","My account")+'</b>'+accountBlock()+
+        '<details class="code"><summary>'+L("J'ai un code Pro","I have a Pro code")+'</summary><div class="row"><input id="mfpro-code" autocomplete="one-time-code" placeholder="'+L("Code Pro","Pro code")+'" aria-label="'+L("Code Pro","Pro code")+'"><button class="b b1" type="button" data-redeem>'+L("Activer","Activate")+'</button></div></details>'+
+        '<div class="msg" id="mfpro-msg" role="status"></div><hr>'+
+        '<b>'+L("Invite tes amis","Invite your friends")+'</b><small>'+L("Pour chaque ami qui ouvre My Futur avec ton lien, tu gagnes 10 messages bonus (et lui 5).","For each friend who opens My Futur with your link, you get 10 bonus messages (and they get 5).")+(st.referrals?' '+L("Amis invités : ","Friends invited: ")+st.referrals+'.':'')+'</small>'+
+        '<div class="row"><button class="b b2" type="button" data-share style="flex:1">'+L("Partager mon lien","Share my link")+'</button></div>'+
+        (installable()?'<hr><b>'+L("Installer l'appli","Install the app")+'</b><small>'+installHelp()+'</small>'+(deferred?'<div class="row"><button class="b b2" type="button" data-install style="flex:1">'+L("Installer My Futur","Install My Futur")+'</button></div>':''):'');
+      box.querySelector("[data-redeem]").onclick=redeem;
+      box.querySelector("#mfpro-code").onkeydown=function(e){if(e.key==="Enter")redeem();};
+      box.querySelector("[data-share]").onclick=share;
+      var ib=box.querySelector("[data-install]");if(ib)ib.onclick=install;
+      Array.prototype.forEach.call(box.querySelectorAll("[data-wave]"),function(a){a.addEventListener("click",function(){setTimeout(function(){view="paid";render();},800);});});
+    }
     box.querySelector("[data-x]").onclick=close;
-    box.querySelector("[data-redeem]").onclick=redeem;
-    box.querySelector("#mfpro-code").onkeydown=function(e){if(e.key==="Enter")redeem();};
-    box.querySelector("[data-share]").onclick=share;
-    var ib=box.querySelector("[data-install]");if(ib)ib.onclick=install;
+    Array.prototype.forEach.call(box.querySelectorAll("[data-go]"),function(b){b.onclick=function(){if(b.dataset.go==="logout")return logout();view=b.dataset.go;render();var f=box.querySelector("input");if(f)f.focus();};});
+  }
+  function msg(t,ok){var m=box.querySelector("#mfpro-msg");if(m){m.className="msg "+(ok?"ok":"ko");m.textContent=t;}}
+  async function auth(su){
+    var ph=(box.querySelector("#mf-phone")||{}).value||"",pin=(box.querySelector("#mf-pin")||{}).value||"",nm=(box.querySelector("#mf-name")||{}).value||"";
+    if(!/^\d{6}$/.test(pin)){msg(L("Le code secret doit avoir 6 chiffres.","The secret code must be 6 digits."));return;}
+    msg(L("Un instant…","One moment…"),true);
+    try{
+      var r=await post("/api/pro",{action:su?"signup":"login",device:dev(),phone:ph,pin:pin,name:nm});var d=r.data||{};
+      if(d.ok){await refresh();view="main";render();msg(su?L("Compte créé. Ton Pro te suivra sur tous tes téléphones.","Account created. Pro will follow you on all your phones."):L("Connecté.","Signed in."),true);return;}
+      msg({phone:L("Ce numéro n'est pas valable.","This number isn't valid."),pin:L("Le code secret doit avoir 6 chiffres.","The secret code must be 6 digits."),exists:L("Ce numéro a déjà un compte. Touche « Me connecter ».","This number already has an account. Tap \"Sign in\"."),locked:L("Trop d'essais. Réessaie dans 15 minutes.","Too many tries. Try again in 15 minutes."),bad:L("Numéro ou code secret incorrect.","Wrong number or secret code.")}[d.reason]||L("Ça n'a pas marché. Réessaie.","That didn't work. Try again."));
+    }catch(e){msg(L("Pas de connexion. Réessaie.","No connection. Try again."));}
+  }
+  async function logout(){try{await post("/api/pro",{action:"logout",device:dev()});}catch(e){}st.account=null;await refresh();render();}
+  async function payreq(){
+    var ph=(box.querySelector("#mf-phone")||{}).value||"",ref=(box.querySelector("#mf-ref")||{}).value||"";
+    if(ph.replace(/\D/g,"").length<8){msg(L("Indique le numéro Wave qui a payé.","Enter the Wave number that paid."));return;}
+    msg(L("Envoi…","Sending…"),true);
+    try{
+      var r=await post("/api/pro",{action:"payreq",device:dev(),phone:ph,ref:ref});var d=r.data||{};
+      if(d.ok){st.pending=true;view="main";render();poll();return;}
+      msg(d.reason==="too_many"?L("Tu as déjà envoyé plusieurs demandes aujourd'hui. Elles vont être vérifiées.","You've already sent several requests today. They'll be checked."):d.reason==="phone"?L("Ce numéro n'est pas valable.","This number isn't valid."):L("Ça n'a pas marché. Réessaie.","That didn't work. Try again."));
+    }catch(e){msg(L("Pas de connexion. Réessaie.","No connection. Try again."));}
+  }
+  var pollT=null;
+  function poll(){
+    if(pollT)return;
+    pollT=setInterval(async function(){
+      var was=st.pro;await refresh();
+      if(st.pro&&!was){clearInterval(pollT);pollT=null;if(ov&&!ov.hidden){view="main";render();msg(L("Ton paiement est validé : bienvenue en Pro !","Payment confirmed: welcome to Pro!"),true);}else open();}
+      if(!st.pending&&!st.pro){clearInterval(pollT);pollT=null;}
+    },20000);
   }
   async function redeem(){
-    var inp=box.querySelector("#mfpro-code"),m=box.querySelector("#mfpro-msg"),c=inp.value.trim();
+    var inp=box.querySelector("#mfpro-code"),c=inp.value.trim();
     if(!c){inp.focus();return;}
-    m.className="msg";m.textContent=L("Vérification…","Checking…");
+    msg(L("Vérification…","Checking…"),true);
     try{
       var r=await post("/api/pro",{action:"redeem",device:dev(),code:c});
       var d=r.data||{};
-      if(d.ok){st.pro=true;st.pro_until=d.pro_until;render();paint();var m2=box.querySelector("#mfpro-msg");m2.className="msg ok";m2.textContent=L("Bienvenue en Pro ! Valable jusqu'au ","Welcome to Pro! Valid until ")+fmtDate(d.pro_until)+".";}
-      else{m.className="msg ko";m.textContent=d.reason==="too_many"?L("Trop d'essais aujourd'hui. Réessaie demain.","Too many tries today. Try again tomorrow."):d.reason==="expired"?L("Ce code a expiré.","This code has expired."):L("Ce code n'est pas valable. Vérifie les lettres.","This code isn't valid. Check the letters.");}
-    }catch(e){m.className="msg ko";m.textContent=L("Pas de connexion. Réessaie.","No connection. Try again.");}
+      if(d.ok){st.pro=true;st.pro_until=d.pro_until;render();paint();msg(L("Bienvenue en Pro ! Valable jusqu'au ","Welcome to Pro! Valid until ")+fmtDate(d.pro_until)+".",true);}
+      else msg(d.reason==="too_many"?L("Trop d'essais aujourd'hui. Réessaie demain.","Too many tries today. Try again tomorrow."):d.reason==="used"?L("Ce code a déjà été utilisé sur un autre téléphone.","This code was already used on another phone."):L("Ce code n'est pas valable. Vérifie les lettres.","This code isn't valid. Check the letters."));
+    }catch(e){msg(L("Pas de connexion. Réessaie.","No connection. Try again."));}
   }
   async function share(){
     var u=shareUrl(),t=L("Je révise et je prépare mon orientation avec My Futur. Essaie, c'est gratuit : ","I study and plan my future with My Futur. Try it, it's free: ");
@@ -109,7 +176,7 @@
     try{await navigator.clipboard.writeText(t+u);var m=box.querySelector("#mfpro-msg");m.className="msg ok";m.textContent=L("Lien copié. Colle-le dans WhatsApp.","Link copied. Paste it in WhatsApp.");}
     catch(e){window.open("https://wa.me/?text="+encodeURIComponent(t+u),"_blank","noopener");}
   }
-  function open(reason){build();lastFocus=document.activeElement;render(reason);ov.hidden=false;setTimeout(function(){var x=box.querySelector("[data-x]");if(x)x.focus();},30);refresh().then(function(){if(!ov.hidden&&!reason)render();});}
+  function open(reason){build();view="main";lastFocus=document.activeElement;render(reason);ov.hidden=false;setTimeout(function(){var x=box.querySelector("[data-x]");if(x)x.focus();},30);refresh().then(function(){if(!ov.hidden&&!reason)render();});}
   function close(){if(!ov)return;ov.hidden=true;try{lastFocus&&lastFocus.focus();}catch(e){}}
   function paint(){Array.prototype.forEach.call(document.querySelectorAll(".mfpro"),function(b){b.classList.toggle("on",!!st.pro);b.title=st.pro?"Pro":(st.left!=null?st.left+L(" messages restants"," messages left"):"");});}
   /* installation */

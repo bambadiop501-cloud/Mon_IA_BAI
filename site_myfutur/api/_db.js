@@ -12,7 +12,7 @@ async function api(action, device, arg, req) {
   const r = await fetch(SB_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json", apikey: SB_KEY, Authorization: "Bearer " + SB_KEY },
-    body: JSON.stringify({ p_key: key, p_action: action, p_device: String(device || ""), p_arg: arg == null ? null : String(arg), p_ip: ipHash(req) }),
+    body: JSON.stringify({ p_key: key, p_action: action, p_device: String(device || ""), p_arg: arg == null ? null : (typeof arg === "object" ? JSON.stringify(arg) : String(arg)), p_ip: ipHash(req) }),
   });
   if (!r.ok) throw new Error("db_" + r.status);
   return r.json();

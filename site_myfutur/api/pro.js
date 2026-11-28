@@ -1,13 +1,19 @@
-// Statut Pro, activation d'un code, parrainage.
+// Statut Pro, codes, parrainage, compte élève (numéro + code secret), demande de validation Wave.
 const { api, readBody, sameOrigin } = require("./_db.js");
+const ACTIONS = ["status", "redeem", "referral", "signup", "login", "logout", "payreq"];
 module.exports = async (req, res) => {
   if (req.method !== "POST") { res.status(405).json({ error: "method" }); return; }
   if (!sameOrigin(req)) { res.status(403).json({ error: "origin" }); return; }
   const b = readBody(req);
-  const action = ["status", "redeem", "referral"].includes(b.action) ? b.action : null;
+  const action = ACTIONS.includes(b.action) ? b.action : null;
   if (!action) { res.status(400).json({ error: "action" }); return; }
-  try {
-    const r = await api(action, b.device, action === "redeem" ? b.code : action === "referral" ? b.ref : null, req);
-    res.status(200).json(r);
-  } catch (e) { res.status(503).json({ ok: false, reason: "busy" }); }
+  const s = v => (v == null ? "" : String(v)).slice(0, 80);
+  const arg = {
+    redeem: s(b.code), referral: s(b.ref),
+    signup: { phone: s(b.phone), pin: s(b.pin), name: s(b.name) },
+    login: { phone: s(b.phone), pin: s(b.pin) },
+    payreq: { phone: s(b.phone), ref: s(b.ref) },
+  }[action] ?? null;
+  try { res.status(200).json(await api(action, b.device, arg, req)); }
+  catch (e) { res.status(503).json({ ok: false, reason: "busy" }); }
 };
