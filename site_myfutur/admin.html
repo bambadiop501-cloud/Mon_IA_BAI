@@ -82,7 +82,7 @@ async function load(){
   $("pending").innerHTML=d.pending.length?d.pending.map(function(p){return '<div class="card"><div class="tel">'+tel(p.phone)+'</div><div class="muted">'+when(p.created_at)+' · '+p.amount+' FCFA'+(p.ref?' · réf. '+esc(p.ref):'')+(p.has_account?' · a un compte':'')+'</div><div class="row"><button class="b ok" data-a="approve" data-id="'+p.id+'">Valider (1 mois)</button><button class="b ko" data-a="reject" data-id="'+p.id+'">Refuser</button></div></div>';}).join(""):'<p class="muted">Aucune demande en attente.</p>';
   var st=await call("stories");
   $("stories").innerHTML=st.ok&&st.stories.length?st.stories.map(function(x){return '<div class="card"><div class="tel">'+esc(x.name||"Anonyme")+'</div><div class="muted">'+esc([x.country,x.level].filter(Boolean).join(" · "))+' · '+when(x.created_at)+'</div><p style="white-space:pre-wrap;margin:8px 0">'+esc(x.story)+'</p><div class="row"><button class="b ok" data-s="story_ok" data-id="'+x.id+'">Publier</button><button class="b ko" data-s="story_no" data-id="'+x.id+'">Refuser</button></div></div>';}).join(""):'<p class="muted">Aucun témoignage en attente.</p>';
-  $("recent").innerHTML=d.recent.length?d.recent.map(function(p){return tel(p.phone)+' · '+(p.status==="approved"?"validé":"refusé")+' · '+when(p.decided_at);}).join("<br>"):"Rien pour l'instant.";
+  $("recent").innerHTML=d.recent.length?d.recent.map(function(p){return tel(p.phone)+' · '+(p.status==="approved"?"validé":p.status==="duplicate"?"doublon fermé":"refusé")+' · '+when(p.decided_at);}).join("<br>"):"Rien pour l'instant.";
 }
 $("pending").addEventListener("click",async function(e){
   var b=e.target.closest("[data-a]");if(!b)return;
