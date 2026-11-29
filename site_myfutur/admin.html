@@ -67,6 +67,7 @@ async function call(action,arg){
   var r=await fetch("/api/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pass:pass,action:action,arg:arg||{}})});
   var d={};try{d=await r.json();}catch(e){}
   if(r.status===401){logout("Mot de passe incorrect.");throw new Error("401");}
+  if(r.status===429){logout("Trop d'essais ratés : la page est bloquée pendant une heure.");throw new Error("429");}
   return d;
 }
 function logout(m){pass="";try{sessionStorage.removeItem("mfadmin");}catch(e){}$("app").hidden=true;$("login").hidden=false;$("lerr").textContent=m||"";}

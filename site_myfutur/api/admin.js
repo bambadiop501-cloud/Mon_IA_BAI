@@ -16,6 +16,6 @@ module.exports = async (req, res) => {
         r.ai = bq.ok ? { ok: !!bj.is_available, balance: info ? info.total_balance : null, currency: info ? info.currency : "" } : { ok: false, status: bq.status };
       } catch (e) { r.ai = { ok: false, status: 0 }; }
     }
-    res.status(r && r.reason === "forbidden" ? 401 : 200).json(r);
+    res.status(r && r.reason === "forbidden" ? 401 : r && r.reason === "locked" ? 429 : 200).json(r);
   } catch (e) { res.status(503).json({ ok: false, reason: "busy" }); }
 };
