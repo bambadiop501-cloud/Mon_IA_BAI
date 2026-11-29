@@ -4,7 +4,7 @@ module.exports = async (req, res) => {
   if (req.method !== "POST") { res.status(405).json({ error: "method" }); return; }
   if (!sameOrigin(req)) { res.status(403).json({ error: "origin" }); return; }
   const b = readBody(req);
-  if (!["list", "approve", "reject", "codes"].includes(b.action)) { res.status(400).json({ error: "action" }); return; }
+  if (!["list", "approve", "reject", "codes", "stories", "story_ok", "story_no"].includes(b.action)) { res.status(400).json({ error: "action" }); return; }
   try {
     const r = await api("admin", "admin-panel-0000000", { pass: String(b.pass || "").slice(0, 100), action: b.action, arg: b.arg || {} }, req);
     if (r && r.ok && b.action === "list") {

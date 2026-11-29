@@ -12,6 +12,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script defer src="/_vercel/insights/script.js"></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#012F49">
 <link rel="icon" href="/icon-192.png">
@@ -1118,7 +1119,10 @@ nav.tabs button:active{transform:scale(.9)}
 .pbody .pista{background:var(--surface)}
 .ob{display:flex;flex-direction:column;gap:22px;padding-top:12px;width:100%;max-width:640px;margin:0 auto}
 .ob .stage{min-height:420px;padding:18px;display:flex;flex-direction:column;gap:14px;border-radius:40px 34px 44px 30px/34px 44px 30px 40px}
-.ob .intro{display:flex;flex-direction:column;gap:12px;padding:4px 2px}
+.ob .intro{display:flex;flex-direction:column;gap:12px;padding:14px 16px;border-radius:26px;background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.obv{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:26px;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.txb{display:flex;gap:4px;flex:0 0 auto}
+.obc{display:flex;gap:12px;align-items:flex-start}.obc .ico{flex:0 0 40px;height:40px;border-radius:14px;display:grid;place-items:center;background:var(--accent-wash);color:var(--accent-ink)}.obc b{display:block;font-size:1.02rem}.obc small{color:var(--muted)}
 .ob .intro h2,.ob .intro h1{font-size:2.3rem;line-height:1.02}
 .ob>.brand b{color:var(--ink)}
 
@@ -1330,7 +1334,7 @@ function shiftMonth(k,n){var y=Number(k.slice(0,4)),m=Number(k.slice(5,7))-1+n;y
 function uid8(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 
 /* ---------- état ---------- */
-function defaults(){return {v:2,updatedAt:0,profile:{name:"",country:"",level:"",field:"",goal:"",clarity:0,currency:"FCFA"},tx:[],goal:{name:"",target:0},chat:[],quizzes:[],paths:[],budgets:{},review:[],streak:{last:"",count:0,best:0},test:null,journal:[],clarityLog:[],cards:[],consent:null,settings:{theme:"auto",size:"normal",lang:"fr",sound:"off",data:"auto",v3:1,v4:1,chatMode:"libre"}};}
+function defaults(){return {v:2,updatedAt:0,profile:{name:"",country:"",level:"",field:"",goal:"",clarity:0,currency:"FCFA"},tx:[],goal:{name:"",target:0},chat:[],quizzes:[],paths:[],budgets:{},review:[],streak:{last:"",count:0,best:0},test:null,journal:[],clarityLog:[],cards:[],consent:null,settings:{theme:"auto",size:"normal",lang:"fr",sound:"off",data:"auto",v3:1,v4:1,chatMode:"libre",baiLang:"fr"},dates:[]};}
 function normalize(o){
   var d=defaults(),s=Object.assign(d,o||{});
   s.profile=Object.assign(defaults().profile,s.profile||{});
@@ -1340,7 +1344,7 @@ function normalize(o){
   if(o&&o.settings&&!o.settings.v4){if(s.settings.theme==="dark")s.settings.theme="auto";s.settings.v4=1;}
   s.goal=Object.assign({name:"",target:0},s.goal||{});
   s.streak=Object.assign({last:"",count:0,best:0},s.streak||{});
-  ["tx","chat","quizzes","paths","review","journal","clarityLog","cards"].forEach(function(k){if(!Array.isArray(s[k]))s[k]=[];});
+  ["tx","chat","quizzes","paths","review","journal","clarityLog","cards","dates"].forEach(function(k){if(!Array.isArray(s[k]))s[k]=[];});
   if(!s.budgets||typeof s.budgets!=="object")s.budgets={};
   if(!CUR[s.profile.currency])s.profile.currency="FCFA";
   return s;
@@ -1779,6 +1783,7 @@ function catOptions(type){return CATS[type].map(function(c){return '<option valu
 function legalHtml(){
   var src=acctEnabled()?L("Avec un compte, une copie de tes données est gardée sur le serveur pour les retrouver sur tes autres appareils.","With an account, a copy of your data is kept on the server so you can find it on your other devices."):(db?L("Une copie est gardée dans ton compte, visible par toi seul.","A copy is kept in your account, visible only to you."):L("Elles restent sur cet appareil.","They stay on this device."));
   var items=[
+   L("<b>Mesure d'audience :</b> sur myfutur.vercel.app, un compteur anonyme (Vercel) note les pages vues, sans cookie et sans savoir qui tu es.","<b>Audience measurement:</b> on myfutur.vercel.app, an anonymous counter (Vercel) records page views, with no cookie and without knowing who you are."),
    L("<b>Ce qui est enregistré :</b> ton profil, le budget que tu saisis à la main, tes quiz et fiches, ton journal et tes réglages. L'application ne se connecte à aucune banque ni à aucun compte mobile money.","<b>What is saved:</b> your profile, the budget you enter by hand, your quizzes and flashcards, your journal and your settings. The app never connects to a bank or mobile money account."),
    L("<b>Où :</b> ","<b>Where:</b> ")+src,
    L("<b>Assistant :</b> les messages, cours et résumés de budget que tu lui envoies sont traités par B.AI (modèle DeepSeek), pour écrire les réponses. N'y mets pas d'informations très personnelles (numéro de pièce d'identité, mots de passe, santé).","<b>Assistant:</b> the messages, courses and budget summaries you send are processed by B.AI (DeepSeek model), to write the answers. Don't include very personal details (ID numbers, passwords, health)."),
@@ -1813,6 +1818,8 @@ function PANELS(){return {
   month:[L("Mon mois","My month"),"wallet",monthCard],
   official:[L("Sites officiels","Official sites"),"pin",officialCard],
   schools:[L("Où te former","Where to study"),"cap",function(){return schoolsCard(false);}],
+  dates:[L("Dates clés","Key dates"),"calendar",datesCard],
+  stories:[L("Parcours d'élèves","Student stories"),"sparkle",storiesCard],
   abroad:[L("Étudier ailleurs","Study abroad"),"globe",function(){return abroadCard(true);}],
   journal:[L("Mon carnet de route","My logbook"),"pen",journalCard],
   ops:[L("Opérations","Entries"),"list",opsCard],
@@ -1861,8 +1868,12 @@ function readProfile(f){
 }
 function onboard(){
   return '<div class="ob"><section class="stage"><div class="row" style="gap:12px">'+logo(40)+'<b style="color:#fff;font-family:var(--f-display);font-weight:600;font-size:1.3rem">My Futur</b></div><h1 class="wordmark"><span>'+L("Construis","Build")+'</span><span>'+L("ton futur","your future")+'</span></h1><div class="spacer"></div><p class="credit">Photo : Cleopas Monbest / Unsplash</p></section><div class="intro"><span class="eyebrow">'+L("Bienvenue","Welcome")+'</span><h2>'+L("Études, orientation, argent. <em>Un pas après l'autre.</em>","Studies, career, money. <em>One step at a time.</em>")+'</h2><p class="muted" style="max-width:60ch">'+L("Quelques questions pour commencer. Tes réponses servent à adapter les conseils, le budget et les révisions. Tu pourras tout changer plus tard.","A few questions to start. Your answers tailor the advice, budget and revision. You can change everything later.")+'</p></div>'+
+  '<div class="obv">'+[["compass",L("Trouve ta voie","Find your path"),L("Un test de 3 minutes, des pistes d'études et les écoles près de chez toi.","A 3-minute test, study paths and schools near you.")],
+    ["book",L("Révise mieux","Revise better"),L("Ton cours devient des fiches et des quiz.","Your course becomes flashcards and quizzes.")],
+    ["chat",L("Demande à B.AI","Ask B.AI"),L("Un assistant qui explique, cherche et prépare tes documents.","An assistant that explains, searches and prepares your documents.")]].map(function(x){return '<div class="obc"><span class="ico">'+ic(x[0])+'</span><div><b>'+x[1]+'</b><small>'+x[2]+'</small></div></div>';}).join("")+
+  '<p class="small"><b>'+L("Gratuit, pour les lycéens et les étudiants.","Free, for high-school and university students.")+'</b></p></div>'+
   '<form class="card" data-form="onboard">'+profileFields(S.profile)+
-  '<label class="chk-line" for="p-consent"><input id="p-consent" type="checkbox" name="consent" required><span>'+L("J'ai lu le <a href=\"#\" data-act=\"legal\">résumé de confidentialité et des conditions</a>. J'ai 15 ans ou plus, ou l'accord d'un parent.","I've read the <a href=\"#\" data-act=\"legal\">privacy and terms summary</a>. I'm 15 or older, or have a parent's permission.")+'</span></label><button class="btn" type="submit">'+L("Commencer","Start")+' '+ic("arrow")+'</button></form></div>';
+  '<p class="small muted" style="margin:0">'+L("Pressé ? Coche la case ci-dessous puis « Essayer tout de suite » : tu rempliras ton profil plus tard.","In a hurry? Tick the box below, then « Try it now »: you can fill in your profile later.")+'</p><label class="chk-line" for="p-consent"><input id="p-consent" type="checkbox" name="consent" required><span>'+L("J'ai lu le <a href=\"#\" data-act=\"legal\">résumé de confidentialité et des conditions</a>. J'ai 15 ans ou plus, ou l'accord d'un parent.","I've read the <a href=\"#\" data-act=\"legal\">privacy and terms summary</a>. I'm 15 or older, or have a parent's permission.")+'</span></label><button class="btn line" type="button" data-act="quickstart">'+ic("arrow")+L("Essayer tout de suite","Try it now")+'</button><button class="btn" type="submit">'+L("Commencer","Start")+' '+ic("arrow")+'</button></form></div>';
 }
 function profilScreen(){
   var p=S.profile,l=lang(),sub=[p.country,p.level?levelName(p.level):""].filter(Boolean).map(esc).join(" · ");
@@ -1909,9 +1920,11 @@ function reminders(){
     var n=streakNow();
     rows.push(["flame",n?L("Une question aujourd'hui garde ta série de <b>","One question today keeps your <b>")+plural(n,"jour","jours","day","days")+L("</b>","</b> streak"):L("Réponds à une question aujourd'hui pour lancer une série","Answer one question today to start a streak"),"tab","quiz","Quiz"]);
   }
+  upcomingDates().filter(function(x){return daysTo(x.date)<=7;}).slice(0,2).forEach(function(x){var n=daysTo(x.date);
+    rows.push(["calendar","<b>"+esc(x.title)+"</b> "+(n===0?L("aujourd'hui","today"):n===1?L("demain","tomorrow"):L("dans "+n+" jours","in "+n+" days")),"panel","",L("Voir","View"),"dates"]);});
   if(!rows.length)return "";
   return '<div class="card wide"><h2>'+L("Aujourd'hui","Today")+'</h2><div>'+rows.map(function(r){
-    return '<div class="rem">'+ic(r[0])+'<span>'+r[1]+'</span><button class="btn soft sm" data-act="'+r[2]+'" data-tab="'+r[3]+'">'+r[4]+'</button></div>';
+    return '<div class="rem">'+ic(r[0])+'<span>'+r[1]+'</span><button class="btn soft sm" data-act="'+r[2]+'" data-tab="'+r[3]+'"'+(r[5]?' data-k="'+r[5]+'"':'')+'>'+r[4]+'</button></div>';
   }).join("")+'</div></div>';
 }
 /* ---------- sites officiels d'orientation (vérifiés le 22/11/2026 à partir de sources gouvernementales ou de communiqués de presse) ---------- */
@@ -1960,12 +1973,20 @@ var ECOLES=[
  {c:"Sénégal",n:"École nationale supérieure d'agriculture (ENSA)",v:"Thiès",u:"https://ensa.sn",t:"pub",d:["agri"]},
  {c:"Sénégal",n:"ENDSS, École nationale de développement sanitaire et social",v:"Dakar",u:"https://www.sante.gouv.sn",t:"pub",d:["sante"],x:["Infirmiers, sages-femmes, travailleurs sociaux. Concours direct annoncé sur le site du ministère de la Santé.","Nurses, midwives, social workers. Entrance exam announced on the Ministry of Health website."]},
  {c:"Sénégal",n:"CRFS, centres régionaux de formation en santé",v:"Dans les régions",u:"https://www.sante.gouv.sn",t:"pub",d:["sante","pro"],x:["Infirmiers et sages-femmes d'État près de chez toi, même concours que l'ENDSS.","State nurses and midwives near you, same entrance exam as ENDSS."]},
+ {c:"Sénégal",n:"ESEA, École supérieure d'économie appliquée (UCAD)",v:"Dakar",u:"https://esea.ucad.sn",t:"pub",d:["gestion"],x:["Statistique, comptabilité, gestion, économie. Entrée sur concours.","Statistics, accounting, management, economics. Entrance exam."]},
+ {c:"Sénégal",n:"Faculté des sciences et techniques (UCAD)",v:"Dakar",u:"https://fst.ucad.sn",t:"pub",d:["sciences","ingenierie"]},
+ {c:"Sénégal",n:"ENSETP, enseignement technique et professionnel (UCAD)",v:"Dakar",u:"https://ensetp.ucad.sn",t:"pub",d:["education","pro","ingenierie"],x:["Forme les professeurs de l'enseignement technique.","Trains technical-school teachers."]},
+ {c:"Sénégal",n:"EBAD, bibliothèques, archives et documentation (UCAD)",v:"Dakar",u:"https://ebad.ucad.sn",t:"pub",d:["lettres","com"]},
  {c:"Sénégal",n:"CESTI, école de journalisme de l'UCAD",v:"Dakar",u:"https://cesti.ucad.sn",t:"pub",d:["com"]},
  {c:"Sénégal",n:"FASTEF, formation des enseignants (UCAD)",v:"Dakar",u:"https://fastef.ucad.sn",t:"pub",d:["education"]},
  {c:"Sénégal",n:"ISEP (Thiès, Diamniadio, Bignona, Matam, Richard-Toll…)",v:"Plusieurs villes",t:"court",d:["pro","ingenierie","agri","com"],x:["Bac+2 professionnel en 2 ans, avec stages en entreprise. Choix sur Campusen.","Two-year vocational degree with internships. Apply through Campusen."]},
  {c:"Côte d'Ivoire",n:"Université Félix Houphouët-Boigny (UFHB)",v:"Abidjan",u:"https://univ-fhb.edu.ci",t:"pub",d:["sante","sciences","droit","gestion","lettres","com"]},
  {c:"Côte d'Ivoire",n:"Institut national polytechnique Félix Houphouët-Boigny (INP-HB)",v:"Yamoussoukro",u:"https://inphb.ci",t:"pub",d:["ingenierie","agri","gestion"],x:["Entrée sur concours.","Entrance exam."]},
  {c:"Côte d'Ivoire",n:"Université Alassane Ouattara (UAO)",v:"Bouaké",u:"https://uao.edu.ci",t:"pub",d:["sante","gestion","droit","lettres","com"]},
+ {c:"Côte d'Ivoire",n:"ESATIC, école des télécoms et du numérique",v:"Abidjan",u:"https://esatic.ci",t:"pub",d:["ingenierie"]},
+ {c:"Côte d'Ivoire",n:"Université virtuelle de Côte d'Ivoire (UVCI)",v:"À distance",u:"https://uvci.edu.ci",t:"dist",d:["ingenierie","gestion","com"]},
+ {c:"Côte d'Ivoire",n:"Université Jean Lorougnon Guédé",v:"Daloa",u:"https://www.ujlog.edu.ci",t:"pub",d:["sciences","agri","lettres"]},
+ {c:"Côte d'Ivoire",n:"Université Peleforo Gon Coulibaly",v:"Korhogo",u:"https://www.univ-pgc.edu.ci",t:"pub",d:["sciences","sante","agri","gestion","lettres"]},
  {c:"Côte d'Ivoire",n:"INFAS, formation des agents de santé",v:"Abidjan et régions",u:"https://www.infas.ci",t:"pub",d:["sante"],x:["Infirmiers, sages-femmes, techniciens de santé, sur concours.","Nurses, midwives and health technicians, by exam."]},
  {c:"Burkina Faso",n:"Université Joseph Ki-Zerbo (UJKZ)",v:"Ouagadougou",u:"https://www.ujkz.bf",t:"pub",d:["sante","sciences","droit","gestion","lettres"]},
  {c:"Burkina Faso",n:"Institut 2iE (eau, énergie, génie civil)",v:"Ouagadougou",u:"https://www.2ie-edu.org",t:"priv",d:["ingenierie","agri"]},
@@ -2012,6 +2033,56 @@ function schoolsCard(fromTest){
    '<p class="small muted">'+L("Les conditions d'admission et les frais changent chaque année : vérifie-les sur le site de l'école. Écoles privées : vérifie qu'elles sont reconnues par l'État avant de payer.","Admission rules and fees change every year: check them on the school's website. Private schools: check they are state-recognised before paying.")+'</p>'+
    '<div class="row"><button class="btn line sm" data-act="askschools" data-d="'+cur+'">'+ic("chat")+L("Demander à B.AI","Ask B.AI")+'</button></div></div>';
 }
+/* ---------- dates clés : repères vérifiés (session 2026) + dates de l'élève, avec rappel dans le calendrier du téléphone ---------- */
+var KEYDATES={
+ "Sénégal":[
+  {t:["Baccalauréat général (écrits)","General baccalaureate (written exams)"],w:["Fin juin. En 2026 : à partir du 30 juin.","End of June. In 2026: from 30 June."],src:"Office du Bac"},
+  {t:["Baccalauréat technique","Technical baccalaureate"],w:["Mi-juin. En 2026 : à partir du 15 juin.","Mid-June. In 2026: from 15 June."],src:"Office du Bac"},
+  {t:["Campusen : choix des formations après le bac","Campusen: course choices after the baccalaureate"],w:["Août-septembre. En 2026 : du 17 août au 13 septembre à 23 h 59.","August-September. In 2026: 17 August to 13 September, 11:59 pm."],u:"https://orientation.campusen.sn"},
+  {t:["Concours ENDSS et centres régionaux de santé","ENDSS and regional health schools exam"],w:["Annoncé par le ministère de la Santé.","Announced by the Ministry of Health."],u:"https://www.sante.gouv.sn"}
+ ]
+};
+function keyDatesFor(c){var k=normC(c);if(C_ALIAS&&C_ALIAS[k])k=normC(C_ALIAS[k]);for(var n in KEYDATES)if(normC(n)===k)return KEYDATES[n];var po=portalFor(c);return po?[{t:["Inscriptions après le bac sur "+po.n,"Applications after the baccalaureate on "+po.n],w:["Les dates sont publiées chaque année sur la plateforme officielle.","Dates are published every year on the official platform."],u:po.u}]:[];}
+function daysTo(d){return Math.round((new Date(d+"T12:00:00")-new Date(today()+"T12:00:00"))/864e5);}
+function upcomingDates(){return S.dates.filter(function(x){return daysTo(x.date)>=0;}).sort(function(a,b){return a.date<b.date?-1:1;});}
+function nextDateHint(){var u=upcomingDates()[0];if(!u)return L("Bac, inscriptions, concours","Exams, applications");var n=daysTo(u.date);return esc(u.title).slice(0,22)+(n===0?L(" : aujourd'hui"," : today"):L(" : J-"," : D-")+n);}
+function icsFor(x){
+  var d=x.date.replace(/-/g,""),nx=new Date(x.date+"T12:00:00");nx.setDate(nx.getDate()+1);var d2=nx.toISOString().slice(0,10).replace(/-/g,"");
+  var esc2=function(t){return String(t).replace(/[\\,;]/g,function(c){return "\\"+c;}).replace(/\n/g," ");};
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//My Futur//FR","BEGIN:VEVENT","UID:"+x.id+"@myfutur","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z","DTSTART;VALUE=DATE:"+d,"DTEND;VALUE=DATE:"+d2,"SUMMARY:"+esc2(x.title),"DESCRIPTION:"+esc2(L("Rappel My Futur. Vérifie la date sur le site officiel.","My Futur reminder. Check the date on the official website.")),
+   "BEGIN:VALARM","TRIGGER:-P3D","ACTION:DISPLAY","DESCRIPTION:"+esc2(x.title),"END:VALARM","BEGIN:VALARM","TRIGGER:-PT12H","ACTION:DISPLAY","DESCRIPTION:"+esc2(x.title),"END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+}
+function datesCard(){
+  var c=S.profile.country,keys=keyDatesFor(c),up=upcomingDates();
+  var mine=up.length?up.map(function(x){var n=daysTo(x.date);return '<div class="tx"><span class="d">'+fmtDate(x.date)+'</span><span class="m" style="white-space:normal"><b>'+esc(x.title)+'</b><br><small class="muted">'+(n===0?L("Aujourd'hui","Today"):L("Dans ","In ")+plural(n,"jour","jours","day","days"))+'</small></span><span class="txb"><button class="icon-btn" data-act="dics" data-id="'+x.id+'" aria-label="'+L("Ajouter au calendrier du téléphone","Add to phone calendar")+'">'+ic("calendar")+'</button><button class="icon-btn" data-act="ddel" data-id="'+x.id+'" aria-label="'+L("Supprimer cette date","Delete this date")+'">'+ic("x")+'</button></span></div>';}).join(""):'<p class="small muted">'+L("Aucune date pour l'instant. Ajoute celles de ton bac, de tes partiels ou d'un concours.","No dates yet. Add your exams, finals or entrance exams.")+'</p>';
+  var watch=keys.length?keys.map(function(k,i){return '<div class="portal"><div class="t"><b>'+esc(L(k.t[0],k.t[1]))+'</b><small>'+esc(L(k.w[0],k.w[1]))+'</small>'+(k.src?'<small class="muted">'+L("Source : ","Source: ")+esc(k.src)+'</small>':'')+(k.u?'<span class="host">'+esc(k.u.replace(/^https:\/\/(www\.)?/,""))+'</span>':'')+'</div><button class="btn line sm" data-act="dpre" data-i="'+i+'">'+ic("plus")+L("Ma date","My date")+'</button></div>';}).join(""):'<p class="small muted">'+(c?L("Pas encore de repères vérifiés pour ce pays : ajoute tes dates toi-même.","No checked dates for this country yet: add your own."):L("Indique ton pays dans ton profil pour voir les dates à surveiller.","Add your country to your profile to see the dates to watch."))+'</p>';
+  return '<div class="card"><div class="head"><h2>'+L("Tes <em>dates</em>","Your <em>dates</em>")+'</h2></div><div>'+mine+'</div>'+
+   '<form class="row" data-form="dates" style="align-items:flex-end;flex-wrap:wrap"><label class="f" for="d-title" style="flex:1 1 180px">'+L("Quoi ?","What?")+'<input id="d-title" type="text" name="dtitle" maxlength="80" required value="'+esc(ui.dPre||"")+'" placeholder="'+L("ex. Partiels de maths","e.g. Maths finals")+'"></label><label class="f" for="d-date" style="flex:0 1 160px">'+L("Quand ?","When?")+'<input id="d-date" type="date" name="ddate" required min="'+today()+'"></label><button class="btn soft" type="submit">'+ic("plus")+L("Ajouter","Add")+'</button></form>'+
+   '<p class="small muted">'+L("Le bouton calendrier ajoute la date à l'agenda de ton téléphone, avec un rappel 3 jours avant et la veille.","The calendar button adds the date to your phone's calendar, with a reminder 3 days before and the day before.")+'</p></div>'+
+   '<div class="card"><div class="head"><h2>'+L("À <em>surveiller</em>","To <em>watch</em>")+'</h2>'+(c?'<span class="eyebrow">'+esc(c)+'</span>':'')+'</div><p class="small">'+L("Repères de l'an dernier : les dates exactes sont annoncées chaque année. Quand elles sortent, ajoute-les à tes dates.","Last year's dates: exact dates are announced every year. When they're out, add them to your dates.")+'</p>'+watch+'</div>';
+}
+/* ---------- parcours d'élèves (témoignages réels, validés par l'administrateur avant publication) ---------- */
+var STORIES={list:null,err:false,loading:false};
+function storiesOnline(){return !!window.MFPro;}
+async function loadStories(){
+  if(!storiesOnline()||STORIES.loading)return;STORIES.loading=true;
+  try{var r=await fetch("/api/pro",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"story_list"})});var j=await r.json();STORIES.list=j&&j.ok?j.stories:[];STORIES.err=!(j&&j.ok);}catch(e){STORIES.err=true;STORIES.list=[];}
+  STORIES.loading=false;render();
+}
+function storiesCard(){
+  if(storiesOnline()&&STORIES.list===null&&!STORIES.loading)setTimeout(loadStories,0);
+  var list=STORIES.list||[];
+  var body=!storiesOnline()?'<p class="small muted">'+L("Les parcours d'élèves s'affichent sur myfutur.vercel.app.","Student stories are shown on myfutur.vercel.app.")+'</p>':
+    STORIES.list===null?'<p class="muted small dots"><span></span><span></span><span></span></p>':
+    list.length?list.map(function(x){return '<div class="pista"><span class="tag">'+esc([x.country,x.level].filter(Boolean).join(" · ")||L("Parcours","Story"))+'</span><p class="small" style="white-space:pre-wrap">'+esc(x.story)+'</p><p class="small muted">— '+esc(x.name||L("Anonyme","Anonymous"))+'</p></div>';}).join(""):
+    '<p class="small muted">'+L("Pas encore de parcours publié. Sois le premier : ton histoire peut aider quelqu'un qui hésite.","No story published yet. Be the first: your story can help someone who's unsure.")+'</p>';
+  var form=storiesOnline()?'<form class="stack-s" data-form="story"><h3 style="margin:0">'+L("Raconte ton parcours","Share your story")+'</h3><p class="small muted">'+L("Ce qui t'a aidé, une erreur à éviter, un conseil. Pas de numéro de téléphone ni d'adresse. Ton texte est relu avant publication.","What helped you, a mistake to avoid, a tip. No phone number or address. Your text is reviewed before it's published.")+'</p>'+
+    '<label class="f" for="st-name">'+L("Prénom (facultatif)","First name (optional)")+'<input id="st-name" type="text" name="sname" maxlength="30" value="'+esc(S.profile.name||"")+'"></label>'+
+    '<label class="f" for="st-text">'+L("Ton parcours","Your story")+'<textarea id="st-text" name="stext" rows="5" minlength="40" maxlength="700" required placeholder="'+L("ex. J'hésitais entre la fac et un BTS. J'ai parlé à…","e.g. I was torn between university and a BTS. I talked to…")+'"></textarea></label>'+
+    '<label class="chk-line" for="st-ok"><input id="st-ok" type="checkbox" name="sok" required><span>'+L("J'accepte que ce texte soit publié dans My Futur avec mon prénom, mon pays et mon niveau.","I agree this text may be published in My Futur with my first name, country and level.")+'</span></label>'+
+    (ui.stMsg?'<div class="notice">'+esc(ui.stMsg)+'</div>':'')+'<button class="btn" type="submit"'+(ui.stBusy?' disabled':'')+'>'+ic("send")+L("Envoyer","Send")+'</button></form>':'';
+  return '<div class="card"><div class="head"><h2>'+L("Des parcours <em>vrais</em>","<em>Real</em> stories")+'</h2></div><p class="small">'+L("Des lycéens et des étudiants racontent ce qui les a aidés.","High-school and university students share what helped them.")+'</p>'+body+'</div>'+(form?'<div class="card">'+form+'</div>':'');
+}
 function portalFor(c){var k=normC(c);if(!k)return null;if(C_ALIAS[k])k=normC(C_ALIAS[k]);for(var i=0;i<PORTAILS.length;i++)if(normC(PORTAILS[i].c)===k)return PORTAILS[i];return null;}
 function portalRow(p,main){
   return '<div class="portal'+(main?' main':'')+'"><div class="t"><span class="eyebrow">'+esc(p.c)+'</span><b>'+esc(p.n)+'</b><small>'+esc(L(p.d[0],p.d[1]))+'</small><span class="host">'+esc(p.u.replace(/^https:\/\//,""))+'</span></div>'+
@@ -2054,14 +2125,18 @@ function home(){
    '<p class="credit">'+L("Photo : ","Photo: ")+'Cleopas Monbest / Unsplash</p></div></section>'+
   reminders()+
   tilesHtml([
+    tile("test","target",L("Le test","The test"),S.test?L("Revoir mon profil","See my profile"):L("3 minutes","3 minutes"),"navy",'data-act="tab" data-tab="test"'),
     tile("paths","compass",L("Mes pistes","My paths"),S.paths.length?plural(S.paths.length,"piste","pistes","path","paths"):L("Trois idées pour toi","Three ideas for you"),"navy"),
-    tile("month","wallet",L("Mon mois","My month"),'<span class="num">'+(bal<0?"−":"")+'<span data-count="'+Math.abs(bal)+'">'+numf(Math.abs(bal))+'</span> '+esc(sym())+'</span>',"blue"),
     tile("official","pin",L("Sites officiels","Official sites"),mine?esc(mine.n):L("Les inscriptions","Applications"),"red"),
     tile("schools","cap",L("Écoles","Schools"),schoolsFor(S.profile.country).length?plural(schoolsFor(S.profile.country).length,"établissement","établissements","school","schools"):L("Où te former","Where to study"),"blue"),
     tile("abroad","globe",L("Étudier ailleurs","Study abroad"),DEST.length+L(" pays"," countries"),"cream"),
+    tile("dates","calendar",L("Dates clés","Key dates"),nextDateHint(),"red")
+  ],L("Ton <em>orientation</em>","Your <em>orientation</em>"))+
+  tilesHtml([
+    tile("month","wallet",L("Mon mois","My month"),'<span class="num">'+(bal<0?"−":"")+'<span data-count="'+Math.abs(bal)+'">'+numf(Math.abs(bal))+'</span> '+esc(sym())+'</span>',"blue"),
     tile("journal","pen",L("Mon carnet","My logbook"),jn?plural(jn,"note","notes","note","notes"):L("Note tes pas","Log your steps"),"wine"),
-    tile("test","target",L("Le test","The test"),S.test?L("Revoir mon profil","See my profile"):L("3 minutes","3 minutes"),"navy",'data-act="tab" data-tab="test"')
-  ],L("Tes <em>raccourcis</em>","Your <em>shortcuts</em>"));
+    tile("stories","sparkle",L("Parcours","Stories"),L("Des élèves racontent","Students share"),"cream")
+  ],L("Ton <em>suivi</em>","Your <em>progress</em>"));
 }
 function pathsCard(){
   var paths=S.paths.length?S.paths.map(pathCard).join(""):'<p class="muted small">'+L("Aucune piste pour l'instant. L'assistant peut en proposer trois à partir de ton profil","No paths yet. The assistant can suggest three based on your profile")+(S.test?L(" et de ton test"," and your test"):"")+'.</p>';
@@ -2159,6 +2234,7 @@ function chatScreen(){
   var mode=chatMode(),idle=!S.chat.length&&!ui.busy;
   var st=ui.busy?'<span class="status busy"><i></i>'+L("Réfléchit…","Thinking…")+'</span>':(sample||!capsReady)?'<span class="status"><i></i>'+(capsReady?L("Prêt à t'aider","Ready to help"):L("Connexion…","Connecting…"))+'</span>':'<span class="status off"><i></i>'+L("Indisponible ici","Unavailable here")+'</span>';
   var head='<div class="card t-navy"><div class="chathead">'+baiAv(54)+'<div class="who"><h2>B.AI<small>'+L("ton assistant","your assistant")+'</small></h2>'+st+'</div>'+(BAI_URL?'<a class="tbtn" href="'+esc(BAI_URL)+'" target="_blank" rel="noopener" aria-label="'+L("Ouvrir l'appli B.AI","Open the B.AI app")+'" title="'+L("Ouvrir l'appli B.AI","Open the B.AI app")+'">'+ic("arrow")+'</a>':'')+('<button type="button" class="tbtn" data-act="memory" aria-label="'+L("Ce que B.AI retient de toi","What B.AI remembers about you")+'" title="'+L("Mémoire de B.AI","B.AI memory")+'">'+ic("pin")+'</button>')+(S.chat.length&&!ui.busy?'<button type="button" class="tbtn" data-act="clearchat" aria-label="'+L("Nouvelle discussion","New chat")+'" title="'+L("Nouvelle discussion","New chat")+'">'+ic("plus")+'</button>':"")+'</div>'+
+   '<div class="row" role="group" aria-label="'+L("Langue des réponses de B.AI","B.AI answer language")+'" style="gap:6px;align-items:center"><small class="muted">'+L("B.AI répond en","B.AI answers in")+'</small>'+[["fr",L("Français","French")],["wo","Wolof"]].map(function(o){var on=(S.settings.baiLang||"fr")===o[0];return '<button type="button" class="chipbtn'+(on?" on":"")+'" data-act="set" data-k="baiLang" data-v="'+o[0]+'" aria-pressed="'+on+'">'+o[1]+'</button>';}).join("")+'</div>'+
    '<div class="modes" role="group" aria-label="'+L("Sujet de la discussion","Chat topic")+'">'+modes().map(function(m){return '<button type="button" class="chipbtn'+(mode===m[0]?" on":"")+'" data-act="mode" data-v="'+m[0]+'" aria-pressed="'+(mode===m[0])+'">'+ic(m[2])+m[1]+'</button>';}).join("")+'</div>'+
    '<p class="muted small">'+L("Réponses écrites par B.AI, une IA. Pour les dates, les frais et les conditions d'admission, vérifie toujours auprès de l'établissement.","Answers are written by B.AI, an AI. For dates, fees and admission rules, always check with the school.")+'</p></div>';
   var msgs=S.chat.map(function(m,i){
@@ -2199,7 +2275,7 @@ function chatRules(){
   var st=stats();
   return "Tu es B.AI, l'assistant de l'application My Futur : un assistant sénégalais chaleureux, drôle, un peu taquin et très compétent. Une touche d'humour ou une expression sénégalaise de temps en temps, jamais aux dépens de l'élève. Tu réponds à un jeune qui réfléchit à ses études, à son orientation et à son argent. Profil :\n"+profileText()+
   "\nBudget du mois : rentrées "+fmt(st.in)+", dépenses "+fmt(st.out)+", épargne "+fmt(st.sv)+(S.goal.target?", objectif d'épargne « "+S.goal.name+" » de "+fmt(S.goal.target)+" (déjà "+fmt(savedTotal())+")":"")+
-  ".\n"+modeLine()+VOICE+" Réponds en 120 mots au plus, sauf pour un brouillon de lettre ou si on te demande plus. Adapte-toi à son niveau et à son pays ; si le pays manque et qu'il change la réponse, demande-le. Pour l'argent : habitudes simples, pas de placement risqué, pas de crédit. Termine, quand c'est utile, par une seule action à faire cette semaine. Si la personne écrit dans une autre langue (wolof, anglais, etc.), réponds dans cette langue si tu la maîtrises."+
+  ".\n"+modeLine()+VOICE+" Réponds en 120 mots au plus, sauf pour un brouillon de lettre ou si on te demande plus. Adapte-toi à son niveau et à son pays ; si le pays manque et qu'il change la réponse, demande-le. Pour l'argent : habitudes simples, pas de placement risqué, pas de crédit. Termine, quand c'est utile, par une seule action à faire cette semaine. Si la personne écrit dans une autre langue (wolof, anglais, etc.), réponds dans cette langue si tu la maîtrises."+(S.settings.baiLang==="wo"?" IMPORTANT : réponds en wolof du Sénégal, écrit en alphabet latin officiel (ex. « Nanga def ? », « Jërëjëf »), phrases simples ; garde en français les termes techniques, les formules, les noms d'écoles et les adresses de sites. Si tu n'es pas sûr d'un mot wolof, mets le mot français.":"")+
   (ui.toolsOk?" Tu disposes d'outils pour agir dans l'application. Appelle get_overview avant un conseil de budget. N'enregistre une opération, une limite, un objectif, une note ou un changement de profil que si la personne le demande clairement, puis confirme en une phrase ce que tu as fait. Si tu crées un quiz ou des fiches, dis-le en une phrase : un bouton pour les ouvrir s'affiche sous ta réponse. Quand on te demande un document (fiche, lettre, CV, exposé, résumé), appelle create_pdf ; une présentation, appelle create_slides ; écris toi-même un contenu complet et soigné, puis dis en une phrase que le bouton de téléchargement est sous ta réponse. Pour montrer des étapes, un cycle ou les parties d'un tout (organe, plante, machine), ajoute un schéma : diagrams dans un PDF (placé avec une ligne [[diagram 1]]), diagram sur une diapositive. N'écris jamais de schéma avec des caractères (|, —, ->). Tu ne peux pas mettre de photos dans les documents de My Futur : si on t'en demande, fais un schéma et dis que l'appli B.AI fait des documents avec de vraies photos (bouton flèche en haut de la discussion, ou https://bddiop70.streamlit.app). Ne dis jamais à l'élève d'ajouter lui-même les images. Ne dis jamais qu'un fichier est prêt sans avoir appelé l'outil. Pour l'heure ou la date exactes, appelle get_time.":"")+
   (ui.toolsOk?" Mémoire : dès que le message de l'élève contient un fait durable sur lui (classe, série, ville, matières fortes ou faibles, projet d'études ou de métier, contraintes, goûts) qui n'est pas déjà dans ce que tu sais de lui, appelle d'abord remember (un appel par fait, phrase courte), puis réponds normalement ; jamais de mot de passe, de numéro de pièce, de santé ni de détail intime. S'il te demande d'oublier quelque chose, appelle forget_memory. Recherche : pour l'actualité, une date (examens, concours, inscriptions), un prix, une école, une définition, un chiffre, une personne, un lieu ou tout fait dont tu n'es pas certain ou qui a pu changer, appelle web_search (news: true pour l'actualité récente), appuie-toi sur les résultats et cite la source entre crochets [1], [2] ; ne cite que des sources renvoyées par l'outil. Maths et sciences : écris les formules en LaTeX entre \\( et \\), ou entre \\[ et \\] pour une formule seule sur sa ligne. Pour comparer plusieurs éléments, un petit tableau Markdown est permis. Pour finir : ajoute toujours une toute dernière ligne qui commence par >>> suivie de 2 ou 3 courtes questions que l'élève pourrait te poser ensuite, séparées par |, écrites comme s'il parlait (exemple : >>> Tu peux me donner un exemple ? | Fais-moi un quiz). Cette ligne devient des boutons.":"")+(window.MFMem?MFMem.prompt():"")+
   (lang()==="en"?"\nReply in English unless the user writes in another language.":"\nRéponds en français simple, sauf si la personne écrit dans une autre langue.");
@@ -3070,6 +3146,11 @@ function act(a,t){
     case "paths":if(tab!=="home")setTab("home");genPaths();break;
     case "tohome-paths":setTab("home");genPaths();break;
     case "plan":genPlan(Number(d.p));break;
+    case "quickstart":{var cb=document.getElementById("p-consent");if(!cb||!cb.checked){toast(L("Coche d'abord la case de confidentialité.","Tick the privacy box first."));if(cb)cb.focus();break;}
+      var nm=document.getElementById("p-name");S.profile.name=(nm&&nm.value.trim())||L("toi","you");S.consent={v:1,date:today()};queueSave();render();window.scrollTo(0,0);break;}
+    case "dpre":{var kd=keyDatesFor(S.profile.country)[Number(d.i)];ui.dPre=kd?L(kd.t[0],kd.t[1]):"";render();setTimeout(function(){var e=document.getElementById("d-date");if(e)e.focus();},60);break;}
+    case "ddel":S.dates=S.dates.filter(function(x){return x.id!==d.id;});queueSave();render();break;
+    case "dics":{var dx=S.dates.filter(function(x){return x.id===d.id;})[0];if(dx)saveFile(fileName(dx.title,"ics"),new Blob([icsFor(dx)],{type:"text/calendar"}));break;}
     case "schdom":ui.schDom=d.d;render();break;
     case "schopen":ui.schDom=d.d;ui.sheet="panel:schools";ui.focus="sheet-x";render();break;
     case "askschools":{var dd=DOMS[d.d]||DOMS.sante;ui.sheet=null;setTab("chat");setTimeout(function(){var ta=document.querySelector('#chat-in, textarea[name="msg"], .composer textarea');if(ta){ta.value=L("Quelles écoles ou universités publiques forment en « "+dd[0]+" »  dans mon pays"+(S.profile.country?" ("+S.profile.country+")":"")+" ? Donne les conditions d'entrée et comment candidater.","Which public schools or universities teach « "+dd[1]+" »  in my country"+(S.profile.country?" ("+S.profile.country+")":"")+"? Give entry requirements and how to apply.");ta.focus();ta.dispatchEvent(new Event("input",{bubbles:true}));}},120);break;}
@@ -3212,6 +3293,18 @@ document.addEventListener("submit",function(e){
     var b=new FormData(f),lim=Number(b.get("blimit"));
     if(!(lim>0))return;
     S.budgets[String(b.get("bcat"))]=lim;queueSave();render();toast(L("Limite enregistrée","Limit saved"));
+  }else if(k==="dates"){
+    var fd=new FormData(f),dt=String(fd.get("dtitle")||"").trim(),dd=String(fd.get("ddate")||"");
+    if(!dt||!/^\d{4}-\d{2}-\d{2}$/.test(dd))return;
+    S.dates.push({id:uid8(),title:dt.slice(0,80),date:dd});S.dates=S.dates.slice(-60);ui.dPre="";queueSave();render();toast(L("Date ajoutée","Date added"));
+  }else if(k==="story"){
+    var sf=new FormData(f),stx=String(sf.get("stext")||"").trim();
+    if(stx.length<40){ui.stMsg=L("Écris au moins deux ou trois phrases.","Write at least two or three sentences.");render();return;}
+    ui.stBusy=true;ui.stMsg="";render();
+    var dev="";try{dev=localStorage.getItem("mf.device")||"";}catch(e){}
+    fetch("/api/pro",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"story_add",device:dev,name:String(sf.get("sname")||""),country:S.profile.country||"",level:S.profile.level?levelName(S.profile.level):"",story:stx})})
+      .then(function(r){return r.json();}).then(function(j){ui.stMsg=j&&j.ok?L("Merci ! Ton parcours sera publié après relecture.","Thanks! Your story will be published after review."):j&&j.reason==="wait"?L("Tu as déjà envoyé un parcours aujourd'hui.","You already sent a story today."):L("L'envoi n'a pas marché. Réessaie plus tard.","Sending failed. Try again later.");})
+      .catch(function(){ui.stMsg=L("L'envoi n'a pas marché. Réessaie plus tard.","Sending failed. Try again later.");}).then(function(){ui.stBusy=false;render();});
   }else if(k==="journal"){
     var jt=String(new FormData(f).get("jtext")||"").trim();
     if(!jt)return;
