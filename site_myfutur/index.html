@@ -220,12 +220,15 @@
   function fmtPhone(p){p=String(p||"");if(/^221\d{9}$/.test(p)){p=p.slice(3);return p.slice(0,2)+" "+p.slice(2,5)+" "+p.slice(5,7)+" "+p.slice(7);}return "+"+p;}
   function gauge(){
     var p=st.pct_left==null?100:Math.max(0,Math.min(100,st.pct_left)),col=p>40?"#2E9E6A":p>15?"#E0A23B":"#C11020";
-    return '<div style="margin:8px 0 4px;height:10px;border-radius:99px;background:rgba(254,240,213,.25);overflow:hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p+'" aria-label="'+L("Crédit du jour restant","Today's credit left")+'"><i style="display:block;height:100%;width:'+p+'%;background:'+col+';border-radius:99px"></i></div>'+
-      '<small>'+p+L(" % de ton crédit du jour restant · il se recharge à minuit."," % of today's credit left · it refills at midnight.")+'</small>';
+    var r=26,c=2*Math.PI*r,off=c*(1-p/100);
+    return '<div style="display:flex;align-items:center;gap:14px;margin-top:10px" role="img" aria-label="'+p+L(" % de ton crédit du jour restant"," % of today's credit left")+'">'+
+      '<svg width="68" height="68" viewBox="0 0 68 68" aria-hidden="true" style="flex:none"><circle cx="34" cy="34" r="'+r+'" fill="none" stroke="rgba(254,240,213,.22)" stroke-width="8"/>'+
+      '<circle cx="34" cy="34" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'" transform="rotate(-90 34 34)"/>'+
+      '<text x="34" y="39" text-anchor="middle" font-size="15" font-weight="800" fill="#FEF0D5">'+p+'%</text></svg>'+
+      '<small style="line-height:1.35">'+L("de ton crédit du jour<br>Il se recharge à minuit.","of today's credit<br>It refills at midnight.")+'</small></div>';
   }
   function statusLine(){
-    return (st.pro?L("Tu es en Pro jusqu'au ","You're Pro until ")+fmtDate(st.pro_until)+".":L("Version gratuite.","Free version."))+gauge()+
-      '<br><small style="opacity:.85">'+L("Comme sur ChatGPT, le crédit dépend de la longueur des échanges (les tokens) : une question courte en utilise peu, un long devoir ou un PDF davantage.","Like on ChatGPT, credit depends on how long the exchanges are (tokens): a short question uses little, a long assignment or a PDF more.")+'</small>';
+    return (st.pro?L("Tu es en Pro jusqu'au ","You're Pro until ")+fmtDate(st.pro_until)+".":L("Version gratuite.","Free version."))+gauge();
   }
   var view="main";
   function cardUrl(){if(!PAY.card)return "";return PAY.card+(PAY.card.indexOf("?")<0?"?":"&")+"checkout[custom][device]="+encodeURIComponent(dev());}

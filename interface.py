@@ -197,8 +197,6 @@ with st.sidebar:
     prof = st.toggle("🎓 Prof pas à pas", help="B.AI te guide étape par étape avec des questions et des indices, au lieu de donner la réponse.")
     reste = 1.0 if S.proprio else max(0.0, min(1.0, 1 - compteurs().part_utilisee(S.sid)))
     st.progress(reste, text=f"Crédit du jour : {round(reste * 100)} % restant")
-    st.caption("Comme sur ChatGPT, le crédit dépend de la longueur des échanges (les tokens) : "
-               "une question courte en utilise peu, un long devoir ou un PDF davantage. Il se recharge chaque jour.")
     with st.expander("⚙️ Réglages"):
         creativite = st.slider("Créativité", 0.0, 1.3, 0.7, 0.1, help="Bas : réponses précises. Haut : réponses plus inventives.")
         if CODE_PROPRIO and not S.proprio:
