@@ -20,6 +20,7 @@ const OTHER = /[\s_\-(](az|ar|de|es|it|pt|ru|tr|pl|nl|zh|ja|ko|uk|fa|he|hu|cs|sv
 // la langue des légendes ne compte que pour les schémas ; pour une photo (ville, monument), la pertinence d'abord
 const SCHEMA = /diagram|schema|sch[ée]ma|anatomy|anatomie|cycle|structure|map|carte|chart|organ|system|cell|cellule/i;
 function score(c, q) { let s = -c.idx * 0.3; if (OTHER.test(c.title)) s -= 5; if (SCHEMA.test(q)) { if (FR.test(c.title)) s += 4; else if (EN.test(c.title)) s += 1; } return s; }
+const CHOC = /autops|cadaver|cadavre|corpse|dissect|dissection|surgery|chirurg|wound|blessure|gore|blood|sang|dead|mort|nude|naked|nu\b|sex/i;
 const norm = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[_\-().,]/g, " ");
 const STOP = new Set(["the", "and", "of", "de", "la", "le", "les", "des", "du", "photo", "image", "picture", "diagram", "schema", "city"]);
 // le titre du fichier doit contenir assez de mots de la recherche (sinon Commons renvoie des fichiers sans rapport)
@@ -53,6 +54,7 @@ module.exports = async (req, res) => {
       const lic = strip(m.LicenseShortName && m.LicenseShortName.value);
       if (!OK_LIC.test(lic)) continue;
       if ((ii.width || 0) < 300) continue;
+      if (CHOC.test(c.title + " " + strip(m.ImageDescription && m.ImageDescription.value).slice(0, 300))) continue;   // images choquantes : jamais dans une fiche d'élève
       const src = ii.thumburl || ii.url;
       if (/svg/.test(ii.mime) && !ii.thumburl) continue;
       const r = await fetch(src, { headers: { "User-Agent": UA } });
