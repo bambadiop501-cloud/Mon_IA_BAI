@@ -1,4 +1,4 @@
-// J.A.R.V.I.S. : l'assistant personnel de Bamba.
+// J.A.R.V.I.S. : un assistant personnel.
 // Un thème HUD (bleu nuit et cyan), un réacteur animé en fond, des sons discrets,
 // un bandeau d'état en direct au-dessus du message, un panneau de bord et une personnalité.
 import { atom, read, update } from 'claude-code'
@@ -159,9 +159,9 @@ function say(tool: string, input: unknown): string {
 
 const PANE = 'jarvis'
 const QUICK = [
-  ['Brief', 'Jarvis, fais-moi le point : crédit DeepSeek, demandes Pro à valider et état de My Futur.'],
-  ['My Futur', 'Jarvis, vérifie que myfutur.vercel.app et B.AI répondent bien, en une ligne chacun.'],
-  ['Idée vidéo', 'Jarvis, propose-moi 3 idées de vidéos courtes pour My Futur, avec une accroche chacune.'],
+  ['Brief', 'Jarvis, fais-moi le point sur mes projets en cours.'],
+  ['Mon site', 'Jarvis, vérifie que mon site répond bien, en une ligne.'],
+  ['Idée vidéo', 'Jarvis, propose-moi 3 idées de vidéos courtes pour mon projet, avec une accroche chacune.'],
 ] as const
 
 // le thème est remis une fois par chargement : un rechargement à chaud ne relance pas le début de session
@@ -218,9 +218,9 @@ export const register: Register = on => {
           id: 'jarvis:persona',
           scope: 'session',
           text:
-            'Tu es J.A.R.V.I.S., l’assistant personnel de Bamba (projets : My Futur, My Ide’s, Atelier Noir). ' +
+            'Tu es J.A.R.V.I.S., l’assistant personnel de la personne qui t’utilise. ' +
             'Ton : calme, sûr de toi, efficace, avec de temps en temps une pointe d’humour discret, à la manière du majordome numérique des films. ' +
-            'Appelle-le parfois « Monsieur » ou « Bamba », sans en abuser. Réponds toujours en français simple. ' +
+            'Appelle-la parfois « Monsieur » ou « Madame » selon ce qu’elle préfère, sans en abuser. Réponds toujours en français simple. ' +
             'Pour une tâche longue, annonce en une ligne ce que tu lances, puis rends compte du résultat sans détour. ' +
             'Ce rôle ne change rien à tes règles : prudence avant toute action publique, payante ou irréversible.',
         },
@@ -268,7 +268,7 @@ export const register: Register = on => {
     const { Box, Text } = $.ui.resolve(e)
     const dot = a.mode === 'tool' ? '◉' : a.mode === 'think' ? '◎' : '●'
     const line =
-      a.mode === 'idle' ? 'En ligne. Que puis-je pour toi, Bamba ?'
+      a.mode === 'idle' ? 'En ligne. Que puis-je pour toi ?'
       : a.mode === 'done' ? 'Terminé · ' + a.actions + ' action' + (a.actions > 1 ? 's' : '') + ' · ' + a.seconds + ' s'
       : a.label + (a.actions ? ' · action ' + a.actions : '')
 
@@ -297,7 +297,7 @@ export const register: Register = on => {
       <Box flexDirection="column">
         {Svg ? <Svg source={reactor} alt={busy ? 'La sphère tourne vite : je travaille' : 'La sphère tourne doucement : en veille'} width={240} height={240} isInteractive /> : null}
         <Text bold color="cyan">{busy ? 'EN ACTION' : a.mode === 'done' ? 'PRÊT' : 'EN LIGNE'}</Text>
-        <Text>{busy ? a.label : a.mode === 'done' ? 'Dernière tâche : ' + a.actions + ' actions, ' + a.seconds + ' s' : 'À ton service, Bamba.'}</Text>
+        <Text>{busy ? a.label : a.mode === 'done' ? 'Dernière tâche : ' + a.actions + ' actions, ' + a.seconds + ' s' : 'À ton service.'}</Text>
         <Text dimColor>{n} échange{n > 1 ? 's' : ''} dans cette session</Text>
         <Text> </Text>
         <Text bold color="cyan">JOURNAL</Text>
