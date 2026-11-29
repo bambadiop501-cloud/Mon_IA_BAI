@@ -230,7 +230,7 @@
   }
   function planCard(id,name,price,items,wave,hl){
     return '<div class="plan'+(hl?' hl':'')+'"><div class="ph"><b>'+name+'</b><span>'+price+L(" / mois"," / month")+'</span></div><ul>'+items.map(function(t){return '<li>'+t+'</li>';}).join("")+'</ul>'+
-      '<div class="row"><a class="b b1" href="'+wave+'" target="_blank" rel="noopener" data-wave style="flex:1">'+L("Payer avec Wave","Pay with Wave")+'</a><button class="b b2" type="button" data-go="paid" data-plan="'+id+'" style="flex:1">'+L("J'ai payé","I've paid")+'</button></div></div>';
+      '<div class="row"><a class="b b1" href="'+wave+'" target="_blank" rel="noopener" data-wave style="flex:1;text-align:center;white-space:nowrap;justify-content:center">'+L("Payer · Wave","Pay · Wave")+'</a><button class="b b2" type="button" data-go="paid" data-plan="'+id+'" style="flex:1">'+L("J'ai payé","I've paid")+'</button></div></div>';
   }
   function offers(){
     if(st.owner||st.max)return '';
