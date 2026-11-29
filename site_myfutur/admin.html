@@ -70,7 +70,7 @@ async function load(){
   var d=await call("list");if(!d.ok)return;
   $("login").hidden=true;$("app").hidden=false;
   var s=d.stats,ai=d.ai||{};
-  var low=ai.ok&&ai.balance!=null&&(ai.currency==="CNY"?Number(ai.balance)/7.2:Number(ai.balance))<3;
+  var low=ai.ok&&ai.balance!=null&&(ai.currency==="CNY"?Number(ai.balance)/7.2:Number(ai.balance))<1;
   $("aiwarn").hidden=!!ai.ok&&!low;
   $("aiwarn").style.background=low?"#B7791F":"#C11020";
   if(low){$("aiwarn").innerHTML="<b>Crédit DeepSeek bientôt épuisé : "+esc(ai.balance)+" "+esc(ai.currency)+".</b><br>Pense à recharger sur platform.deepseek.com (Top up) pour que B.AI ne s'arrête pas.";}
