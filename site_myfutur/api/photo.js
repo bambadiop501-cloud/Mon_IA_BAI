@@ -17,11 +17,13 @@ async function search(q) {
 const FR = /[\s_\-(]fr[\s_\-.)]|fran[cç]ais|french/i;
 const EN = /[\s_\-(]en[\s_\-.)]|english/i;
 const OTHER = /[\s_\-(](az|ar|de|es|it|pt|ru|tr|pl|nl|zh|ja|ko|uk|fa|he|hu|cs|sv|ro|ca|eu|gl|vi|id|th|bg|sr|hr|el|fi|da|no|ta|hi|bn|ur|ms|sk|sl|lt|lv|et|ka|hy|kk|uz|mk|sq|be|mn)[\s_\-.)]/i;
-function score(c) { let s = -c.idx * 0.05; if (FR.test(c.title)) s += 4; else if (EN.test(c.title)) s += 1; if (OTHER.test(c.title)) s -= 5; return s; }
+// la langue des légendes ne compte que pour les schémas ; pour une photo (ville, monument), la pertinence d'abord
+const SCHEMA = /diagram|schema|sch[ée]ma|anatomy|anatomie|cycle|structure|map|carte|chart|organ|system|cell|cellule/i;
+function score(c, q) { let s = -c.idx * 0.3; if (OTHER.test(c.title)) s -= 5; if (SCHEMA.test(q)) { if (FR.test(c.title)) s += 4; else if (EN.test(c.title)) s += 1; } return s; }
 async function candidates(q) {
   const seen = {}, all = [];
-  for (const qq of [q + " fr", q]) for (const c of await search(qq)) if (!seen[c.title]) { seen[c.title] = 1; all.push(c); }
-  return all.sort((a, b) => score(b) - score(a));
+  for (const qq of SCHEMA.test(q) ? [q + " fr", q] : [q]) for (const c of await search(qq)) if (!seen[c.title]) { seen[c.title] = 1; all.push(c); }
+  return all.sort((a, b) => score(b, q) - score(a, q));
 }
 module.exports = async (req, res) => {
   if (req.method !== "POST") { res.status(405).json({ error: "method" }); return; }
