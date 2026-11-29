@@ -383,9 +383,52 @@ def en_jpeg(octets: bytes, max_cote: int = 1600) -> io.BytesIO:
 EMOJIS = re.compile("[\U0001F000-\U0001FAFF\U00002600-\U000027BF\U0000FE0F]")
 
 
+_MATH_SYM = {"alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "Delta": "Δ", "epsilon": "ε", "theta": "θ", "lambda": "λ",
+             "mu": "μ", "pi": "π", "sigma": "σ", "Sigma": "Σ", "omega": "ω", "Omega": "Ω", "phi": "φ", "rho": "ρ", "times": "×",
+             "cdot": "·", "div": "÷", "pm": "±", "leq": "≤", "le": "≤", "geq": "≥", "ge": "≥", "neq": "≠", "ne": "≠", "approx": "≈",
+             "infty": "∞", "to": "→", "rightarrow": "→", "Rightarrow": "⇒", "leftarrow": "←", "iff": "⇔", "Leftrightarrow": "⇔",
+             "in": "∈", "notin": "∉", "subset": "⊂", "cup": "∪", "cap": "∩", "forall": "∀", "exists": "∃", "sum": "Σ", "int": "∫",
+             "partial": "∂", "circ": "°", "degree": "°", "ldots": "…", "dots": "…", "cdots": "…", "quad": "  ", "qquad": "   "}
+_FONCTIONS = {"sin", "cos", "tan", "ln", "log", "exp", "lim", "max", "min", "arctan", "arcsin", "arccos"}
+_SUB = dict(zip("0123456789+-nix", "₀₁₂₃₄₅₆₇₈₉₊₋ₙᵢₓ"))
+_SUP = dict(zip("0123456789+-nx", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿˣ"))
+_BB = {"R": "ℝ", "N": "ℕ", "Z": "ℤ", "Q": "ℚ", "C": "ℂ"}
+
+
+def _formule(m: str) -> str:
+    """Une formule LaTeX devient du texte lisible : CO₂, x², Δ, √(…), (a)/(b), →."""
+    x = m
+    for _ in range(6):
+        y = re.sub(r"\\(?:d|t)?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}", r"(\1)/(\2)", x)
+        y = re.sub(r"\\sqrt\s*\{([^{}]*)\}", r"√(\1)", y)
+        y = re.sub(r"\\(?:text|mathrm|mathbf|operatorname|textbf|mathit)\s*\{([^{}]*)\}", r"\1", y)
+        y = re.sub(r"\\x?rightarrow\s*\{([^{}]*)\}", r" →(\1) ", y)
+        y = re.sub(r"\\mathbb\s*\{([A-Z])\}", lambda k: _BB.get(k.group(1), k.group(1)), y)
+        if y == x:
+            break
+        x = y
+    x = re.sub(r"\\(left|right|displaystyle|,|;|!|:)", lambda k: " " if k.group(1) in ",;:" else "", x)
+    x = re.sub(r"\\([A-Za-z]+)", lambda k: _MATH_SYM.get(k.group(1), f" {k.group(1)} " if k.group(1) in _FONCTIONS else k.group(1)), x)
+
+    def indice(k, table, avant):
+        v = k.group(1) if k.group(1) is not None else k.group(2)
+        return "".join(table[c] for c in v) if all(c in table for c in v) else avant + v
+    x = re.sub(r"_\{([^{}]*)\}|_([0-9A-Za-z+-])", lambda k: indice(k, _SUB, "_"), x)
+    x = re.sub(r"\^\{([^{}]*)\}|\^([0-9A-Za-z+-])", lambda k: indice(k, _SUP, "^"), x)
+    return re.sub(r"\s{2,}", " ", x.replace("{", "").replace("}", "")).strip()
+
+
+def texte_maths(t: str) -> str:
+    """Remplace les formules \\[…\\], \\(…\\), $$…$$ et $…$ par du texte lisible (le PDF n'affiche pas le LaTeX)."""
+    t = re.sub(r"\\\[([\s\S]*?)\\\]", lambda k: _formule(k.group(1)), t)
+    t = re.sub(r"\\\(([\s\S]*?)\\\)", lambda k: _formule(k.group(1)), t)
+    t = re.sub(r"\$\$([\s\S]*?)\$\$", lambda k: _formule(k.group(1)), t)
+    return re.sub(r"\$(?!\s)([^$\n]+?)(?<!\s)\$", lambda k: _formule(k.group(1)), t)
+
+
 def _propre(t: str) -> str:
-    """La police couvre le français et bien plus, mais pas les emojis."""
-    return EMOJIS.sub("", t).replace("__", "")
+    """La police couvre le français et bien plus, mais pas les emojis. Les formules deviennent lisibles."""
+    return texte_maths(EMOJIS.sub("", t)).replace("__", "")
 
 
 class _PDF(FPDF):

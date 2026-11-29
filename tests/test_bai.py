@@ -149,3 +149,9 @@ def test_pdf_code_tableaux_et_echecs():
         assert "N'essaie plus" in cerveau.executer("creer_pdf", {"titre": "a", "contenu": "b"}, tour)
     finally:
         outils.creer_pdf = orig
+
+
+def test_formules_lisibles_dans_le_pdf():
+    import outils
+    assert outils.texte_maths(r"\( 6\,CO_2 \xrightarrow{\text{lumière}} C_6H_{12}O_6 \)") == "6 CO₂ →(lumière) C₆H₁₂O₆"
+    assert outils.texte_maths("Prix : 5 $ et 10 $") == "Prix : 5 $ et 10 $"
