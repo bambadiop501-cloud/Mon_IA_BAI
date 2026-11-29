@@ -2,7 +2,7 @@
 (function(){
   /* Liens de paiement : à remplir quand les comptes Wave / Orange Money / carte sont prêts. */
   var PAY={wave:"https://pay.wave.com/m/M_sn_RDp2Lkx-1Qmh/c/sn/?amount=1000",orange:"",card:"",contact:""};
-  var PRICE="1 000 FCFA";
+  var PRICE="1 000 FCFA",PRICE_MAX="2 500 FCFA",WAVE_MAX="https://pay.wave.com/m/M_sn_RDp2Lkx-1Qmh/c/sn/?amount=2500",plan="pro";
   function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
   function dev(){
     var d=store("mf.device");
@@ -28,6 +28,7 @@
   function shareUrl(){return location.origin+"/?ref="+encodeURIComponent(dev());}
   var css=".mfpro{font-weight:800!important;font-size:11px!important;letter-spacing:.04em;width:auto!important;min-width:44px;padding:0 9px!important}.top .brand b{white-space:nowrap}@media(max-width:380px){.top .brand b{font-size:.85em}}"+
   ".mfpro.on{background:#780001!important;color:#FEF0D5!important}"+
+  "#mfpro .plan{border:1.5px solid rgba(1,47,73,.25);border-radius:20px;padding:12px 14px;margin:10px 0;background:#fff}#mfpro .plan.hl{border-color:#780001;box-shadow:0 0 0 3px rgba(120,0,1,.12)}#mfpro .plan .ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#mfpro .plan .ph span{font-weight:800;color:#780001}#mfpro .plan ul{margin:6px 0 10px}"+
   "#mfpro-ov{position:fixed;inset:0;z-index:9999;background:rgba(1,47,73,.55);display:flex;align-items:flex-end;justify-content:center}"+
   "#mfpro-ov[hidden]{display:none}"+
   "#mfpro{background:#FEF0D5;color:#012F49;width:100%;max-width:480px;max-height:92vh;overflow:auto;border-radius:28px 28px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.25);font-family:inherit}"+
@@ -76,8 +77,19 @@
       '<text x="39" y="44" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#FEF0D5" font-family="system-ui,sans-serif">'+p+'%</text></svg>'+
       '<small style="line-height:1.35">'+L("de ton crédit du jour<br>Il se recharge à minuit.","of today's credit<br>It refills at midnight.")+'</small></div>';
   }
+  function planCard(id,name,price,items,wave,hl){
+    return '<div class="plan'+(hl?' hl':'')+'"><div class="ph"><b>'+name+'</b><span>'+price+L(" / mois"," / month")+'</span></div><ul>'+items.map(function(t){return '<li>'+t+'</li>';}).join("")+'</ul>'+
+      '<div class="row"><a class="b b1" href="'+wave+'" target="_blank" rel="noopener" data-wave style="flex:1">'+L("Payer avec Wave","Pay with Wave")+'</a><button class="b b2" type="button" data-go="paid" data-plan="'+id+'" style="flex:1">'+L("J'ai payé","I've paid")+'</button></div></div>';
+  }
+  function offers(){
+    if(st.owner||st.max)return '';
+    var pro=planCard("pro","B.AI Pro",PRICE,[L("Un crédit quotidien 5 fois plus grand","A daily credit 5 times bigger"),L("Réponses plus longues et plus détaillées","Longer, more detailed answers"),L("« Réfléchir plus » jusqu'à 25 fois par jour","\"Think harder\" up to 25 times a day")],PAY.wave,false);
+    var max=planCard("max","B.AI Pro Max",PRICE_MAX,[L("Un crédit quotidien 3 fois plus grand que le Pro","A daily credit 3 times bigger than Pro"),L("Réponses encore plus longues : mémoires, dossiers, gros PDF","Even longer answers: theses, files, big PDFs"),L("« Réfléchir plus » jusqu'à 80 fois par jour","\"Think harder\" up to 80 times a day"),L("Idéal pour les étudiants et les grosses périodes d'examens","Ideal for university students and exam season")],WAVE_MAX,true);
+    return (st.pro?'<b>'+L("Passe à Pro Max","Upgrade to Pro Max")+'</b>'+max:pro+max)+'<small>'+L("Après le paiement Wave, touche « J'ai payé » sous la formule choisie : elle s'activera toute seule ici.","After paying with Wave, tap \"I've paid\" under your plan: it will turn on here by itself.")+'</small>';
+  }
   function statusLine(){
-    return (st.pro?L("Tu es en Pro jusqu'au ","You're Pro until ")+fmtDate(st.pro_until)+".":L("Version gratuite.","Free version."))+gauge();
+    if(st.owner)return L("Créateur de My Futur : B.AI est illimité sur cet appareil.","My Futur creator: B.AI is unlimited on this device.");
+    return (st.max?L("Tu es en Pro Max jusqu'au ","You're Pro Max until ")+fmtDate(st.max_until)+".":st.pro?L("Tu es en Pro jusqu'au ","You're Pro until ")+fmtDate(st.pro_until)+".":L("Version gratuite.","Free version."))+gauge();
   }
   var view="main";
   function cardUrl(){if(!PAY.card)return "";return PAY.card+(PAY.card.indexOf("?")<0?"?":"&")+"checkout[custom][device]="+encodeURIComponent(dev());}
@@ -131,7 +143,7 @@
       var ib2=box.querySelector("[data-install]");if(ib2)ib2.onclick=install;
       box.querySelector("[data-x2]").onclick=close;
     }else if(view==="paid"){
-      box.innerHTML=x+'<h2 id="mfpro-t">'+L("J'ai payé","I've paid")+'</h2>'+
+      box.innerHTML=x+'<h2 id="mfpro-t">'+L("J'ai payé","I've paid")+(plan==="max"?" · Pro Max":" · Pro")+'</h2>'+
         '<small>'+L("Indique le numéro Wave qui a payé. Dès que le paiement est vérifié, ton Pro s'active tout seul ici, sans code à taper.","Enter the Wave number that paid. Once the payment is checked, Pro turns on here by itself, no code needed.")+'</small>'+
         '<label class="lb" for="mf-phone">'+L("Numéro Wave","Wave number")+'</label><input id="mf-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="77 123 45 67" value="'+esc(st.account?fmtPhone(st.account.phone):"")+'">'+
         '<label class="lb" for="mf-ref">'+L("Référence de la transaction (facultatif)","Transaction reference (optional)")+'</label><input id="mf-ref" maxlength="60">'+
@@ -139,7 +151,7 @@
         '<div class="msg" id="mfpro-msg" role="status"></div><button class="lnk" type="button" data-go="main">← '+L("Retour","Back")+'</button>';
       box.querySelector("[data-send]").onclick=payreq;
     }else{
-      var head=reason==="pro_limit"?L("Tu as atteint la limite Pro du jour. Elle protège le service pour tout le monde et revient demain.","You've reached today's Pro limit. It keeps the service running for everyone and resets tomorrow."):reason==="deep"?L("« Réfléchir plus » utilise un modèle plus puissant pour les problèmes difficiles. Il est inclus dans B.AI Pro.","\"Think harder\" uses a stronger model for hard problems. It's included in B.AI Pro."):reason==="quota"?L("Tu as utilisé tes messages gratuits du jour.","You've used today's free messages."):reason==="busy"?L("B.AI est très demandé en ce moment. Réessaie dans quelques minutes.","B.AI is very busy right now. Try again in a few minutes."):"";
+      var head=reason==="pro_limit"?L("Tu as atteint la limite Pro du jour. Elle protège le service pour tout le monde et revient demain.","You've reached today's Pro limit. It keeps the service running for everyone and resets tomorrow."):reason==="deep"?L("« Réfléchir plus » utilise un modèle plus puissant pour les problèmes difficiles. Il est inclus dans B.AI Pro.","\"Think harder\" uses a stronger model for hard problems. It's included in B.AI Pro."):reason==="quota"?L("Tu as utilisé ton crédit gratuit du jour.","You've used today's free credit."):reason==="busy"?L("B.AI est très demandé en ce moment. Réessaie dans quelques minutes.","B.AI is very busy right now. Try again in a few minutes."):"";
       var pays=[];
       if(PAY.wave)pays.push('<a class="b b1" href="'+PAY.wave+'" target="_blank" rel="noopener" data-wave>'+L("Payer avec Wave","Pay with Wave")+'</a>');
       if(PAY.orange)pays.push('<a class="b b1" href="'+PAY.orange+'" target="_blank" rel="noopener" data-wave>'+L("Payer avec Orange Money","Pay with Orange Money")+'</a>');
@@ -147,9 +159,7 @@
       var wait=st.pending?'<div class="st wait">'+(st.pro?L("Renouvellement en cours de vérification : le mois payé s'ajoutera tout seul à ton Pro.","Renewal being checked: the paid month will be added to your Pro by itself."):L("Paiement en cours de vérification. Ton Pro s'activera tout seul ici, en général dans la journée.","Payment being checked. Pro will turn on here by itself, usually within the day."))+'</div>':'';
       box.innerHTML=x+'<h2 id="mfpro-t">B.AI Pro</h2>'+(head?'<p style="font-weight:700;margin:4px 0">'+head+'</p>':'')+
         '<div class="st">'+statusLine()+(st.bonus&&!st.pro?'<br><small>'+L("Ton crédit inclut un bonus offert par tes invitations.","Your credit includes a bonus from your invites.")+'</small>':'')+'</div>'+wait+
-        (st.pro?'':'<b>'+PRICE+L(" par mois"," per month")+'</b><ul><li>'+L("Un crédit quotidien 5 fois plus grand","A daily credit 5 times bigger")+'</li><li>'+L("Réponses plus longues et plus détaillées","Longer, more detailed answers")+'</li><li>'+L("« Réfléchir plus » : un modèle plus puissant pour les exercices difficiles","\"Think harder\": a stronger model for hard exercises")+'</li><li>'+L("Assez de crédit pour tes fiches, quiz, PDF et PowerPoint","Enough credit for flashcards, quizzes, PDF and PowerPoint")+'</li></ul>'+
-          (pays.length?'<div class="pay">'+pays.join("")+'</div>':'')+
-          (PAY.wave||PAY.orange?'<div class="row"><button class="b b2" type="button" data-go="paid" style="flex:1">'+L("J'ai payé avec Wave","I've paid with Wave")+'</button></div><small>'+L("Après le paiement Wave, touche « J'ai payé » : ton Pro s'activera tout seul ici.","After paying with Wave, tap \"I've paid\": Pro will turn on here by itself.")+'</small>':''))+
+        offers()+
         '<hr><b>'+L("Mon compte","My account")+'</b>'+accountBlock()+
         '<details class="code"><summary>'+L("J'ai un code Pro","I have a Pro code")+'</summary><div class="row"><input id="mfpro-code" autocomplete="one-time-code" placeholder="'+L("Code Pro","Pro code")+'" aria-label="'+L("Code Pro","Pro code")+'"><button class="b b1" type="button" data-redeem>'+L("Activer","Activate")+'</button></div></details>'+
         '<div class="msg" id="mfpro-msg" role="status"></div><hr>'+
@@ -163,7 +173,7 @@
       Array.prototype.forEach.call(box.querySelectorAll("[data-wave]"),function(a){a.addEventListener("click",function(){setTimeout(function(){view="paid";render();},800);});});
     }
     box.querySelector("[data-x]").onclick=close;
-    Array.prototype.forEach.call(box.querySelectorAll("[data-go]"),function(b){b.onclick=function(){if(b.dataset.go==="logout")return logout();view=b.dataset.go;render();var f=box.querySelector("input");if(f)f.focus();};});
+    Array.prototype.forEach.call(box.querySelectorAll("[data-go]"),function(b){b.onclick=function(){if(b.dataset.go==="logout")return logout();if(b.dataset.plan)plan=b.dataset.plan;view=b.dataset.go;render();var f=box.querySelector("input");if(f)f.focus();};});
   }
   function msg(t,ok){var m=box.querySelector("#mfpro-msg");if(m){m.className="msg "+(ok?"ok":"ko");m.textContent=t;}}
   async function auth(su){
@@ -184,7 +194,7 @@
     if(ph.replace(/\D/g,"").length<8){msg(L("Indique le numéro Wave qui a payé.","Enter the Wave number that paid."));return;}
     msg(L("Envoi…","Sending…"),true);sending=true;var sb=box.querySelector("[data-send]");if(sb)sb.disabled=true;
     try{
-      var r=await post("/api/pro",{action:"payreq",device:dev(),phone:ph,ref:ref});var d=r.data||{};
+      var r=await post("/api/pro",{action:"payreq",device:dev(),phone:ph,ref:ref,plan:plan});var d=r.data||{};
       if(d.ok){st.pending=true;view="main";render();poll();return;}
       msg(d.reason==="too_many"?L("Tu as déjà envoyé plusieurs demandes aujourd'hui. Elles vont être vérifiées.","You've already sent several requests today. They'll be checked."):d.reason==="phone"?L("Ce numéro n'est pas valable.","This number isn't valid."):L("Ça n'a pas marché. Réessaie.","That didn't work. Try again."));
     }catch(e){msg(L("Pas de connexion. Réessaie.","No connection. Try again."));}
@@ -218,7 +228,7 @@
   }
   function open(reason,v){build();view=v||"main";lastFocus=document.activeElement;render(reason);ov.hidden=false;setTimeout(function(){var x=box.querySelector("[data-x]");if(x)x.focus();},30);if(view==="main")refresh().then(function(){if(!ov.hidden&&!reason&&view==="main")render();});}
   function close(){if(!ov)return;ov.hidden=true;try{lastFocus&&lastFocus.focus();}catch(e){}}
-  function paint(){Array.prototype.forEach.call(document.querySelectorAll(".mfpro"),function(b){b.classList.toggle("on",!!st.pro);b.title=(st.pro?"Pro · ":"")+(st.pct_left!=null?st.pct_left+L(" % de crédit restant"," % credit left"):"");});}
+  function paint(){Array.prototype.forEach.call(document.querySelectorAll(".mfpro"),function(b){b.classList.toggle("on",!!st.pro);b.textContent=st.owner?"∞":st.max?"MAX":"PRO";b.title=(st.pro?"Pro · ":"")+(st.pct_left!=null?st.pct_left+L(" % de crédit restant"," % credit left"):"");});}
   /* installation */
   var deferred=null;
   window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferred=e;});

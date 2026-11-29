@@ -12,7 +12,7 @@ module.exports = async (req, res) => {
     redeem: s(b.code), referral: s(b.ref),
     signup: { phone: s(b.phone), pin: s(b.pin), name: s(b.name) },
     login: { phone: s(b.phone), pin: s(b.pin) },
-    payreq: { phone: s(b.phone), ref: s(b.ref) },
+    payreq: { phone: s(b.phone), ref: s(b.ref), plan: b.plan === "max" ? "max" : "pro" },
     story_add: { name: s(b.name).slice(0, 30), country: s(b.country), level: s(b.level), story: String(b.story || "").slice(0, 700) },
     sync_put: { updated_at: Number(b.updated_at) || 0, data: b.data && typeof b.data === "object" ? b.data : null },
   }[action] ?? null;

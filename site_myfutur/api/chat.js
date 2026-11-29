@@ -54,7 +54,7 @@ module.exports = async (req, res) => {
   }
   // Modèle : Flash (lit aussi les images) ; V4 Pro pour « Réfléchir plus » (abonnés Pro).
   const payload = { model: deep ? "deepseek-v4-pro" : "deepseek-flash", messages: msgs,
-    max_tokens: deep ? 6000 : q.pro ? 3000 : 1800, reasoning_effort: deep ? "high" : q.pro ? "high" : "low" };
+    max_tokens: deep ? 6000 : q.max ? 6000 : q.pro ? 3000 : 1800, reasoning_effort: deep ? "high" : q.pro ? "high" : "low" };
   if (Array.isArray(body.tools) && body.tools.length) payload.tools = body.tools.slice(0, 20);
   const stream = body.stream === true;
   if (stream) { payload.stream = true; payload.stream_options = { include_usage: true }; }

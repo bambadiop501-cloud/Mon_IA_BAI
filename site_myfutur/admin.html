@@ -41,6 +41,7 @@ pre{white-space:pre-wrap;background:var(--card);border-radius:16px;padding:12px;
 <div id="app" hidden>
   <div id="aiwarn" hidden style="background:#C11020;color:#fff;border-radius:16px;padding:12px 14px;margin:0 0 10px"></div>
   <div class="stats" id="stats"></div>
+  <div class="card" id="ownbox"><b>Cet appareil est à moi</b><p class="muted" style="margin:6px 0">Ouvre cette page sur chaque téléphone ou ordinateur où tu utilises My Futur, puis touche le bouton : B.AI y devient illimité (tu es le créateur).</p><div class="row"><button class="b ok" id="ownme">Rendre cet appareil illimité</button></div><p class="muted" id="ownmsg"></p></div>
   <h2>Paiements Wave à vérifier</h2>
   <p class="muted">Ouvre Wave Business, retrouve le paiement de 1 000 FCFA venant de ce numéro, puis touche « Valider ». Le Pro s'active tout seul chez l'élève.</p>
   <div id="pending" aria-live="polite"></div>
@@ -78,11 +79,11 @@ async function load(){
   $("aiwarn").style.background=low?"#B7791F":"#C11020";
   if(low){$("aiwarn").innerHTML="<b>Crédit DeepSeek bientôt épuisé : "+esc(ai.balance)+" "+esc(ai.currency)+".</b><br>Pense à recharger sur platform.deepseek.com (Top up) pour que B.AI ne s'arrête pas.";}
   if(!low)$("aiwarn").innerHTML=ai.ok?"":"<b>B.AI est à l'arrêt : le crédit DeepSeek est épuisé"+(ai.balance!=null?" (solde "+esc(ai.balance)+" "+esc(ai.currency)+")":"")+".</b><br>Recharge ton compte sur platform.deepseek.com (rubrique Top up). B.AI repart tout seul dès que le crédit revient.";
-  $("stats").innerHTML=[["Élèves (appareils)",s.devices],["Comptes",s.accounts],["Pro en cours",s.pro_now],["Actifs aujourd'hui",s.active_today],["Messages aujourd'hui",s.msgs_today],["Codes libres",s.free_codes],["Paiements carte",s.card_payments],["Coût IA aujourd'hui",fcfa(s.cost_today)],["Coût IA sur 30 jours",fcfa(s.cost_30d)]].concat(ai.balance!=null?[["Crédit DeepSeek restant",esc(ai.balance)+" "+esc(ai.currency)]]:[]).map(function(x){return '<div><b>'+x[1]+'</b><span>'+x[0]+'</span></div>';}).join("");
-  $("pending").innerHTML=d.pending.length?d.pending.map(function(p){return '<div class="card"><div class="tel">'+tel(p.phone)+'</div><div class="muted">'+when(p.created_at)+' · '+p.amount+' FCFA'+(p.ref?' · réf. '+esc(p.ref):'')+(p.has_account?' · a un compte':'')+'</div><div class="row"><button class="b ok" data-a="approve" data-id="'+p.id+'">Valider (1 mois)</button><button class="b ko" data-a="reject" data-id="'+p.id+'">Refuser</button></div></div>';}).join(""):'<p class="muted">Aucune demande en attente.</p>';
+  $("stats").innerHTML=[["Élèves (appareils)",s.devices],["Comptes",s.accounts],["Pro en cours",s.pro_now],["dont Pro Max",s.max_now||0],["Actifs aujourd'hui",s.active_today],["Messages aujourd'hui",s.msgs_today],["Codes libres",s.free_codes],["Paiements carte",s.card_payments],["Coût IA aujourd'hui",fcfa(s.cost_today)],["Coût IA sur 30 jours",fcfa(s.cost_30d)]].concat(ai.balance!=null?[["Crédit DeepSeek restant",esc(ai.balance)+" "+esc(ai.currency)]]:[]).map(function(x){return '<div><b>'+x[1]+'</b><span>'+x[0]+'</span></div>';}).join("");
+  $("pending").innerHTML=d.pending.length?d.pending.map(function(p){return '<div class="card"><div class="tel">'+tel(p.phone)+'</div><div class="muted">'+when(p.created_at)+' · '+(p.plan==='max'?'<b>Pro Max</b> · ':'Pro · ')+p.amount+' FCFA'+(p.ref?' · réf. '+esc(p.ref):'')+(p.has_account?' · a un compte':'')+'</div><div class="row"><button class="b ok" data-a="approve" data-id="'+p.id+'">Valider (1 mois)</button><button class="b ko" data-a="reject" data-id="'+p.id+'">Refuser</button></div></div>';}).join(""):'<p class="muted">Aucune demande en attente.</p>';
   var st=await call("stories");
   $("stories").innerHTML=st.ok&&st.stories.length?st.stories.map(function(x){return '<div class="card"><div class="tel">'+esc(x.name||"Anonyme")+'</div><div class="muted">'+esc([x.country,x.level].filter(Boolean).join(" · "))+' · '+when(x.created_at)+'</div><p style="white-space:pre-wrap;margin:8px 0">'+esc(x.story)+'</p><div class="row"><button class="b ok" data-s="story_ok" data-id="'+x.id+'">Publier</button><button class="b ko" data-s="story_no" data-id="'+x.id+'">Refuser</button></div></div>';}).join(""):'<p class="muted">Aucun témoignage en attente.</p>';
-  $("recent").innerHTML=d.recent.length?d.recent.map(function(p){return tel(p.phone)+' · '+(p.status==="approved"?"validé":p.status==="duplicate"?"doublon fermé":"refusé")+' · '+when(p.decided_at);}).join("<br>"):"Rien pour l'instant.";
+  $("recent").innerHTML=d.recent.length?d.recent.map(function(p){return tel(p.phone)+' · '+(p.plan==='max'?'Pro Max · ':'')+(p.status==="approved"?"validé":p.status==="duplicate"?"doublon fermé":"refusé")+' · '+when(p.decided_at);}).join("<br>"):"Rien pour l'instant.";
 }
 $("pending").addEventListener("click",async function(e){
   var b=e.target.closest("[data-a]");if(!b)return;
@@ -97,6 +98,9 @@ $("stories").addEventListener("click",async function(e){
   try{await call(b.dataset.s,{id:Number(b.dataset.id)});}catch(err){}
   load();
 });
+$("ownme").onclick=async function(){var dv="";try{dv=localStorage.getItem("mf.device")||"";}catch(e){}
+  if(!dv){$("ownmsg").textContent="Ouvre d'abord myfutur.vercel.app une fois sur cet appareil, puis reviens ici.";return;}
+  var d=await call("owner",{device:dv,on:true});$("ownmsg").textContent=d.ok?"C'est fait : B.AI est illimité sur cet appareil.":"Ça n'a pas marché.";};
 $("gen").onclick=async function(){var d=await call("codes",{n:10});if(d.ok){$("codes").hidden=false;$("codes").textContent=d.codes.join("\n");load();}};
 $("out").onclick=function(){logout();};
 async function enter(){pass=$("pass").value.trim();if(!pass)return;try{sessionStorage.setItem("mfadmin",pass);}catch(e){}$("lerr").textContent="";try{await load();}catch(e){}}
