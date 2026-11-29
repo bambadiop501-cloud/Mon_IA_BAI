@@ -1460,7 +1460,11 @@ function profileText(){
   a.push("Devise : "+sym());
   var po=portalFor(p.country);if(po)a.push("Plateforme officielle vérifiée pour ce pays : "+po.n+" ("+po.u+"). Pour l'orientation ou l'inscription, cite uniquement cette adresse ; n'invente jamais d'autre site.");
   if(S.test){var tt=topTypes().map(function(k){return TYPES[k].n;});if(tt.length)a.push("Test d'orientation (RIASEC), profils dominants : "+tt.join(", "));}
-  var sch=schoolsFor(p.country);if(sch.length)a.push("Établissements vérifiés dans son pays (nom, ville, domaines, site) : "+sch.map(function(e){return e.n+" ("+e.v+" ; "+e.d.map(function(x){return DOMS[x][0];}).join(", ")+(e.u?" ; "+e.u:"")+")";}).join(" | ")+". Quand tu cites une école, préfère cette liste et ses adresses ; pour un établissement hors liste, ne donne pas d'adresse de site inventée.");
+  var cs=[],seen={};function addC(c){var k=normC(c);if(k&&!seen[k]&&schoolsFor(c).length){seen[k]=1;cs.push(c);}}addC(p.country);
+  var recent=(S.chat||[]).filter(function(m){return m.role==="user";}).slice(-3).map(function(m){return typeof m.content==="string"?m.content:"";}).join(" ").toLowerCase();
+  ECOLES.forEach(function(e){if(recent.indexOf(e.c.toLowerCase())>=0||recent.indexOf(normC(e.c))>=0)addC(e.c);});
+  var sch=[];cs.forEach(function(c){sch=sch.concat(schoolsFor(c));});
+  if(sch.length)a.push("Établissements vérifiés (pays du profil ou cités dans la conversation ; nom, pays, ville, domaines, site) : "+sch.map(function(e){return e.n+" ("+e.c+", "+e.v+" ; "+e.d.map(function(x){return DOMS[x][0];}).join(", ")+(e.u?" ; "+e.u:"")+")";}).join(" | ")+". Quand tu cites une école, préfère cette liste et ses adresses ; pour un établissement hors liste, ne donne pas d'adresse de site inventée.");
   return a.join("\n");
 }
 var VOICE="Style : tutoie ; phrases courtes et concrètes, comme un grand frère ou une grande sœur qui est passé(e) par là. Pas de formule d'ouverture (« Bonne question », « Bien sûr »), pas de conclusion générique, pas d'emoji, pas de titres. Une liste seulement si elle aide vraiment, trois points au plus. N'invente aucun nom d'école, aucune date, aucun frais ni salaire : si l'information dépend du pays ou de l'établissement, dis-le et indique où vérifier (site officiel du ministère, de l'école, conseiller d'orientation).";
@@ -1946,6 +1950,8 @@ var ECOLES=[
  {c:"Sénégal",n:"Université Iba Der Thiam (UIDT)",v:"Thiès",t:"pub",d:["sciences","sante","ingenierie","gestion"]},
  {c:"Sénégal",n:"École polytechnique de Thiès (EPT)",v:"Thiès",u:"https://www.ept.sn",t:"pub",d:["ingenierie"],x:["Concours après le bac (classes préparatoires).","Entrance exam after the baccalaureate."]},
  {c:"Sénégal",n:"École nationale supérieure d'agriculture (ENSA)",v:"Thiès",u:"https://ensa.sn",t:"pub",d:["agri"]},
+ {c:"Sénégal",n:"ENDSS, École nationale de développement sanitaire et social",v:"Dakar",u:"https://www.sante.gouv.sn",t:"pub",d:["sante"],x:["Infirmiers, sages-femmes, travailleurs sociaux. Concours direct annoncé sur le site du ministère de la Santé.","Nurses, midwives, social workers. Entrance exam announced on the Ministry of Health website."]},
+ {c:"Sénégal",n:"CRFS, centres régionaux de formation en santé",v:"Dans les régions",u:"https://www.sante.gouv.sn",t:"pub",d:["sante","pro"],x:["Infirmiers et sages-femmes d'État près de chez toi, même concours que l'ENDSS.","State nurses and midwives near you, same entrance exam as ENDSS."]},
  {c:"Sénégal",n:"CESTI, école de journalisme de l'UCAD",v:"Dakar",u:"https://cesti.ucad.sn",t:"pub",d:["com"]},
  {c:"Sénégal",n:"FASTEF, formation des enseignants (UCAD)",v:"Dakar",u:"https://fastef.ucad.sn",t:"pub",d:["education"]},
  {c:"Sénégal",n:"ISEP (Thiès, Diamniadio, Bignona, Matam, Richard-Toll…)",v:"Plusieurs villes",t:"court",d:["pro","ingenierie","agri","com"],x:["Bac+2 professionnel en 2 ans, avec stages en entreprise. Choix sur Campusen.","Two-year vocational degree with internships. Apply through Campusen."]},
@@ -2605,7 +2611,26 @@ async function exportCSV(){
 
 /* ----- documents créés par B.AI : fabriqués sur l'appareil, enregistrés par l'élève ----- */
 function fileName(t,ext){return (String(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"document")+"-my-futur."+ext;}
-function cleanTxt(t){return String(t||"").replace(/[  ]/g," ").replace(/[‐-‒]/g,"-").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}️]/gu,"").replace(/__/g,"");}
+/* formules LaTeX -> texte lisible (PDF, diaporama) */
+var MATH_SYM={alpha:"α",beta:"β",gamma:"γ",delta:"δ",Delta:"Δ",epsilon:"ε",theta:"θ",lambda:"λ",mu:"μ",pi:"π",sigma:"σ",Sigma:"Σ",omega:"ω",Omega:"Ω",phi:"φ",rho:"ρ",times:"×",cdot:"·",div:"÷",pm:"±",leq:"≤",le:"≤",geq:"≥",ge:"≥",neq:"≠",ne:"≠",approx:"≈",infty:"∞",to:"→",rightarrow:"→",Rightarrow:"⇒",leftarrow:"←",iff:"⇔",Leftrightarrow:"⇔",in:"∈",notin:"∉",subset:"⊂",cup:"∪",cap:"∩",forall:"∀",exists:"∃",sum:"Σ",int:"∫",partial:"∂",nabla:"∇",degree:"°",circ:"°",ldots:"…",dots:"…",cdots:"…",quad:"  ",qquad:"   ",R:"ℝ",N:"ℕ",Z:"ℤ",Q:"ℚ",mathbb:""};
+var SUB={"0":"₀","1":"₁","2":"₂","3":"₃","4":"₄","5":"₅","6":"₆","7":"₇","8":"₈","9":"₉","+":"₊","-":"₋","n":"ₙ","i":"ᵢ","x":"ₓ"},SUP={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","+":"⁺","-":"⁻","n":"ⁿ","x":"ˣ"};
+function mathTxt(t){
+  t=String(t||"");
+  function conv(m){
+    var x=m,k=0;
+    for(;k<6;k++){var y=x.replace(/\\(?:d|t)?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g,"($1)/($2)").replace(/\\sqrt\s*\{([^{}]*)\}/g,"√($1)").replace(/\\(?:text|mathrm|mathbf|operatorname|textbf|mathit)\s*\{([^{}]*)\}/g,"$1").replace(/\\x?rightarrow\s*\{([^{}]*)\}/g," →($1) ").replace(/\\overrightarrow\s*\{([^{}]*)\}/g,"$1⃗").replace(/\\mathbb\s*\{([A-Z])\}/g,function(a,c){return MATH_SYM[c]||c;});if(y===x)break;x=y;}
+    x=x.replace(/\\(left|right|displaystyle|,|;|!|:)/g,function(a,c){return c===","||c===";"||c===":"?" ":"";});
+    x=x.replace(/\\([A-Za-z]+)/g,function(a,c){return MATH_SYM[c]!=null?MATH_SYM[c]:/^(sin|cos|tan|ln|log|exp|lim|max|min|arctan|arcsin|arccos)$/.test(c)?" "+c+" ":c;});
+    x=x.replace(/_\{([^{}]*)\}|_([0-9A-Za-z+-])/g,function(a,b,c){var v=b!=null?b:c;return v.split("").every(function(ch){return SUB[ch];})?v.split("").map(function(ch){return SUB[ch];}).join(""):"_"+v;});
+    x=x.replace(/\^\{([^{}]*)\}|\^([0-9A-Za-z+-])/g,function(a,b,c){var v=b!=null?b:c;return v.split("").every(function(ch){return SUP[ch];})?v.split("").map(function(ch){return SUP[ch];}).join(""):"^("+v+")";});
+    return x.replace(/[{}]/g,"").replace(/\s{2,}/g," ").trim();
+  }
+  return t.replace(/\\\[([\s\S]*?)\\\]/g,function(a,m){return conv(m);}).replace(/\\\(([\s\S]*?)\\\)/g,function(a,m){return conv(m);}).replace(/\$\$([\s\S]*?)\$\$/g,function(a,m){return conv(m);}).replace(/\$(?!\s)([^$\n]+?)(?<!\s)\$/g,function(a,m){return conv(m);});
+}
+function cleanTxt(t){return mathTxt(t).replace(/[  ]/g," ").replace(/[‐-‒]/g,"-").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}️]/gu,"").replace(/__/g,"");}
+/* police standard du PDF (WinAnsi) : remplace ce qu'elle ne sait pas écrire */
+var PDF_MAP={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","₊":"+","₋":"-","ₙ":"n","ᵢ":"i","ₓ":"x","⁰":"^0","⁴":"^4","⁵":"^5","⁶":"^6","⁷":"^7","⁸":"^8","⁹":"^9","⁺":"+","⁻":"-","ⁿ":"^n","ˣ":"^x","α":"alpha","β":"beta","γ":"gamma","δ":"delta","Δ":"Delta","ε":"epsilon","θ":"theta","λ":"lambda","μ":"mu","π":"pi","σ":"sigma","Σ":"Somme","ω":"omega","Ω":"Omega","φ":"phi","ρ":"rho","≤":"<=","≥":">=","≠":"!=","≈":"~","∞":"infini","→":"->","⇒":"=>","←":"<-","⇔":"<=>","∈":" dans ","∉":" hors de ","⊂":" inclus dans ","∪":" U ","∩":" inter ","∀":"pour tout ","∃":"il existe ","∫":"integrale ","∂":"d","∇":"nabla","√":"racine","ℝ":"R","ℕ":"N","ℤ":"Z","ℚ":"Q","⃗":"","−":"-","…":"...","’":"'","‘":"'","“":"\"","”":"\""};
+function pdfTxt(t){return cleanTxt(t).replace(/[₀-₉₊₋ₙᵢₓ⁰⁴-⁹⁺⁻ⁿˣαβγδΔεθλμπσΣωΩφρ≤≥≠≈∞→⇒←⇔∈∉⊂∪∩∀∃∫∂∇√ℝℕℤℚ⃗−…]/g,function(c){return PDF_MAP[c]!=null?PDF_MAP[c]:c;});}
 async function saveFile(name,blob){
   var dl=await use("downloads");
   if(dl&&dl.save){
@@ -2625,7 +2650,7 @@ function cleanDiagram(d){
 var DIAG_LINE=/^\s*\[\[\s*(?:diagram|diagramme|schema|schéma)\s*(\d+)\s*\]\]\s*$/i,ASCII_ART=/^[\s|│┃—–\-_>↓→↑←<=+*.:]+$/;
 function pdfDiagram(doc,d,y,W,page){
   var pad=3,lh=4.3,M=18,maxW=W-2*M;
-  function lines(t,w){doc.setFont("helvetica","bold");doc.setFontSize(9.5);return doc.splitTextToSize(cleanTxt(t),w-2*pad);}
+  function lines(t,w){doc.setFont("helvetica","bold");doc.setFontSize(9.5);return doc.splitTextToSize(pdfTxt(t),w-2*pad);}
   function box(x,yy,w,t,dark){var ls=lines(t,w),h=Math.max(9,ls.length*lh+4);doc.setLineWidth(.35);doc.setDrawColor(1,47,73);
     if(dark)doc.setFillColor(1,47,73);else doc.setFillColor(254,240,213);doc.roundedRect(x,yy,w,h,2.2,2.2,"FD");
     doc.setTextColor(dark?254:1,dark?240:47,dark?213:73);doc.text(ls,x+w/2,yy+(h-ls.length*lh)/2+lh*.78,{align:"center"});return h;}
@@ -2634,7 +2659,7 @@ function pdfDiagram(doc,d,y,W,page){
   if(d.kind==="steps"){bw=Math.min(118,maxW);d.items.forEach(function(t){total+=boxH(t,bw)+7;});}
   else{bw=(maxW-10)/2;var rows=Math.ceil(d.items.length/2),rh=0;d.items.forEach(function(t){rh=Math.max(rh,boxH(t,bw));});total+=boxH(d.center||d.title||"",90)+12+rows*(rh+5);}
   if(y+total>282)y=page();
-  if(d.title){doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(193,16,32);doc.text(cleanTxt(d.title),W/2,y+4,{align:"center"});y+=8;}
+  if(d.title){doc.setFont("helvetica","bold");doc.setFontSize(11);doc.setTextColor(193,16,32);doc.text(pdfTxt(d.title),W/2,y+4,{align:"center"});y+=8;}
   doc.setDrawColor(193,16,32);doc.setFillColor(193,16,32);
   if(d.kind==="steps"){
     d.items.forEach(function(t,k){var h=box((W-bw)/2,y,bw,t,k===0);y+=h;
@@ -2678,15 +2703,15 @@ async function makePdf(f){
   try{await lib("jspdf",["https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"]);}catch(e){toast(L("Connexion trop faible pour créer le PDF. Réessaie.","Connection too weak to create the PDF. Try again."));return;}
   var J=window.jspdf.jsPDF,doc=new J({unit:"mm",format:"a4"}),W=210,M=18,y=0,maxW=W-2*M;
   function band(first){doc.setFillColor(1,47,73);doc.rect(0,0,W,first?42:14,"F");doc.setFillColor(193,16,32);doc.rect(0,first?42:14,W,1.6,"F");}
-  function page(){doc.addPage();band(false);doc.setTextColor(254,240,213);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text(cleanTxt(f.title).slice(0,90),M,9);y=26;}
+  function page(){doc.addPage();band(false);doc.setTextColor(254,240,213);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.text(pdfTxt(f.title).slice(0,90),M,9);y=26;}
   band(true);
   doc.setTextColor(254,240,213);doc.setFont("helvetica","bold");doc.setFontSize(19);
-  var tl=doc.splitTextToSize(cleanTxt(f.title),maxW).slice(0,2);doc.text(tl,M,17);
+  var tl=doc.splitTextToSize(pdfTxt(f.title),maxW).slice(0,2);doc.text(tl,M,17);
   doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text("My Futur · B.AI · "+new Date().toLocaleDateString(lang()==="en"?"en-GB":"fr-FR",{day:"numeric",month:"long",year:"numeric"}),M,36);
   y=54;doc.setTextColor(1,47,73);
   var dg=f.diagrams||[],used={};
   function newPage(){page();return y;}
-  cleanTxt(f.content).replace(/\r/g,"").split("\n").forEach(function(raw){
+  pdfTxt(f.content).replace(/\r/g,"").split("\n").forEach(function(raw){
     var l=raw.replace(/\s+$/,""),h=l.match(/^(#{1,3})\s+(.*)/),b=l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/),size=11,bold=false,ind=0,txt=l,mk=l.match(DIAG_LINE);
     if(mk){var di=Number(mk[1])-1;if(dg[di]&&!used[di]){used[di]=1;y=pdfDiagram(doc,dg[di],y+2,W,newPage);}return;}
     if(l.trim()&&ASCII_ART.test(l))return;
