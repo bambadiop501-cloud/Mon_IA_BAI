@@ -386,7 +386,7 @@ EMOJIS = re.compile("[\U0001F000-\U0001FAFF\U00002600-\U000027BF\U0000FE0F]")
 _MATH_SYM = {"alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "Delta": "Δ", "epsilon": "ε", "theta": "θ", "lambda": "λ",
              "mu": "μ", "pi": "π", "sigma": "σ", "Sigma": "Σ", "omega": "ω", "Omega": "Ω", "phi": "φ", "rho": "ρ", "times": "×",
              "cdot": "·", "div": "÷", "pm": "±", "leq": "≤", "le": "≤", "geq": "≥", "ge": "≥", "neq": "≠", "ne": "≠", "approx": "≈",
-             "infty": "∞", "to": "→", "rightarrow": "→", "Rightarrow": "⇒", "leftarrow": "←", "iff": "⇔", "Leftrightarrow": "⇔",
+             "infty": "∞", "to": "→", "rightarrow": "→", "longrightarrow": "→", "Longrightarrow": "⇒", "longleftarrow": "←", "leftrightarrow": "↔", "rightleftharpoons": "⇌", "uparrow": "↑", "downarrow": "↓", "Rightarrow": "⇒", "leftarrow": "←", "iff": "⇔", "Leftrightarrow": "⇔",
              "in": "∈", "notin": "∉", "subset": "⊂", "cup": "∪", "cap": "∩", "forall": "∀", "exists": "∃", "sum": "Σ", "int": "∫",
              "partial": "∂", "circ": "°", "degree": "°", "ldots": "…", "dots": "…", "cdots": "…", "quad": "  ", "qquad": "   "}
 _FONCTIONS = {"sin", "cos", "tan", "ln", "log", "exp", "lim", "max", "min", "arctan", "arcsin", "arccos"}
@@ -402,7 +402,7 @@ def _formule(m: str) -> str:
         y = re.sub(r"\\(?:d|t)?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}", r"(\1)/(\2)", x)
         y = re.sub(r"\\sqrt\s*\{([^{}]*)\}", r"√(\1)", y)
         y = re.sub(r"\\(?:text|mathrm|mathbf|operatorname|textbf|mathit)\s*\{([^{}]*)\}", r"\1", y)
-        y = re.sub(r"\\x?rightarrow\s*\{([^{}]*)\}", r" →(\1) ", y)
+        y = re.sub(r"\\(?:x|long)?rightarrow\s*\{([^{}]*)\}", r" →(\1) ", y)
         y = re.sub(r"\\mathbb\s*\{([A-Z])\}", lambda k: _BB.get(k.group(1), k.group(1)), y)
         if y == x:
             break
