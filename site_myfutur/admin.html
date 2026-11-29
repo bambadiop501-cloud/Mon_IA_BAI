@@ -39,6 +39,7 @@ pre{white-space:pre-wrap;background:var(--card);border-radius:16px;padding:12px;
   <p id="lerr" class="err" role="alert"></p>
 </div>
 <div id="app" hidden>
+  <div id="aiwarn" hidden style="background:#C11020;color:#fff;border-radius:16px;padding:12px 14px;margin:0 0 10px"></div>
   <div class="stats" id="stats"></div>
   <h2>Paiements Wave à vérifier</h2>
   <p class="muted">Ouvre Wave Business, retrouve le paiement de 1 000 FCFA venant de ce numéro, puis touche « Valider ». Le Pro s'active tout seul chez l'élève.</p>
@@ -68,8 +69,10 @@ function logout(m){pass="";try{sessionStorage.removeItem("mfadmin");}catch(e){}$
 async function load(){
   var d=await call("list");if(!d.ok)return;
   $("login").hidden=true;$("app").hidden=false;
-  var s=d.stats;
-  $("stats").innerHTML=[["Élèves (appareils)",s.devices],["Comptes",s.accounts],["Pro en cours",s.pro_now],["Actifs aujourd'hui",s.active_today],["Messages aujourd'hui",s.msgs_today],["Codes libres",s.free_codes],["Paiements carte",s.card_payments],["Coût IA aujourd'hui",fcfa(s.cost_today)],["Coût IA sur 30 jours",fcfa(s.cost_30d)]].map(function(x){return '<div><b>'+x[1]+'</b><span>'+x[0]+'</span></div>';}).join("");
+  var s=d.stats,ai=d.ai||{};
+  $("aiwarn").hidden=!!ai.ok;
+  $("aiwarn").innerHTML=ai.ok?"":"<b>B.AI est à l'arrêt : le crédit DeepSeek est épuisé"+(ai.balance!=null?" (solde "+esc(ai.balance)+" "+esc(ai.currency)+")":"")+".</b><br>Recharge ton compte sur platform.deepseek.com (rubrique Top up). B.AI repart tout seul dès que le crédit revient.";
+  $("stats").innerHTML=[["Élèves (appareils)",s.devices],["Comptes",s.accounts],["Pro en cours",s.pro_now],["Actifs aujourd'hui",s.active_today],["Messages aujourd'hui",s.msgs_today],["Codes libres",s.free_codes],["Paiements carte",s.card_payments],["Coût IA aujourd'hui",fcfa(s.cost_today)],["Coût IA sur 30 jours",fcfa(s.cost_30d)]].concat(ai.balance!=null?[["Crédit DeepSeek restant",esc(ai.balance)+" "+esc(ai.currency)]]:[]).map(function(x){return '<div><b>'+x[1]+'</b><span>'+x[0]+'</span></div>';}).join("");
   $("pending").innerHTML=d.pending.length?d.pending.map(function(p){return '<div class="card"><div class="tel">'+tel(p.phone)+'</div><div class="muted">'+when(p.created_at)+' · '+p.amount+' FCFA'+(p.ref?' · réf. '+esc(p.ref):'')+(p.has_account?' · a un compte':'')+'</div><div class="row"><button class="b ok" data-a="approve" data-id="'+p.id+'">Valider (1 mois)</button><button class="b ko" data-a="reject" data-id="'+p.id+'">Refuser</button></div></div>';}).join(""):'<p class="muted">Aucune demande en attente.</p>';
   $("recent").innerHTML=d.recent.length?d.recent.map(function(p){return tel(p.phone)+' · '+(p.status==="approved"?"validé":"refusé")+' · '+when(p.decided_at);}).join("<br>"):"Rien pour l'instant.";
 }

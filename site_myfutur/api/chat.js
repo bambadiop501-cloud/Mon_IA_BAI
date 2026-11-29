@@ -64,7 +64,11 @@ module.exports = async (req, res) => {
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
       body: JSON.stringify(payload),
     });
-    if (!r.ok) { res.status(r.status === 429 ? 429 : r.status === 400 ? 400 : 502).json({ error: "upstream_" + r.status }); return; }
+    if (r.status === 401 || r.status === 402 || r.status === 403) {
+      console.error("DeepSeek refuse l'appel : " + r.status + (r.status === 402 ? " (crédit épuisé, recharger le compte DeepSeek)" : " (clé refusée)"));
+      res.status(503).json({ error: "maintenance" }); return;
+    }
+    if (!r.ok) { console.error("DeepSeek erreur " + r.status); res.status(r.status === 429 ? 429 : r.status === 400 ? 400 : 502).json({ error: "upstream_" + r.status }); return; }
     if (stream) {
       // Le texte arrive morceau par morceau, comme sur ChatGPT : on relaie le flux tel quel.
       res.statusCode = 200;

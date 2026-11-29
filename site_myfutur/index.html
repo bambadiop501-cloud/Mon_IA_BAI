@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="My Futur : orientation, révisions et budget pour les élèves.">
+<meta name="description" content="My Futur : orientation, révisions, écoles et budget pour les lycéens et les étudiants.">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#012F49">
 <link rel="icon" href="/icon-192.png">
@@ -434,6 +434,7 @@
     try{r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:signal});}
     catch(e){if(e&&e.name==="AbortError")throw err("cancelled");throw err("network");}
     if(r.status===402)await quotaFail(r);
+    if(r.status===503){var j={};try{j=await r.json();}catch(e){}throw err(j.error==="maintenance"?"maintenance":"busy");}
     if(!r.ok)throw httpErr(r);
     return r;
   }
@@ -1459,6 +1460,7 @@ function profileText(){
   a.push("Devise : "+sym());
   var po=portalFor(p.country);if(po)a.push("Plateforme officielle vérifiée pour ce pays : "+po.n+" ("+po.u+"). Pour l'orientation ou l'inscription, cite uniquement cette adresse ; n'invente jamais d'autre site.");
   if(S.test){var tt=topTypes().map(function(k){return TYPES[k].n;});if(tt.length)a.push("Test d'orientation (RIASEC), profils dominants : "+tt.join(", "));}
+  var sch=schoolsFor(p.country);if(sch.length)a.push("Établissements vérifiés dans son pays (nom, ville, domaines, site) : "+sch.map(function(e){return e.n+" ("+e.v+" ; "+e.d.map(function(x){return DOMS[x][0];}).join(", ")+(e.u?" ; "+e.u:"")+")";}).join(" | ")+". Quand tu cites une école, préfère cette liste et ses adresses ; pour un établissement hors liste, ne donne pas d'adresse de site inventée.");
   return a.join("\n");
 }
 var VOICE="Style : tutoie ; phrases courtes et concrètes, comme un grand frère ou une grande sœur qui est passé(e) par là. Pas de formule d'ouverture (« Bonne question », « Bien sûr »), pas de conclusion générique, pas d'emoji, pas de titres. Une liste seulement si elle aide vraiment, trois points au plus. N'invente aucun nom d'école, aucune date, aucun frais ni salaire : si l'information dépend du pays ou de l'établissement, dis-le et indique où vérifier (site officiel du ministère, de l'école, conseiller d'orientation).";
@@ -1471,6 +1473,7 @@ function errCopy(c){
     empty_completion:L("La réponse est arrivée vide. Appuie de nouveau sur le bouton.","The answer came back empty. Press the button again."),
     prompt_too_large:L("Le texte est trop long. Envoie un chapitre à la fois.","The text is too long. Send one chapter at a time."),
     refused:L("L'assistant ne peut pas répondre à cette demande. Reformule-la.","The assistant can't answer this request. Rephrase it."),
+    maintenance:L("B.AI fait une pause technique. Reviens dans un moment : le reste de l'appli (test, budget, révisions) marche normalement.","B.AI is taking a short technical break. Come back soon: the rest of the app (test, budget, revision) works normally."),
     quota:L("Tu as utilisé ton crédit gratuit du jour. Passe à B.AI Pro (bouton PRO en haut) ou reviens demain.","You've used today's free credit. Go Pro (PRO button at the top) or come back tomorrow."),
     pro_limit:L("Tu as atteint la limite Pro du jour. Elle revient demain.","You've reached today's Pro limit. It resets tomorrow."),
     busy:L("B.AI est très demandé en ce moment. Réessaie dans quelques minutes.","B.AI is very busy right now. Try again in a few minutes."),
@@ -1797,6 +1800,7 @@ function PANELS(){return {
   paths:[L("Mes pistes","My paths"),"compass",pathsCard],
   month:[L("Mon mois","My month"),"wallet",monthCard],
   official:[L("Sites officiels","Official sites"),"pin",officialCard],
+  schools:[L("Où te former","Where to study"),"cap",function(){return schoolsCard(false);}],
   abroad:[L("Étudier ailleurs","Study abroad"),"globe",function(){return abroadCard(true);}],
   journal:[L("Mon carnet de route","My logbook"),"pen",journalCard],
   ops:[L("Opérations","Entries"),"list",opsCard],
@@ -1929,6 +1933,71 @@ var DEST=[
 ];
 function normC(s){return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’`'-]/g," ").replace(/\s+/g," ").trim().toLowerCase();}
 var C_ALIAS={"senegal":"Sénégal","ivory coast":"Côte d'Ivoire","cote divoire":"Côte d'Ivoire","rci":"Côte d'Ivoire","ci":"Côte d'Ivoire","burkina":"Burkina Faso","guinea":"Guinée","guinee conakry":"Guinée","guinea conakry":"Guinée","benin":"Bénin","togo":"Togo","cameroon":"Cameroun","cameroun":"Cameroun","morocco":"Maroc","maroc":"Maroc","tunisia":"Tunisie","tunisie":"Tunisie","france":"France","switzerland":"Suisse","suisse":"Suisse","schweiz":"Suisse","canada":"Canada","quebec":"Canada","ontario":"Canada"};
+/* ---------- écoles et instituts de formation par domaine (établissements publics ; liens vérifiés le 29/11/2026) ---------- */
+var DOMS={sante:["Santé","Health"],sciences:["Sciences","Science"],ingenierie:["Ingénierie, numérique","Engineering, digital"],agri:["Agriculture","Farming"],gestion:["Gestion, commerce","Business"],droit:["Droit","Law"],lettres:["Lettres, langues","Humanities"],education:["Enseignement","Teaching"],com:["Médias, arts","Media, arts"],pro:["Métiers techniques","Technical trades"]};
+var TYPE_DOM={R:["pro","ingenierie","agri"],I:["sante","sciences","ingenierie"],A:["com","lettres"],S:["sante","education","lettres"],E:["gestion","droit"],C:["gestion","droit","pro"]};
+var ECOLES=[
+ {c:"Sénégal",n:"Université Cheikh Anta Diop (UCAD)",v:"Dakar",u:"https://www.ucad.sn",t:"pub",d:["sante","sciences","droit","gestion","lettres"]},
+ {c:"Sénégal",n:"École supérieure polytechnique (ESP)",v:"Dakar",u:"https://esp.sn",t:"pub",d:["ingenierie","gestion","pro"],x:["Concours d'entrée : DUT, DST et diplômes d'ingénieur.","Entrance exam: two-year diplomas and engineering degrees."]},
+ {c:"Sénégal",n:"Université Gaston Berger (UGB)",v:"Saint-Louis",u:"https://www.ugb.sn",t:"pub",d:["sciences","sante","agri","gestion","droit","lettres"]},
+ {c:"Sénégal",n:"Université Alioune Diop (UADB)",v:"Bambey",u:"https://uadb.edu.sn",t:"pub",d:["sante","sciences","ingenierie","gestion","agri"]},
+ {c:"Sénégal",n:"Université Assane Seck (UASZ)",v:"Ziguinchor",u:"https://uasz.sn",t:"pub",d:["sciences","sante","gestion","lettres"]},
+ {c:"Sénégal",n:"Université numérique Cheikh Hamidou Kane (UN-CHK)",v:"À distance, espaces numériques dans tout le pays",u:"https://www.unchk.sn",t:"dist",d:["ingenierie","gestion","droit","lettres","com"]},
+ {c:"Sénégal",n:"Université Iba Der Thiam (UIDT)",v:"Thiès",t:"pub",d:["sciences","sante","ingenierie","gestion"]},
+ {c:"Sénégal",n:"École polytechnique de Thiès (EPT)",v:"Thiès",u:"https://www.ept.sn",t:"pub",d:["ingenierie"],x:["Concours après le bac (classes préparatoires).","Entrance exam after the baccalaureate."]},
+ {c:"Sénégal",n:"École nationale supérieure d'agriculture (ENSA)",v:"Thiès",u:"https://ensa.sn",t:"pub",d:["agri"]},
+ {c:"Sénégal",n:"CESTI, école de journalisme de l'UCAD",v:"Dakar",u:"https://cesti.ucad.sn",t:"pub",d:["com"]},
+ {c:"Sénégal",n:"FASTEF, formation des enseignants (UCAD)",v:"Dakar",u:"https://fastef.ucad.sn",t:"pub",d:["education"]},
+ {c:"Sénégal",n:"ISEP (Thiès, Diamniadio, Bignona, Matam, Richard-Toll…)",v:"Plusieurs villes",t:"court",d:["pro","ingenierie","agri","com"],x:["Bac+2 professionnel en 2 ans, avec stages en entreprise. Choix sur Campusen.","Two-year vocational degree with internships. Apply through Campusen."]},
+ {c:"Côte d'Ivoire",n:"Université Félix Houphouët-Boigny (UFHB)",v:"Abidjan",u:"https://univ-fhb.edu.ci",t:"pub",d:["sante","sciences","droit","gestion","lettres","com"]},
+ {c:"Côte d'Ivoire",n:"Institut national polytechnique Félix Houphouët-Boigny (INP-HB)",v:"Yamoussoukro",u:"https://inphb.ci",t:"pub",d:["ingenierie","agri","gestion"],x:["Entrée sur concours.","Entrance exam."]},
+ {c:"Côte d'Ivoire",n:"Université Alassane Ouattara (UAO)",v:"Bouaké",u:"https://uao.edu.ci",t:"pub",d:["sante","gestion","droit","lettres","com"]},
+ {c:"Côte d'Ivoire",n:"INFAS, formation des agents de santé",v:"Abidjan et régions",u:"https://www.infas.ci",t:"pub",d:["sante"],x:["Infirmiers, sages-femmes, techniciens de santé, sur concours.","Nurses, midwives and health technicians, by exam."]},
+ {c:"Burkina Faso",n:"Université Joseph Ki-Zerbo (UJKZ)",v:"Ouagadougou",u:"https://www.ujkz.bf",t:"pub",d:["sante","sciences","droit","gestion","lettres"]},
+ {c:"Burkina Faso",n:"Institut 2iE (eau, énergie, génie civil)",v:"Ouagadougou",u:"https://www.2ie-edu.org",t:"priv",d:["ingenierie","agri"]},
+ {c:"Burkina Faso",n:"Université Nazi Boni",v:"Bobo-Dioulasso",t:"pub",d:["sante","sciences","agri","gestion"]},
+ {c:"Bénin",n:"Université d'Abomey-Calavi (UAC)",v:"Abomey-Calavi",u:"https://uac.bj",t:"pub",d:["sante","sciences","ingenierie","agri","droit","gestion","lettres"]},
+ {c:"Togo",n:"Université de Lomé",v:"Lomé",u:"https://univ-lome.tg",t:"pub",d:["sante","sciences","ingenierie","agri","droit","gestion","lettres"]},
+ {c:"Togo",n:"Université de Kara",v:"Kara",u:"https://univ-kara.org",t:"pub",d:["sante","sciences","droit","gestion","lettres"]},
+ {c:"Cameroun",n:"Université de Yaoundé I",v:"Yaoundé",u:"https://uy1.uninet.cm",t:"pub",d:["sciences","sante","lettres","education"]},
+ {c:"Cameroun",n:"École nationale supérieure polytechnique de Yaoundé",v:"Yaoundé",u:"https://polytechnique.cm",t:"pub",d:["ingenierie"],x:["Entrée sur concours.","Entrance exam."]},
+ {c:"Mali",n:"Université des sciences, des techniques et des technologies (USTTB)",v:"Bamako",u:"https://www.usttb.edu.ml",t:"pub",d:["sante","sciences","ingenierie"]},
+ {c:"Guinée",n:"Université Gamal Abdel Nasser (UGANC)",v:"Conakry",u:"https://uganc.edu.gn",t:"pub",d:["sante","sciences","ingenierie","gestion","droit","lettres"]},
+ {c:"Niger",n:"Université Abdou Moumouni",v:"Niamey",u:"https://www.uam.edu.ne",t:"pub",d:["sante","sciences","agri","droit","gestion","lettres"]},
+ {c:"Maroc",n:"OFPPT, formation professionnelle",v:"Tout le pays",u:"https://www.ofppt.ma",t:"court",d:["pro","ingenierie","gestion","com"],x:["Techniciens et techniciens spécialisés, de nombreuses filières.","Technician programmes in many fields."]}
+];
+var SCH_T={pub:["Public","Public"],priv:["Privé reconnu","Recognised private"],dist:["À distance","Online"],court:["Formation courte","Short course"]};
+function schoolsFor(c){var k=normC(c);if(!k)return [];if(C_ALIAS[k])k=normC(C_ALIAS[k]);return ECOLES.filter(function(e){return normC(e.c)===k;});}
+function domsForTypes(){var out=[];topTypes().forEach(function(k){(TYPE_DOM[k]||[]).forEach(function(d){if(out.indexOf(d)<0)out.push(d);});});return out;}
+function domFor(txt){
+  var t=String(txt||"").toLowerCase(),m=[["sante",/sant|médec|medec|infirm|pharma|sage-femme|dentaire|kiné|biolog/],["ingenierie",/ingén|ingen|informat|numér|numer|réseau|reseau|génie|genie|électr|electr|mécan|mecan|btp|bâtiment|batiment|télécom|telecom|code|logiciel|data|cyber/],["agri",/agri|agro|élevage|elevage|environnement|forest|halieut|pêche|peche/],["gestion",/gestion|commerce|compta|finance|banque|marketing|économ|econom|entrepre|logistique|management|ressources humaines/],["droit",/droit|jurid|avocat|notaire|sciences po|politique|diplomat|administration/],["com",/journal|commun|audiovis|design|graph|art|musique|cinéma|cinema|mode|photo/],["education",/enseign|professeur|instituteur|éducat|educat/],["lettres",/lettre|langue|traduct|histoire|géographie|geographie|sociolog|psycholog|philo/],["sciences",/math|physique|chimie|sciences/],["pro",/btS|technicien|métier|metier|cap |électricien|plombier|soudure|coiffure|couture|cuisine|hôtel|hotel/i]];
+  for(var i=0;i<m.length;i++)if(m[i][1].test(t))return m[i][0];
+  return null;
+}
+function schoolRow(e){
+  var tag=SCH_T[e.t]||SCH_T.pub;
+  return '<div class="portal sch"><div class="t"><span class="eyebrow">'+esc(e.v)+' · '+esc(L(tag[0],tag[1]))+'</span><b>'+esc(e.n)+'</b>'+
+   (e.x?'<small>'+esc(L(e.x[0],e.x[1]))+'</small>':'')+
+   '<small>'+e.d.map(function(d){return esc(L(DOMS[d][0],DOMS[d][1]));}).join(" · ")+'</small>'+(e.u?'<span class="host">'+esc(e.u.replace(/^https:\/\/(www\.)?/,""))+'</span>':'<small class="muted">'+L("Pas encore de site vérifié : demande l'adresse à ton lycée.","No verified website yet: ask your school.")+'</small>')+'</div>'+
+   (e.u?'<a class="btn line sm" href="'+e.u+'" target="_blank" rel="noopener" aria-label="'+esc(L("Ouvrir le site de ","Open the website of ")+e.n)+'">'+L("Site","Website")+ic("arrow")+'</a>':'')+'</div>';
+}
+function schoolsCard(fromTest){
+  var c=S.profile.country,list=schoolsFor(c),doms=domsForTypes();
+  S.paths.forEach(function(p){var d=domFor(p.titre);if(d&&doms.indexOf(d)<0)doms.push(d);});
+  if(!doms.length)doms=Object.keys(DOMS);
+  var cur=ui.schDom&&(doms.indexOf(ui.schDom)>=0||!fromTest)?ui.schDom:doms[0];
+  var chips='<div class="pills" role="group" aria-label="'+L("Domaines","Fields")+'">'+doms.map(function(d){return '<button type="button" class="chipbtn'+(d===cur?' on':'')+'" aria-pressed="'+(d===cur)+'" data-act="schdom" data-d="'+d+'">'+esc(L(DOMS[d][0],DOMS[d][1]))+'</button>';}).join("")+'</div>';
+  var hits=list.filter(function(e){return e.d.indexOf(cur)>=0;});
+  var po=portalFor(c),body;
+  if(!c)body='<p class="small muted">'+L("Indique ton pays dans ton profil : on te montrera les écoles et universités publiques de chez toi.","Add your country to your profile and we'll show you public schools and universities near you.")+'</p><button class="btn soft sm" data-act="tab" data-tab="profil">'+ic("user")+L("Compléter mon profil","Complete my profile")+'</button>';
+  else if(!list.length)body='<p class="small muted">'+L("Nous n'avons pas encore vérifié d'écoles pour ce pays. B.AI peut t'aider à chercher, et ton lycée connaît les établissements reconnus par l'État.","We haven't checked schools for this country yet. B.AI can help you search, and your school knows the state-recognised institutions.")+'</p>';
+  else body=(hits.length?hits.map(schoolRow).join(""):'<p class="small muted">'+L("Pas encore d'établissement vérifié pour ce domaine dans ton pays. Regarde les autres domaines ou demande à B.AI.","No verified institution for this field in your country yet. Look at other fields or ask B.AI.")+'</p>');
+  return '<div class="card"><div class="head"><h2>'+L("Où te <em>former</em>","Where to <em>study</em>")+'</h2>'+(c?'<span class="eyebrow">'+esc(c)+'</span>':'')+'</div>'+
+   '<p class="small">'+(fromTest?L("D'après ton profil, voici des domaines à explorer et les écoles publiques qui y forment.","Based on your profile, here are fields to explore and the public schools that teach them."):L("Choisis un domaine pour voir les écoles et universités qui y forment.","Pick a field to see the schools and universities that teach it."))+'</p>'+chips+'<div>'+body+'</div>'+
+   (po?'<p class="small muted">'+L("Pour t'inscrire après le bac : ","To apply after the baccalaureate: ")+'<a href="'+po.u+'" target="_blank" rel="noopener">'+esc(po.n)+'</a>.</p>':'')+
+   '<p class="small muted">'+L("Les conditions d'admission et les frais changent chaque année : vérifie-les sur le site de l'école. Écoles privées : vérifie qu'elles sont reconnues par l'État avant de payer.","Admission rules and fees change every year: check them on the school's website. Private schools: check they are state-recognised before paying.")+'</p>'+
+   '<div class="row"><button class="btn line sm" data-act="askschools" data-d="'+cur+'">'+ic("chat")+L("Demander à B.AI","Ask B.AI")+'</button></div></div>';
+}
 function portalFor(c){var k=normC(c);if(!k)return null;if(C_ALIAS[k])k=normC(C_ALIAS[k]);for(var i=0;i<PORTAILS.length;i++)if(normC(PORTAILS[i].c)===k)return PORTAILS[i];return null;}
 function portalRow(p,main){
   return '<div class="portal'+(main?' main':'')+'"><div class="t"><span class="eyebrow">'+esc(p.c)+'</span><b>'+esc(p.n)+'</b><small>'+esc(L(p.d[0],p.d[1]))+'</small><span class="host">'+esc(p.u.replace(/^https:\/\//,""))+'</span></div>'+
@@ -1974,6 +2043,7 @@ function home(){
     tile("paths","compass",L("Mes pistes","My paths"),S.paths.length?plural(S.paths.length,"piste","pistes","path","paths"):L("Trois idées pour toi","Three ideas for you"),"navy"),
     tile("month","wallet",L("Mon mois","My month"),'<span class="num">'+(bal<0?"−":"")+'<span data-count="'+Math.abs(bal)+'">'+numf(Math.abs(bal))+'</span> '+esc(sym())+'</span>',"blue"),
     tile("official","pin",L("Sites officiels","Official sites"),mine?esc(mine.n):L("Les inscriptions","Applications"),"red"),
+    tile("schools","cap",L("Écoles","Schools"),schoolsFor(S.profile.country).length?plural(schoolsFor(S.profile.country).length,"établissement","établissements","school","schools"):L("Où te former","Where to study"),"blue"),
     tile("abroad","globe",L("Étudier ailleurs","Study abroad"),DEST.length+L(" pays"," countries"),"cream"),
     tile("journal","pen",L("Mon carnet","My logbook"),jn?plural(jn,"note","notes","note","notes"):L("Note tes pas","Log your steps"),"wine"),
     tile("test","target",L("Le test","The test"),S.test?L("Revoir mon profil","See my profile"):L("3 minutes","3 minutes"),"navy",'data-act="tab" data-tab="test"')
@@ -1994,6 +2064,8 @@ function monthCard(){
 function pathCard(x,i){
   var open=ui.openPlan===i,pl=x.plan;
   var h='<div class="pista"><span class="tag">'+L("Piste ","Path ")+(i+1)+'</span><h3>'+esc(x.titre)+'</h3><p class="small">'+esc(x.pourquoi)+'</p><p class="small"><b>'+L("Cette semaine : ","This week: ")+'</b>'+esc(x.premier_pas)+'</p>';
+  var dm=domFor(x.titre+" "+x.pourquoi);
+  if(dm)h+='<button class="btn line sm" data-act="schopen" data-d="'+dm+'">'+ic("cap")+L("Où se former : ","Where to study: ")+esc(L(DOMS[dm][0],DOMS[dm][1]).toLowerCase())+'</button>';
   if(pl){
     var done=pl.etapes.filter(function(e){return e.done;}).length;
     h+='<div class="row sb"><span class="small muted">'+L("Plan : ","Plan: ")+done+' / '+pl.etapes.length+L(" étapes faites"," steps done")+'</span><button class="btn line sm" data-act="planopen" data-p="'+i+'">'+(open?L("Masquer","Hide"):L("Voir le plan","See the plan"))+'</button></div>';
@@ -2918,7 +2990,7 @@ function testScreen(){
     var sc=S.test.scores,top=topTypes();
     return '<div class="card"><h2>'+L("Ton profil d'<em>orientation</em>","Your <em>orientation</em> profile")+'</h2><p class="small muted">'+L("Test fait le ","Taken on ")+fmtDate(S.test.date)+L(". Il montre une tendance, pas un verdict. Tes goûts changent : tu peux le refaire quand tu veux.",". It shows a tendency, not a verdict. Your tastes change: retake it whenever you like.")+'</p>'+
     top.map(function(k,n){return '<div class="pista"><span class="tag">'+(n===0?L("Profil dominant","Main profile"):L("Aussi présent","Also present"))+'</span><h3>'+tName(k)+'</h3><p class="small">'+tDesc(k)+'</p><p class="small muted"><b>'+L("Domaines à explorer : ","Fields to explore: ")+'</b>'+tFields(k)+'.</p></div>';}).join("")+'</div>'+
-    '<div class="card"><h2>'+L("Tes six <em>tendances</em>","Your six <em>tendencies</em>")+'</h2><div class="radar">'+radarSvg(sc)+'</div>'+
+    schoolsCard(true)+'<div class="card"><h2>'+L("Tes six <em>tendances</em>","Your six <em>tendencies</em>")+'</h2><div class="radar">'+radarSvg(sc)+'</div>'+
     '<p class="small muted">'+L("Basé sur le modèle RIASEC du psychologue John Holland, utilisé par beaucoup de conseillers d'orientation.","Based on psychologist John Holland's RIASEC model, used by many guidance counsellors.")+'</p></div>'+
     '<div class="card flat"><p>'+L("L'assistant tient maintenant compte de ce profil pour tes pistes et ses réponses.","The assistant now uses this profile for your paths and its answers.")+'</p><div class="row"><button class="btn" data-act="tohome-paths">'+ic("compass")+L("Trouver mes pistes","Find my paths")+'</button><button class="btn line" data-act="tretry">'+L("Refaire le test","Retake the test")+'</button></div></div>';
   }
@@ -2965,6 +3037,9 @@ function act(a,t){
     case "paths":if(tab!=="home")setTab("home");genPaths();break;
     case "tohome-paths":setTab("home");genPaths();break;
     case "plan":genPlan(Number(d.p));break;
+    case "schdom":ui.schDom=d.d;render();break;
+    case "schopen":ui.schDom=d.d;ui.sheet="panel:schools";ui.focus="sheet-x";render();break;
+    case "askschools":{var dd=DOMS[d.d]||DOMS.sante;ui.sheet=null;setTab("chat");setTimeout(function(){var ta=document.querySelector('#chat-in, textarea[name="msg"], .composer textarea');if(ta){ta.value=L("Quelles écoles ou universités publiques forment en « "+dd[0]+" »  dans mon pays"+(S.profile.country?" ("+S.profile.country+")":"")+" ? Donne les conditions d'entrée et comment candidater.","Which public schools or universities teach « "+dd[1]+" »  in my country"+(S.profile.country?" ("+S.profile.country+")":"")+"? Give entry requirements and how to apply.");ta.focus();ta.dispatchEvent(new Event("input",{bubbles:true}));}},120);break;}
     case "planopen":ui.openPlan=(ui.openPlan===Number(d.p))?null:Number(d.p);render();break;
     case "planstep":
       var pp=S.paths[Number(d.p)],e=pp&&pp.plan&&pp.plan.etapes[Number(d.s)];

@@ -423,7 +423,7 @@ if texte and CLE:
         except APIStatusError as e:
             erreur = True
             if e.status_code == 402:
-                reponse = "💳 Le crédit DeepSeek est épuisé. Il faut le recharger sur platform.deepseek.com."
+                reponse = "🛠️ B.AI fait une pause technique (le crédit du service IA est épuisé). Réessaie un peu plus tard."
             else:
                 reponse = f"Le service IA a répondu une erreur ({e.status_code}). Réessaie dans un instant."
         except RateLimitError:

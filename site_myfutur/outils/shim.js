@@ -20,6 +20,7 @@
     try{r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:signal});}
     catch(e){if(e&&e.name==="AbortError")throw err("cancelled");throw err("network");}
     if(r.status===402)await quotaFail(r);
+    if(r.status===503){var j={};try{j=await r.json();}catch(e){}throw err(j.error==="maintenance"?"maintenance":"busy");}
     if(!r.ok)throw httpErr(r);
     return r;
   }
