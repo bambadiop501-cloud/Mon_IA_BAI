@@ -149,7 +149,7 @@
   var st=document.createElement("style");st.textContent=css;(document.head||document.documentElement).appendChild(st);
 })();
 </script>
-<script>/* B.AI Pro : compteur de messages, code d'activation, parrainage, installation de l'appli. */
+<script>/* B.AI Pro : jauge de crédit (comptée en tokens), code d'activation, parrainage, installation de l'appli. */
 (function(){
   /* Liens de paiement : à remplir quand les comptes Wave / Orange Money / carte sont prêts. */
   var PAY={wave:"https://pay.wave.com/m/M_sn_RDp2Lkx-1Qmh/c/sn/?amount=1000",orange:"",card:"",contact:""};
@@ -174,7 +174,7 @@
   async function refresh(){
     try{var r=await post("/api/pro",{action:"status",device:dev()});if(r.data&&r.data.ok){var had=!!st.account;st.account=null;Object.assign(st,r.data);paint();if(st.pending)poll();if(st.account&&!had&&window.MFSync)MFSync.pull();}}catch(e){}
   }
-  function note(q){if(q){st.pro=!!q.pro;if(q.left!=null)st.left=q.left;paint();}}
+  function note(q){if(q){st.pro=!!q.pro;if(q.left!=null)st.left=q.left;if(q.pct_left!=null)st.pct_left=q.pct_left;paint();}}
   function fmtDate(s){try{return new Date(s).toLocaleDateString(en()?"en-GB":"fr-FR",{day:"numeric",month:"long"});}catch(e){return "";}}
   function shareUrl(){return location.origin+"/?ref="+encodeURIComponent(dev());}
   var css=".mfpro{font-weight:800!important;font-size:11px!important;letter-spacing:.04em;width:auto!important;min-width:44px;padding:0 9px!important}.top .brand b{white-space:nowrap}@media(max-width:380px){.top .brand b{font-size:.85em}}"+
@@ -218,10 +218,14 @@
     document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!ov.hidden)close();});
   }
   function fmtPhone(p){p=String(p||"");if(/^221\d{9}$/.test(p)){p=p.slice(3);return p.slice(0,2)+" "+p.slice(2,5)+" "+p.slice(5,7)+" "+p.slice(7);}return "+"+p;}
+  function gauge(){
+    var p=st.pct_left==null?100:Math.max(0,Math.min(100,st.pct_left)),col=p>40?"#2E9E6A":p>15?"#E0A23B":"#C11020";
+    return '<div style="margin:8px 0 4px;height:10px;border-radius:99px;background:rgba(254,240,213,.25);overflow:hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p+'" aria-label="'+L("Crédit du jour restant","Today's credit left")+'"><i style="display:block;height:100%;width:'+p+'%;background:'+col+';border-radius:99px"></i></div>'+
+      '<small>'+p+L(" % de ton crédit du jour restant · il se recharge à minuit."," % of today's credit left · it refills at midnight.")+'</small>';
+  }
   function statusLine(){
-    if(st.pro)return L("Tu es en Pro jusqu'au ","You're Pro until ")+fmtDate(st.pro_until)+L(". Il te reste environ ",". About ")+(st.left!=null?st.left:"80")+L(" messages aujourd'hui."," messages left today.");
-    if(st.left==null)return L("Version gratuite : environ 15 messages par jour.","Free version: about 15 messages a day.");
-    return L("Version gratuite : il te reste environ ","Free version: about ")+st.left+L(" message"+(st.left>1?"s":"")+" aujourd'hui."," message"+(st.left>1?"s":"")+" left today.");
+    return (st.pro?L("Tu es en Pro jusqu'au ","You're Pro until ")+fmtDate(st.pro_until)+".":L("Version gratuite.","Free version."))+gauge()+
+      '<br><small style="opacity:.85">'+L("Comme sur ChatGPT, le crédit dépend de la longueur des échanges (les tokens) : une question courte en utilise peu, un long devoir ou un PDF davantage.","Like on ChatGPT, credit depends on how long the exchanges are (tokens): a short question uses little, a long assignment or a PDF more.")+'</small>';
   }
   var view="main";
   function cardUrl(){if(!PAY.card)return "";return PAY.card+(PAY.card.indexOf("?")<0?"?":"&")+"checkout[custom][device]="+encodeURIComponent(dev());}
@@ -290,14 +294,14 @@
       if(PAY.card)pays.push('<a class="b b2" href="'+esc(cardUrl())+'" target="_blank" rel="noopener">'+L("Payer par carte (activation immédiate)","Pay by card (instant)")+'</a>');
       var wait=st.pending?'<div class="st wait">'+L("Paiement en cours de vérification. Ton Pro s'activera tout seul ici, en général dans la journée.","Payment being checked. Pro will turn on here by itself, usually within the day.")+'</div>':'';
       box.innerHTML=x+'<h2 id="mfpro-t">B.AI Pro</h2>'+(head?'<p style="font-weight:700;margin:4px 0">'+head+'</p>':'')+
-        '<div class="st">'+statusLine()+(st.bonus&&!st.pro?'<br><small>'+L("Dont ","Including ")+st.bonus+L(" messages bonus offerts par tes invitations."," bonus messages from your invites.")+'</small>':'')+'</div>'+wait+
-        (st.pro?'':'<b>'+PRICE+L(" par mois"," per month")+'</b><ul><li>'+L("Environ 80 messages par jour au lieu de 15","About 80 messages a day instead of 15")+'</li><li>'+L("Réponses plus longues et plus détaillées","Longer, more detailed answers")+'</li><li>'+L("« Réfléchir plus » : un modèle plus puissant pour les exercices difficiles","\"Think harder\": a stronger model for hard exercises")+'</li><li>'+L("Assez de messages pour tes fiches, quiz, PDF et PowerPoint","Enough messages for flashcards, quizzes, PDF and PowerPoint")+'</li></ul>'+
+        '<div class="st">'+statusLine()+(st.bonus&&!st.pro?'<br><small>'+L("Ton crédit inclut un bonus offert par tes invitations.","Your credit includes a bonus from your invites.")+'</small>':'')+'</div>'+wait+
+        (st.pro?'':'<b>'+PRICE+L(" par mois"," per month")+'</b><ul><li>'+L("Un crédit quotidien 5 fois plus grand","A daily credit 5 times bigger")+'</li><li>'+L("Réponses plus longues et plus détaillées","Longer, more detailed answers")+'</li><li>'+L("« Réfléchir plus » : un modèle plus puissant pour les exercices difficiles","\"Think harder\": a stronger model for hard exercises")+'</li><li>'+L("Assez de crédit pour tes fiches, quiz, PDF et PowerPoint","Enough credit for flashcards, quizzes, PDF and PowerPoint")+'</li></ul>'+
           (pays.length?'<div class="pay">'+pays.join("")+'</div>':'')+
           (PAY.wave||PAY.orange?'<div class="row"><button class="b b2" type="button" data-go="paid" style="flex:1">'+L("J'ai payé avec Wave","I've paid with Wave")+'</button></div><small>'+L("Après le paiement Wave, touche « J'ai payé » : ton Pro s'activera tout seul ici.","After paying with Wave, tap \"I've paid\": Pro will turn on here by itself.")+'</small>':''))+
         '<hr><b>'+L("Mon compte","My account")+'</b>'+accountBlock()+
         '<details class="code"><summary>'+L("J'ai un code Pro","I have a Pro code")+'</summary><div class="row"><input id="mfpro-code" autocomplete="one-time-code" placeholder="'+L("Code Pro","Pro code")+'" aria-label="'+L("Code Pro","Pro code")+'"><button class="b b1" type="button" data-redeem>'+L("Activer","Activate")+'</button></div></details>'+
         '<div class="msg" id="mfpro-msg" role="status"></div><hr>'+
-        '<b>'+L("Invite tes amis","Invite your friends")+'</b><small>'+L("Pour chaque ami qui ouvre My Futur avec ton lien, tu gagnes 10 messages bonus (et lui 5).","For each friend who opens My Futur with your link, you get 10 bonus messages (and they get 5).")+(st.referrals?' '+L("Amis invités : ","Friends invited: ")+st.referrals+'.':'')+'</small>'+
+        '<b>'+L("Invite tes amis","Invite your friends")+'</b><small>'+L("Pour chaque ami qui ouvre My Futur avec ton lien, vous recevez tous les deux un bonus de crédit.","For each friend who opens My Futur with your link, you both get bonus credit.")+(st.referrals?' '+L("Amis invités : ","Friends invited: ")+st.referrals+'.':'')+'</small>'+
         '<div class="row"><button class="b b2" type="button" data-share style="flex:1">'+L("Partager mon lien","Share my link")+'</button></div>'+
         (installable()?'<hr><b>'+L("Installer l'appli","Install the app")+'</b><small>'+installHelp()+'</small>'+(deferred?'<div class="row"><button class="b b2" type="button" data-install style="flex:1">'+L("Installer My Futur","Install My Futur")+'</button></div>':''):'');
       box.querySelector("[data-redeem]").onclick=redeem;
@@ -359,7 +363,7 @@
   }
   function open(reason,v){build();view=v||"main";lastFocus=document.activeElement;render(reason);ov.hidden=false;setTimeout(function(){var x=box.querySelector("[data-x]");if(x)x.focus();},30);if(view==="main")refresh().then(function(){if(!ov.hidden&&!reason&&view==="main")render();});}
   function close(){if(!ov)return;ov.hidden=true;try{lastFocus&&lastFocus.focus();}catch(e){}}
-  function paint(){Array.prototype.forEach.call(document.querySelectorAll(".mfpro"),function(b){b.classList.toggle("on",!!st.pro);b.title=st.pro?"Pro":(st.left!=null?st.left+L(" messages restants"," messages left"):"");});}
+  function paint(){Array.prototype.forEach.call(document.querySelectorAll(".mfpro"),function(b){b.classList.toggle("on",!!st.pro);b.title=(st.pro?"Pro · ":"")+(st.pct_left!=null?st.pct_left+L(" % de crédit restant"," % credit left"):"");});}
   /* installation */
   var deferred=null;
   window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferred=e;});

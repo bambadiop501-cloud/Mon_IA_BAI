@@ -88,14 +88,14 @@ module.exports = async (req, res) => {
       // Le coût réel de cette réponse est compté maintenant, d'après les tokens.
       try {
         const c = await api("charge", body.device, String(costOf(payload.model, usage)), req);
-        if (c && c.ok) res.write("data: " + JSON.stringify({ mf_quota: { pro: !!c.pro, left: c.left } }) + "\n\n");
+        if (c && c.ok) res.write("data: " + JSON.stringify({ mf_quota: { pro: !!c.pro, left: c.left, pct_left: c.pct_left } }) + "\n\n");
       } catch (e) {}
       res.end();
       return;
     }
     const d = await r.json();
     let quota = { pro: !!q.pro, left: q.left };
-    try { const c = await api("charge", body.device, String(costOf(payload.model, d.usage)), req); if (c && c.ok) quota = { pro: !!c.pro, left: c.left }; } catch (e) {}
+    try { const c = await api("charge", body.device, String(costOf(payload.model, d.usage)), req); if (c && c.ok) quota = { pro: !!c.pro, left: c.left, pct_left: c.pct_left }; } catch (e) {}
     res.status(200).json({ message: (d.choices && d.choices[0] && d.choices[0].message) || {}, quota });
   } catch (e) { res.status(502).json({ error: "network" }); }
 };

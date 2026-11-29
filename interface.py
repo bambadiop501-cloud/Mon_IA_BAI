@@ -195,9 +195,10 @@ with st.sidebar:
     reflechir = st.toggle("🧠 Réfléchir plus", help="Un modèle plus puissant (DeepSeek V4 Pro) pour les problèmes difficiles. "
                                                    "Plus lent et environ 5 fois plus coûteux : il use le crédit du jour plus vite.")
     prof = st.toggle("🎓 Prof pas à pas", help="B.AI te guide étape par étape avec des questions et des indices, au lieu de donner la réponse.")
-    restant = compteurs().restant(S.sid, IP, S.proprio)
-    st.progress(1 - compteurs().part_utilisee(S.sid) if not S.proprio else 1.0,
-                text=f"Crédit du jour : environ {restant} message{'s' if restant > 1 else ''}")
+    reste = 1.0 if S.proprio else max(0.0, min(1.0, 1 - compteurs().part_utilisee(S.sid)))
+    st.progress(reste, text=f"Crédit du jour : {round(reste * 100)} % restant")
+    st.caption("Comme sur ChatGPT, le crédit dépend de la longueur des échanges (les tokens) : "
+               "une question courte en utilise peu, un long devoir ou un PDF davantage. Il se recharge chaque jour.")
     with st.expander("⚙️ Réglages"):
         creativite = st.slider("Créativité", 0.0, 1.3, 0.7, 0.1, help="Bas : réponses précises. Haut : réponses plus inventives.")
         if CODE_PROPRIO and not S.proprio:
