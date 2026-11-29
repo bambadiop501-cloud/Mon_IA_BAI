@@ -407,7 +407,8 @@ def _formule(m: str) -> str:
         if y == x:
             break
         x = y
-    x = re.sub(r"\\(left|right|displaystyle|,|;|!|:)", lambda k: " " if k.group(1) in ",;:" else "", x)
+    # \left et \right seuls (pas \rightarrow, \leftarrow, \leftrightarrow)
+    x = re.sub(r"\\(?:left|right|displaystyle)(?![A-Za-z])|\\([,;!:])", lambda k: " " if k.group(1) and k.group(1) in ",;:" else "", x)
     x = re.sub(r"\\([A-Za-z]+)", lambda k: _MATH_SYM.get(k.group(1), f" {k.group(1)} " if k.group(1) in _FONCTIONS else k.group(1)), x)
 
     def indice(k, table, avant):
@@ -428,7 +429,8 @@ def texte_maths(t: str) -> str:
 
 def _propre(t: str) -> str:
     """La police couvre le français et bien plus, mais pas les emojis. Les formules deviennent lisibles."""
-    return texte_maths(EMOJIS.sub("", t)).replace("__", "")
+    t = texte_maths(EMOJIS.sub("", t)).replace("__", "")
+    return re.sub(r"(\S) +([.,])(?=\s|$)", r"\1\2", t)   # espace laissée par un emoji retiré
 
 
 class _PDF(FPDF):
@@ -479,11 +481,12 @@ def _poser_image(pdf: FPDF, illus: dict, max_h: float = 95) -> None:
 def _texte_md(t: str) -> str:
     """Garde le gras (**…**), retire ce que fpdf2 interpréterait de travers (code `…`, --, ~~, __)."""
     t = re.sub(r"`([^`]*)`", r"\1", t).replace("`", "")
-    return t.replace("--", "–").replace("~~", "").replace("__", "")
+    t = t.replace("--", "–").replace("~~", "").replace("__", "")
+    return re.sub(r"(?<![*\w])\*([^*\s][^*]*?)\*(?![*\w])", r"\1", t)   # *italique* : la police n'a pas d'italique, on retire les étoiles
 
 
 def _texte_simple(t: str) -> str:
-    return _texte_md(t).replace("**", "")
+    return _texte_md(t).replace("**", "").replace("__", "")
 
 
 def _ligne(pdf, texte: str, h: float, retrait: float = 0, gras: bool = False) -> None:
@@ -522,7 +525,7 @@ def _bloc_code(pdf, code: list) -> None:
 def _tableau(pdf, rangs: list) -> None:
     """Tableau Markdown (| a | b |) en vrai tableau ; ligne de séparation |---| ignorée."""
     brut = [[x.strip() for x in r.strip("|").split("|")] for r in rangs]
-    brut = [r for r in brut if not all(re.fullmatch(r":?-{2,}:?", x or "--") for x in r)]
+    brut = [r for r in brut if not all(re.fullmatch(r":?-+:?", x or "-") for x in r)]
     cellules = [[_texte_simple(x) for x in r] for r in brut]
     if not cellules:
         return
@@ -602,17 +605,40 @@ def creer_pdf(titre: str, contenu: str, illustrations: list | None = None) -> by
         if not l.strip():
             pdf.ln(3)
             continue
-        m = re.match(r"^(#{1,3})\s+(.*)", l)
+        if re.fullmatch(r"\s*(-{3,}|\*{3,}|_{3,})\s*", l):           # trait de séparation
+            pdf.set_draw_color(205, 205, 215)
+            y = pdf.get_y() + 1.5
+            pdf.line(pdf.l_margin, y, pdf.w - pdf.r_margin, y)
+            pdf.ln(4)
+            continue
+        m = re.match(r"^\s*(#{1,4})\s+(.*)", l)
         if m:
+            if pdf.get_y() > pdf.h - 45:                          # un titre ne reste jamais seul en bas de page
+                pdf.add_page()
             pdf.ln(2)
-            pdf.set_font("dejavu", "B", {1: 16, 2: 14, 3: 12}[len(m.group(1))])
+            pdf.set_font("dejavu", "B", {1: 16, 2: 14, 3: 12, 4: 11}[len(m.group(1))])
             _ligne(pdf, _texte_simple(m.group(2)), 8, gras=True)
             pdf.ln(1)
             continue
-        puce = re.match(r"^\s*(?:[-*•]|\d+[.)])\s+(.*)", l)
+        cit = re.match(r"^\s*>\s?(.*)", l)
+        if cit:                                                   # citation / « à retenir » : encadré
+            pdf.set_font("dejavu", "", 10.5)
+            pdf.set_fill_color(243, 240, 255)
+            pdf.set_text_color(40, 36, 70)
+            try:
+                pdf.set_x(pdf.l_margin)
+                pdf.multi_cell(0, 6, "  " + _texte_simple(cit.group(1)), fill=True, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            except Exception:
+                pass
+            pdf.set_text_color(25, 25, 32)
+            pdf.ln(2)
+            continue
+        puce = re.match(r"^(\s*)([-*•+]|\d{1,3}[.)]|[a-z][.)])\s+(.*)", l)
         pdf.set_font("dejavu", "", 11)
         if puce:
-            _ligne(pdf, "• " + _texte_md(puce.group(1)), 6.4, retrait=6)
+            niveau = min(2, len(puce.group(1).replace("\t", "  ")) // 2)
+            marque = puce.group(2) if puce.group(2)[0].isalnum() else ("•" if niveau == 0 else "–")
+            _ligne(pdf, f"{marque}  " + _texte_md(puce.group(3)), 6.4, retrait=6 + 7 * niveau)
         else:
             _ligne(pdf, _texte_md(l), 6.4)
     reste = [x for k, x in enumerate(illustrations, start=1) if x and k not in places]
@@ -656,6 +682,19 @@ def _image_dans(diapo, octets: bytes, x, y, w_max, h_max):
     diapo.shapes.add_picture(tampon, int(x + (w_max - w) / 2), int(y + (h_max - h) / 2), int(w), int(h))
 
 
+def _remplir_points(tf, points: list, taille: float) -> None:
+    """Puces avec **gras** respecté ; formules et emojis nettoyés."""
+    for j, pt in enumerate(points):
+        p = tf.paragraphs[0] if j == 0 else tf.add_paragraph()
+        p.space_after = Pt(10)
+        pt = re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", _propre(pt)).strip()
+        morceaux = [("•  ", False)] + [(m, k % 2 == 1) for k, m in enumerate(re.split(r"\*\*", pt)) if m]
+        for texte, gras in morceaux:
+            r = p.add_run()
+            r.text = re.sub(r"\*([^*\s][^*]*)\*", r"\1", texte)
+            r.font.size, r.font.bold, r.font.color.rgb = Pt(taille), gras, RGBColor(30, 30, 40)
+
+
 def creer_pptx(titre: str, diapos: list[dict], illustrations: dict | None = None, couverture: dict | None = None) -> bytes:
     """Présentation 16:9. `illustrations` associe le numéro d'une diapositive (1 = première après la couverture) à une image."""
     illustrations = illustrations or {}
@@ -673,7 +712,9 @@ def creer_pptx(titre: str, diapos: list[dict], illustrations: dict | None = None
     if os.path.exists(LOGO):
         d.shapes.add_picture(LOGO, Inches(0.8), Inches(0.7), height=Inches(1.6))
     largeur_titre = Inches(6.3) if couverture else Inches(11.5)
-    _texte(d, Inches(0.8), Inches(2.9), largeur_titre, Inches(2.4), titre, 44 if couverture else 46, BLANC, True)
+    titre = _propre(titre).replace("**", "").strip() or "Présentation"
+    _texte(d, Inches(0.8), Inches(2.9), largeur_titre, Inches(2.4), titre,
+           (44 if couverture else 46) - (12 if len(titre) > 70 else 6 if len(titre) > 45 else 0), BLANC, True)
     _texte(d, Inches(0.8), Inches(6.3), Inches(6.5), Inches(0.6),
            f"Préparé avec B.AI · {date_longue(datetime.now(ZoneInfo(FUSEAU_DEFAUT)))}", 14, GRIS)
     # contenu
@@ -686,14 +727,12 @@ def creer_pptx(titre: str, diapos: list[dict], illustrations: dict | None = None
         barre.line.fill.background()
         illus = illustrations.get(i)
         largeur = Inches(6.6) if illus else Inches(11.6)
-        _texte(d, Inches(0.8), Inches(0.6), Inches(11.5) if not illus else Inches(6.8), Inches(1.2), str(s.get("titre", "")), 32 if illus else 34, NOIR, True)
+        titre_d = _propre(str(s.get("titre", ""))).replace("**", "").strip()
+        taille_t = (32 if illus else 34) - (10 if len(titre_d) > 70 else 6 if len(titre_d) > 45 else 0)
+        _texte(d, Inches(0.8), Inches(0.6), Inches(11.5) if not illus else Inches(6.8), Inches(1.2), titre_d, taille_t, NOIR, True)
         tf = _texte(d, Inches(0.8), Inches(1.9), largeur, Inches(5), "", 20, NOIR)
-        points = [str(p) for p in (s.get("points") or [])][:8]
-        for j, pt in enumerate(points):
-            p = tf.paragraphs[0] if j == 0 else tf.add_paragraph()
-            p.text = "•  " + pt
-            p.font.size, p.font.color.rgb = Pt((20 if illus else 22) if len(points) <= 5 else 17), RGBColor(30, 30, 40)
-            p.space_after = Pt(10)
+        points = [str(p) for p in (s.get("points") or []) if str(p).strip()][:10]
+        _remplir_points(tf, points, (20 if illus else 22) if len(points) <= 5 else 17 if len(points) <= 7 else 15)
         if illus:
             try:
                 _image_dans(d, illus["octets"], Inches(7.7), Inches(0.9), Inches(5.1), Inches(5.3))
@@ -702,6 +741,11 @@ def creer_pptx(titre: str, diapos: list[dict], illustrations: dict | None = None
             except Exception:
                 pass
         _texte(d, Inches(11.6), Inches(6.85), Inches(1.4), Inches(0.4), str(i + 1), 12, GRIS)
+    # diapositive de fin
+    d = prs.slides.add_slide(vide)
+    _fond(d, NOIR)
+    _texte(d, Inches(0.8), Inches(2.6), Inches(11.5), Inches(1.4), "Merci de votre attention !", 44, BLANC, True)
+    _texte(d, Inches(0.8), Inches(4.0), Inches(11.5), Inches(0.8), "Des questions ?", 24, GRIS)
     tampon = io.BytesIO()
     prs.save(tampon)
     return tampon.getvalue()

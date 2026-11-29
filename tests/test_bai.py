@@ -155,3 +155,16 @@ def test_formules_lisibles_dans_le_pdf():
     import outils
     assert outils.texte_maths(r"\( 6\,CO_2 \xrightarrow{\text{lumière}} C_6H_{12}O_6 \)") == "6 CO₂ →(lumière) C₆H₁₂O₆"
     assert outils.texte_maths("Prix : 5 $ et 10 $") == "Prix : 5 $ et 10 $"
+
+
+def test_fleches_listes_numerotees_et_diapo_de_fin():
+    # \rightarrow ne doit plus devenir « arrow » (\right était retiré avant)
+    assert "→" in outils._formule(r"CO_2 \rightarrow O_2") and "arrow" not in outils._formule(r"a \leftarrow b")
+    pdf = outils.creer_pdf("Test", "1. un\n2. deux\n  - sous-point\n> à retenir\n---\n|a|b|\n|-|-|\n|1|2|")
+    assert pdf[:4] == b"%PDF"
+    pptx = outils.creer_pptx("T", [{"titre": "**Titre**", "points": ["Capitale : **Dakar**"]}])
+    from pptx import Presentation
+    prs = Presentation(io.BytesIO(pptx))
+    assert len(prs.slides) == 3   # couverture, contenu, fin
+    texte = "".join(r.text for sh in prs.slides[1].shapes if sh.has_text_frame for p in sh.text_frame.paragraphs for r in p.runs)
+    assert "**" not in texte and "Dakar" in texte
