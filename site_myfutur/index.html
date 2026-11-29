@@ -2374,6 +2374,7 @@ async function sendChat(text){
     if(last&&last.role===role)last.content+="\n\n"+c;else hist.push({role:role,content:c});});
   while(hist.length&&hist[0].role!=="user")hist.shift();
   var turns=[{role:"user",content:chatRules()+(hist.length?"\n\n---\n\n"+hist[0].content:"")}].concat(hist.slice(1));
+  if(S.settings.baiLang==="wo"&&turns.length){var lt=turns[turns.length-1];if(lt.role==="user"&&typeof lt.content==="string")turns[turns.length-1]={role:"user",content:lt.content+"\n\n(Réponds en wolof, écrit en alphabet latin. Garde en français les mots techniques et les noms propres.)"};}
   if(window.MFAttach&&MFAttach.img){var lt=turns[turns.length-1];turns[turns.length-1]={role:"user",content:[{type:"text",text:String(lt.content)},{type:"image_url",image_url:{url:MFAttach.img}}]};MFAttach.clear();}
   var opts={cache:false,signal:ui.ctl.signal,onText:function(u){var tx=String(u.text||"").replace(/\n?[ \t]*>>>[\s\S]*$/,"");ui.partial=tx;var b=document.getElementById("live");if(b){b.innerHTML=md(tx);scrollEnd();}}};
   if(ui.toolsOk)opts.tools=actionTools();
