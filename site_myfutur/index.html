@@ -1149,6 +1149,40 @@ nav.tabs button:active{transform:scale(.9)}
 /* mouvement */
 .tilt{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--s,1));transition:transform .5s var(--spring);will-change:transform}
 .tilt.press{transition:transform .12s ease-out}
+/* la barre d'onglets reste au-dessus pendant le changement de page, et sa goutte reste vivante */
+nav.tabs{view-transition-name:tabs}
+::view-transition-group(tabs){animation:none;z-index:10}
+::view-transition-old(tabs){display:none}
+::view-transition-new(tabs){animation:none}
+/* ---------- v34 : verre liquide (reflets qui suivent le doigt, bords lumineux) et touches fluides ---------- */
+:root{--lx:30%;--ly:-20%;--lg-hi:rgba(255,255,255,.62);--lg-rim:rgba(255,255,255,.7);--lg-rim2:rgba(255,255,255,.22)}
+:root[data-theme="dark"]{--lg-hi:rgba(254,240,213,.2);--lg-rim:rgba(254,240,213,.26);--lg-rim2:rgba(254,240,213,.07)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--lg-hi:rgba(254,240,213,.2);--lg-rim:rgba(254,240,213,.26);--lg-rim2:rgba(254,240,213,.07)}}
+html:not(.lite) :is(.glass,.composer,nav.tabs,.hcard,.tbtn,.hpill){
+  background-image:radial-gradient(130% 90% at var(--lx) var(--ly),var(--lg-hi),transparent 46%),linear-gradient(180deg,rgba(255,255,255,.22),transparent 38%,transparent 72%,rgba(255,255,255,.08));
+  backdrop-filter:blur(22px) saturate(1.9) brightness(1.06);-webkit-backdrop-filter:blur(22px) saturate(1.9) brightness(1.06);
+  box-shadow:inset 0 1.5px 0 var(--lg-rim),inset 0 -1px 0 var(--lg-rim2),inset 1px 0 0 var(--lg-rim2),inset -1px 0 0 var(--lg-rim2),0 0 0 1px rgba(1,47,73,.06),0 18px 40px -18px rgba(1,47,73,.38)}
+html:not(.lite) .top.onphoto .tbtn{background-image:radial-gradient(130% 90% at var(--lx) var(--ly),rgba(255,255,255,.3),transparent 50%)}
+/* l'indicateur de l'onglet actif : une goutte qui s'étire en glissant puis se pose */
+nav.tabs .ind{background-image:radial-gradient(120% 90% at 30% 0%,rgba(255,255,255,.28),transparent 55%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 22px -10px rgba(1,47,73,.6)}
+nav.tabs .ind.morph{animation:lgMorph .62s cubic-bezier(.3,1.35,.45,1)}
+@keyframes lgMorph{0%{scale:1 1}30%{scale:1.32 .8}62%{scale:.94 1.07}100%{scale:1 1}}
+@media (min-width:900px){nav.tabs .ind.morph{animation-name:lgMorphV}@keyframes lgMorphV{0%{scale:1 1}30%{scale:.8 1.32}62%{scale:1.07 .94}100%{scale:1 1}}}
+/* touches : une goutte de lumière part du doigt, puis la touche rebondit comme de la gelée */
+:is(.btn,.chipbtn,.tbtn,.sugg button,nav.tabs button,.mini){isolation:isolate}
+:is(.btn,.chipbtn,.tbtn,.sugg button,.mini){overflow:hidden}
+.lgdrop{position:absolute;z-index:-1;left:var(--dx);top:var(--dy);width:var(--dd);height:var(--dd);margin:calc(var(--dd) / -2) 0 0 calc(var(--dd) / -2);border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,255,255,.42),rgba(255,255,255,.16) 42%,transparent 68%);animation:lgDrop .65s cubic-bezier(.2,.8,.2,1) forwards}
+.btn.line .lgdrop,.btn.soft .lgdrop,.chipbtn:not(.on) .lgdrop,.sugg button .lgdrop{background:radial-gradient(circle,color-mix(in srgb,var(--ink) 22%,transparent),transparent 68%);mix-blend-mode:normal}
+@keyframes lgDrop{from{transform:scale(.1);opacity:1}to{transform:scale(1);opacity:0}}
+.jelly{animation:lgJelly .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes lgJelly{0%{scale:.94}38%{scale:1.05 .97}68%{scale:.985 1.02}100%{scale:1}}
+.chipbtn{transition:background .3s,color .3s,border-color .3s,box-shadow .3s}
+.chipbtn.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 16px -8px rgba(1,47,73,.55)}
+.btn:not(.line):not(.soft){background-image:linear-gradient(180deg,rgba(255,255,255,.16),transparent 55%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 22px -12px rgba(1,47,73,.55)}
+.lite .lgdrop,.eco .lgdrop{display:none}
+@media (prefers-reduced-motion: reduce){.lgdrop{display:none}.jelly,nav.tabs .ind.morph{animation:none}}
+
 :root{view-transition-name:none}
 ::view-transition-old(root),::view-transition-new(root){animation:none}
 ::view-transition-old(app){animation:vtOut .16s ease-in both}
@@ -1756,6 +1790,32 @@ function entrance(dir){
   var kids=Array.prototype.slice.call(app.children,0,8);
   kids.forEach(function(el,i){try{el.animate([{opacity:0,transform:"translate3d("+(dir?dir*8:0)+"px,14px,0)"},{opacity:1,transform:"none"}],{duration:340,delay:Math.min(i,6)*35,easing:EASE,fill:"backwards"});}catch(e){}});
 }
+/* v34 : verre liquide — reflet qui suit le doigt ou la souris, goutte au toucher, rebond, goutte de l'onglet actif */
+(function(){
+  var GLASS=".glass,.composer,nav.tabs,.hcard,.tbtn,.hpill",DROP=".btn,.chipbtn,.tbtn,.sugg button,nav.tabs button,.mini";
+  function lite(){return reduced()||document.documentElement.classList.contains("lite");}
+  function light(el,e){var r=el.getBoundingClientRect();el.style.setProperty("--lx",Math.round((e.clientX-r.left)/r.width*100)+"%");el.style.setProperty("--ly",Math.round((e.clientY-r.top)/r.height*100-40)+"%");}
+  var raf=0,last=null;
+  document.addEventListener("pointermove",function(e){if(lite())return;last=e;if(raf)return;raf=requestAnimationFrame(function(){raf=0;var g=last.target.closest&&last.target.closest(GLASS);if(g)light(g,last);});},{passive:true});
+  document.addEventListener("pointerdown",function(e){
+    if(lite())return;var g=e.target.closest&&e.target.closest(GLASS);if(g)light(g,e);
+    var b=e.target.closest&&e.target.closest(DROP);if(!b||b.disabled)return;
+    var r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,s=document.createElement("span");
+    s.className="lgdrop";s.setAttribute("aria-hidden","true");s.style.setProperty("--dx",(e.clientX-r.left)+"px");s.style.setProperty("--dy",(e.clientY-r.top)+"px");s.style.setProperty("--dd",d+"px");
+    b.appendChild(s);setTimeout(function(){s.remove();},700);
+  },{passive:true});
+  document.addEventListener("pointerup",function(e){
+    if(lite())return;var b=e.target.closest&&e.target.closest(DROP);if(!b||b.disabled)return;
+    b.classList.remove("jelly");void b.offsetWidth;b.classList.add("jelly");setTimeout(function(){b.classList.remove("jelly");},520);
+  },{passive:true});
+  /* la goutte de l'onglet actif s'étire pendant qu'elle glisse */
+  var lastI=null;
+  function watch(){var nv=document.querySelector("nav.tabs");if(!nv){setTimeout(watch,400);return;}
+    new MutationObserver(function(){var ind=nv.querySelector(".ind");if(!ind)return;var i=ind.style.getPropertyValue("--i");
+      if(lastI!==null&&i!==lastI&&!lite()){ind.classList.remove("morph");void ind.offsetWidth;ind.classList.add("morph");}lastI=i;})
+      .observe(nv,{subtree:true,childList:true,attributes:true,attributeFilter:["style"]});}
+  watch();
+})();
 /* inclinaison au toucher (et au survol à la souris), mêmes angles partout */
 (function(){
   var PRESS=".next,.tile,.opt,.btn,.chk,.sugg button,.fab,.pista,.tbtn,.avatar,.hpill",HOVER=".next,.tile,.pista,.opt:not([disabled])";
