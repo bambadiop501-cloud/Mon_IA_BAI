@@ -20,10 +20,25 @@ const OTHER = /[\s_\-(](az|ar|de|es|it|pt|ru|tr|pl|nl|zh|ja|ko|uk|fa|he|hu|cs|sv
 // la langue des légendes ne compte que pour les schémas ; pour une photo (ville, monument), la pertinence d'abord
 const SCHEMA = /diagram|schema|sch[ée]ma|anatomy|anatomie|cycle|structure|map|carte|chart|organ|system|cell|cellule/i;
 function score(c, q) { let s = -c.idx * 0.3; if (OTHER.test(c.title)) s -= 5; if (SCHEMA.test(q)) { if (FR.test(c.title)) s += 4; else if (EN.test(c.title)) s += 1; } return s; }
+const norm = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[_\-().,]/g, " ");
+const STOP = new Set(["the", "and", "of", "de", "la", "le", "les", "des", "du", "photo", "image", "picture", "diagram", "schema", "city"]);
+// le titre du fichier doit contenir assez de mots de la recherche (sinon Commons renvoie des fichiers sans rapport)
+function relevant(title, q) {
+  const w = norm(q).split(/\s+/).filter((x) => x.length >= 3 && !STOP.has(x)), t = norm(title);
+  if (!w.length) return true;
+  const hit = w.filter((x) => t.includes(x.length > 5 ? x.slice(0, x.length - 1) : x)).length;
+  return hit >= Math.max(1, Math.ceil(w.length / 2));
+}
 async function candidates(q) {
-  const seen = {}, all = [];
-  for (const qq of SCHEMA.test(q) ? [q + " fr", q] : [q]) for (const c of await search(qq)) if (!seen[c.title]) { seen[c.title] = 1; all.push(c); }
-  return all.sort((a, b) => score(b, q) - score(a, q));
+  const words = q.split(/\s+/), tries = [q];
+  if (words.length > 3) tries.push(words.slice(0, 3).join(" "));
+  if (words.length > 2) tries.push(words.slice(0, 2).join(" "));
+  for (const t of tries) {
+    const seen = {}, all = [];
+    for (const qq of SCHEMA.test(t) ? [t + " fr", t] : [t]) for (const c of await search(qq)) if (!seen[c.title] && relevant(c.title, t)) { seen[c.title] = 1; all.push(c); }
+    if (all.length) return all.sort((a, b) => score(b, t) - score(a, t));
+  }
+  return [];
 }
 module.exports = async (req, res) => {
   if (req.method !== "POST") { res.status(405).json({ error: "method" }); return; }
