@@ -70,8 +70,11 @@ async function load(){
   var d=await call("list");if(!d.ok)return;
   $("login").hidden=true;$("app").hidden=false;
   var s=d.stats,ai=d.ai||{};
-  $("aiwarn").hidden=!!ai.ok;
-  $("aiwarn").innerHTML=ai.ok?"":"<b>B.AI est à l'arrêt : le crédit DeepSeek est épuisé"+(ai.balance!=null?" (solde "+esc(ai.balance)+" "+esc(ai.currency)+")":"")+".</b><br>Recharge ton compte sur platform.deepseek.com (rubrique Top up). B.AI repart tout seul dès que le crédit revient.";
+  var low=ai.ok&&ai.balance!=null&&(ai.currency==="CNY"?Number(ai.balance)/7.2:Number(ai.balance))<3;
+  $("aiwarn").hidden=!!ai.ok&&!low;
+  $("aiwarn").style.background=low?"#B7791F":"#C11020";
+  if(low){$("aiwarn").innerHTML="<b>Crédit DeepSeek bientôt épuisé : "+esc(ai.balance)+" "+esc(ai.currency)+".</b><br>Pense à recharger sur platform.deepseek.com (Top up) pour que B.AI ne s'arrête pas.";}
+  if(!low)$("aiwarn").innerHTML=ai.ok?"":"<b>B.AI est à l'arrêt : le crédit DeepSeek est épuisé"+(ai.balance!=null?" (solde "+esc(ai.balance)+" "+esc(ai.currency)+")":"")+".</b><br>Recharge ton compte sur platform.deepseek.com (rubrique Top up). B.AI repart tout seul dès que le crédit revient.";
   $("stats").innerHTML=[["Élèves (appareils)",s.devices],["Comptes",s.accounts],["Pro en cours",s.pro_now],["Actifs aujourd'hui",s.active_today],["Messages aujourd'hui",s.msgs_today],["Codes libres",s.free_codes],["Paiements carte",s.card_payments],["Coût IA aujourd'hui",fcfa(s.cost_today)],["Coût IA sur 30 jours",fcfa(s.cost_30d)]].concat(ai.balance!=null?[["Crédit DeepSeek restant",esc(ai.balance)+" "+esc(ai.currency)]]:[]).map(function(x){return '<div><b>'+x[1]+'</b><span>'+x[0]+'</span></div>';}).join("");
   $("pending").innerHTML=d.pending.length?d.pending.map(function(p){return '<div class="card"><div class="tel">'+tel(p.phone)+'</div><div class="muted">'+when(p.created_at)+' · '+p.amount+' FCFA'+(p.ref?' · réf. '+esc(p.ref):'')+(p.has_account?' · a un compte':'')+'</div><div class="row"><button class="b ok" data-a="approve" data-id="'+p.id+'">Valider (1 mois)</button><button class="b ko" data-a="reject" data-id="'+p.id+'">Refuser</button></div></div>';}).join(""):'<p class="muted">Aucune demande en attente.</p>';
   $("recent").innerHTML=d.recent.length?d.recent.map(function(p){return tel(p.phone)+' · '+(p.status==="approved"?"validé":"refusé")+' · '+when(p.decided_at);}).join("<br>"):"Rien pour l'instant.";
