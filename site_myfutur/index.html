@@ -220,11 +220,11 @@
   function fmtPhone(p){p=String(p||"");if(/^221\d{9}$/.test(p)){p=p.slice(3);return p.slice(0,2)+" "+p.slice(2,5)+" "+p.slice(5,7)+" "+p.slice(7);}return "+"+p;}
   function gauge(){
     var p=st.pct_left==null?100:Math.max(0,Math.min(100,st.pct_left)),col=p>40?"#2E9E6A":p>15?"#E0A23B":"#C11020";
-    var r=26,c=2*Math.PI*r,off=c*(1-p/100);
+    var r=31,c=2*Math.PI*r,off=c*(1-p/100),fs=p>=100?14:16;
     return '<div style="display:flex;align-items:center;gap:14px;margin-top:10px" role="img" aria-label="'+p+L(" % de ton crédit du jour restant"," % of today's credit left")+'">'+
-      '<svg width="68" height="68" viewBox="0 0 68 68" aria-hidden="true" style="flex:none"><circle cx="34" cy="34" r="'+r+'" fill="none" stroke="rgba(254,240,213,.22)" stroke-width="8"/>'+
-      '<circle cx="34" cy="34" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'" transform="rotate(-90 34 34)"/>'+
-      '<text x="34" y="39" text-anchor="middle" font-size="15" font-weight="800" fill="#FEF0D5">'+p+'%</text></svg>'+
+      '<svg width="78" height="78" viewBox="0 0 78 78" aria-hidden="true" style="flex:none"><circle cx="39" cy="39" r="'+r+'" fill="none" stroke="rgba(254,240,213,.22)" stroke-width="8"/>'+
+      '<circle cx="39" cy="39" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'" transform="rotate(-90 39 39)"/>'+
+      '<text x="39" y="44" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#FEF0D5" font-family="system-ui,sans-serif">'+p+'%</text></svg>'+
       '<small style="line-height:1.35">'+L("de ton crédit du jour<br>Il se recharge à minuit.","of today's credit<br>It refills at midnight.")+'</small></div>';
   }
   function statusLine(){
@@ -295,7 +295,7 @@
       if(PAY.wave)pays.push('<a class="b b1" href="'+PAY.wave+'" target="_blank" rel="noopener" data-wave>'+L("Payer avec Wave","Pay with Wave")+'</a>');
       if(PAY.orange)pays.push('<a class="b b1" href="'+PAY.orange+'" target="_blank" rel="noopener" data-wave>'+L("Payer avec Orange Money","Pay with Orange Money")+'</a>');
       if(PAY.card)pays.push('<a class="b b2" href="'+esc(cardUrl())+'" target="_blank" rel="noopener">'+L("Payer par carte (activation immédiate)","Pay by card (instant)")+'</a>');
-      var wait=st.pending?'<div class="st wait">'+L("Paiement en cours de vérification. Ton Pro s'activera tout seul ici, en général dans la journée.","Payment being checked. Pro will turn on here by itself, usually within the day.")+'</div>':'';
+      var wait=st.pending?'<div class="st wait">'+(st.pro?L("Renouvellement en cours de vérification : le mois payé s'ajoutera tout seul à ton Pro.","Renewal being checked: the paid month will be added to your Pro by itself."):L("Paiement en cours de vérification. Ton Pro s'activera tout seul ici, en général dans la journée.","Payment being checked. Pro will turn on here by itself, usually within the day."))+'</div>':'';
       box.innerHTML=x+'<h2 id="mfpro-t">B.AI Pro</h2>'+(head?'<p style="font-weight:700;margin:4px 0">'+head+'</p>':'')+
         '<div class="st">'+statusLine()+(st.bonus&&!st.pro?'<br><small>'+L("Ton crédit inclut un bonus offert par tes invitations.","Your credit includes a bonus from your invites.")+'</small>':'')+'</div>'+wait+
         (st.pro?'':'<b>'+PRICE+L(" par mois"," per month")+'</b><ul><li>'+L("Un crédit quotidien 5 fois plus grand","A daily credit 5 times bigger")+'</li><li>'+L("Réponses plus longues et plus détaillées","Longer, more detailed answers")+'</li><li>'+L("« Réfléchir plus » : un modèle plus puissant pour les exercices difficiles","\"Think harder\": a stronger model for hard exercises")+'</li><li>'+L("Assez de crédit pour tes fiches, quiz, PDF et PowerPoint","Enough credit for flashcards, quizzes, PDF and PowerPoint")+'</li></ul>'+
@@ -328,15 +328,18 @@
     }catch(e){msg(L("Pas de connexion. Réessaie.","No connection. Try again."));}
   }
   async function logout(){try{await post("/api/pro",{action:"logout",device:dev()});}catch(e){}st.account=null;await refresh();render();}
+  var sending=false;
   async function payreq(){
+    if(sending)return;
     var ph=(box.querySelector("#mf-phone")||{}).value||"",ref=(box.querySelector("#mf-ref")||{}).value||"";
     if(ph.replace(/\D/g,"").length<8){msg(L("Indique le numéro Wave qui a payé.","Enter the Wave number that paid."));return;}
-    msg(L("Envoi…","Sending…"),true);
+    msg(L("Envoi…","Sending…"),true);sending=true;var sb=box.querySelector("[data-send]");if(sb)sb.disabled=true;
     try{
       var r=await post("/api/pro",{action:"payreq",device:dev(),phone:ph,ref:ref});var d=r.data||{};
       if(d.ok){st.pending=true;view="main";render();poll();return;}
       msg(d.reason==="too_many"?L("Tu as déjà envoyé plusieurs demandes aujourd'hui. Elles vont être vérifiées.","You've already sent several requests today. They'll be checked."):d.reason==="phone"?L("Ce numéro n'est pas valable.","This number isn't valid."):L("Ça n'a pas marché. Réessaie.","That didn't work. Try again."));
     }catch(e){msg(L("Pas de connexion. Réessaie.","No connection. Try again."));}
+    finally{sending=false;var sb2=box.querySelector("[data-send]");if(sb2)sb2.disabled=false;}
   }
   var pollT=null;
   function poll(){
