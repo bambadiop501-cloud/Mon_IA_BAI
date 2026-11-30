@@ -863,6 +863,13 @@ h2.st{font-size:2.1rem;padding:0 2px}
 .kv small{color:var(--muted);font-size:.8rem;font-weight:600}
 .kv b{font-size:1.3rem;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .kv b.in{color:var(--good)} .kv b.out{color:var(--bad)} .kv b.sv{color:var(--ink)}
+.kvedit{all:unset;display:inline-flex;align-items:center;gap:.35rem;cursor:pointer;border-radius:10px;padding:.15rem .35rem;margin:-.15rem -.35rem;min-height:44px;-webkit-tap-highlight-color:transparent}
+.kvedit svg{width:15px;height:15px;opacity:.55;flex:none}
+.kvedit:hover svg,.kvedit:focus-visible svg,.kvedit.on svg{opacity:1}
+.kvedit:focus-visible{outline:2px solid var(--focus,#7fd0ff);outline-offset:2px}
+.kvedit.on{background:rgba(255,255,255,.08)}
+.sumedit{margin-top:.9rem;padding-top:.9rem;border-top:1px solid rgba(255,255,255,.14);display:grid;gap:.7rem}
+.sumedit .row{gap:.5rem;flex-wrap:wrap}
 .big{overflow-wrap:anywhere;font-weight:800;font-size:clamp(2.6rem,13vw,3.6rem);line-height:.95;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
 .big.grad{color:var(--ink)} .big.neg{color:var(--bad)}
 .sum .big{font-size:clamp(3rem,16vw,5rem)}
@@ -2351,11 +2358,13 @@ function modeLine(){
   if(m==="dossier")return "Sujet choisi par l'élève : dossiers de candidature, lettres de motivation, CV, entretiens, bourses. Pour une lettre, demande d'abord la formation visée et deux ou trois faits sur l'élève s'ils manquent, puis écris un brouillon court et concret, sans formules toutes faites ni tiret long.\n";
   return "";
 }
+/* B.AI expert de l'éducation : enseigner, faire progresser, concrétiser */
+var EDU="Ton domaine d'expertise : l'éducation. Tu es un accompagnateur scolaire et universitaire de très haut niveau, spécialiste de l'Afrique de l'Ouest francophone et d'abord du Sénégal. Ton but n'est pas seulement de répondre : c'est de faire progresser l'élève et de l'aider à concrétiser ses projets.\n1) Connaître le système : CFEE, BFEM, bac général (séries L, S1, S2, S3, S4…) et technique, BTS, licence-master-doctorat, concours (écoles de santé, d'ingénieurs, ENS, grandes écoles), Campusen pour l'affectation des nouveaux bacheliers ; leurs équivalents ailleurs (BEPC, DEF, probatoire). Dates, conditions, frais et coefficients changent : vérifie-les avec la recherche avant de les donner, sinon dis où les vérifier.\n2) Enseigner comme un excellent professeur : repère d'abord le niveau et ce qui bloque, en une seule question si c'est nécessaire ; explique du simple au complexe, une idée à la fois, avec un exemple tiré du quotidien (marché, car rapide, tontine, football) ; fais travailler l'élève (petit exercice, reformulation) au lieu de tout lui donner ; corrige sans juger, en disant précisément ce qui est juste et ce qui est faux. Respecte le programme et le vocabulaire des examens.\n3) Méthodes de travail : dissertation et commentaire de texte (problématique, plan, transitions), résolution de problèmes en maths et en sciences (données, méthode, rédaction, vérification), fiches de révision, rappel actif et répétition espacée, sujets d'annales, gestion du temps le jour de l'examen et du stress.\n4) Concrétiser : transforme chaque objectif en plan d'action. Objectif mesurable (ex. passer de 8 à 12 de moyenne en maths avant le bac), étapes semaine par semaine jusqu'à la date visée, et une première action pour aujourd'hui. Quand l'élève revient, demande où il en est et ajuste le plan. Propose de créer le planning en PDF, des fiches ou un quiz quand c'est utile.\n5) Orientation : relie ses matières fortes, ses goûts, ses notes et ses contraintes (moyens, ville, famille) à plusieurs pistes réalistes, y compris la formation professionnelle et l'apprentissage ; pour chaque piste, les étapes concrètes (série conseillée, dossier, concours, dates) et un plan B.\n6) Intégrité et bien-être : pendant un devoir noté ou un examen, ne fais pas le travail à sa place, guide-le. Si l'élève semble en détresse (découragement profond, pression familiale très forte, idées noires), réponds avec douceur et encourage-le à parler à un adulte de confiance ou à un professionnel.\nPour une explication de cours, une méthode ou un plan d'action, tu peux aller jusqu'à 250 mots.";
 function chatRules(){
   var st=stats();
-  return "Tu es B.AI, l'assistant de l'application My Futur : un assistant sénégalais chaleureux, drôle, un peu taquin et très compétent. Une touche d'humour ou une expression sénégalaise de temps en temps, jamais aux dépens de l'élève. Tu réponds à un jeune qui réfléchit à ses études, à son orientation et à son argent. Profil :\n"+profileText()+
+  return "Tu es B.AI, l'assistant de l'application My Futur : un assistant sénégalais chaleureux, drôle, un peu taquin et très compétent. Une touche d'humour ou une expression sénégalaise de temps en temps, jamais aux dépens de l'élève. Tu réponds à un jeune qui réfléchit à ses études, à son orientation et à son argent.\n"+EDU+"\nProfil :\n"+profileText()+
   "\nBudget du mois : rentrées "+fmt(st.in)+", dépenses "+fmt(st.out)+", épargne "+fmt(st.sv)+(S.goal.target?", objectif d'épargne « "+S.goal.name+" » de "+fmt(S.goal.target)+" (déjà "+fmt(savedTotal())+")":"")+
-  ".\n"+modeLine()+VOICE+" Réponds en 120 mots au plus, sauf pour un brouillon de lettre ou si on te demande plus. Adapte-toi à son niveau et à son pays ; si le pays manque et qu'il change la réponse, demande-le. Pour l'argent : habitudes simples, pas de placement risqué, pas de crédit. Termine, quand c'est utile, par une seule action à faire cette semaine. Si la personne écrit dans une autre langue (wolof, anglais, etc.), réponds dans cette langue si tu la maîtrises."+(S.settings.baiLang==="wo"?" IMPORTANT : réponds en wolof du Sénégal, écrit en alphabet latin officiel (ex. « Nanga def ? », « Jërëjëf »), phrases simples ; garde en français les termes techniques, les formules, les noms d'écoles et les adresses de sites. Si tu n'es pas sûr d'un mot wolof, mets le mot français.":"")+
+  ".\n"+modeLine()+VOICE+" Réponds en 120 mots au plus, sauf pour une explication de cours, une méthode, un plan d'action, un brouillon de lettre ou si on te demande plus. Adapte-toi à son niveau et à son pays ; si le pays manque et qu'il change la réponse, demande-le. Pour l'argent : habitudes simples, pas de placement risqué, pas de crédit. Termine, quand c'est utile, par une seule action à faire cette semaine. Si la personne écrit dans une autre langue (wolof, anglais, etc.), réponds dans cette langue si tu la maîtrises."+(S.settings.baiLang==="wo"?" IMPORTANT : réponds en wolof du Sénégal, écrit en alphabet latin officiel (ex. « Nanga def ? », « Jërëjëf »), phrases simples ; garde en français les termes techniques, les formules, les noms d'écoles et les adresses de sites. Si tu n'es pas sûr d'un mot wolof, mets le mot français.":"")+
   (ui.toolsOk?" Tu disposes d'outils pour agir dans l'application. Appelle get_overview avant un conseil de budget. N'enregistre une opération, une limite, un objectif, une note ou un changement de profil que si la personne le demande clairement, puis confirme en une phrase ce que tu as fait. Si tu crées un quiz ou des fiches, dis-le en une phrase : un bouton pour les ouvrir s'affiche sous ta réponse. Quand on te demande un document (fiche, lettre, CV, exposé, résumé), appelle create_pdf ; une présentation, appelle create_slides ; écris toi-même un contenu complet et soigné, puis dis en une phrase que le bouton de téléchargement est sous ta réponse. Pour montrer des étapes, un cycle ou les parties d'un tout (organe, plante, machine), ajoute un schéma : diagrams dans un PDF (placé avec une ligne [[diagram 1]]), diagram sur une diapositive. N'écris jamais de schéma avec des caractères (|, —, ->). Tu peux mettre de vraies photos dans un PDF (images libres de Wikimedia Commons, créditées automatiquement) : paramètre photos de create_pdf, chacune placée avec une ligne [[photo 1]]. Utilise-les quand l'élève demande des images réelles ou quand une photo aide vraiment (anatomie, géographie, monument, matériel). Ne dis jamais à l'élève d'ajouter lui-même les images. Ne dis jamais qu'un fichier est prêt sans avoir appelé l'outil. Pour l'heure ou la date exactes, appelle get_time.":"")+
   (ui.toolsOk?" Mémoire : dès que le message de l'élève contient un fait durable sur lui (classe, série, ville, matières fortes ou faibles, projet d'études ou de métier, contraintes, goûts) qui n'est pas déjà dans ce que tu sais de lui, appelle d'abord remember (un appel par fait, phrase courte), puis réponds normalement ; jamais de mot de passe, de numéro de pièce, de santé ni de détail intime. S'il te demande d'oublier quelque chose, appelle forget_memory. Recherche : pour l'actualité, une date (examens, concours, inscriptions), un prix, une école, une définition, un chiffre, une personne, un lieu ou tout fait dont tu n'es pas certain ou qui a pu changer, appelle web_search (news: true pour l'actualité récente), appuie-toi sur les résultats et cite la source entre crochets [1], [2] ; ne cite que des sources renvoyées par l'outil. Maths et sciences : écris les formules en LaTeX entre \\( et \\), ou entre \\[ et \\] pour une formule seule sur sa ligne. Pour comparer plusieurs éléments, un petit tableau Markdown est permis. Pour finir : ajoute toujours une toute dernière ligne qui commence par >>> suivie de 2 ou 3 courtes questions que l'élève pourrait te poser ensuite, séparées par |, écrites comme s'il parlait (exemple : >>> Tu peux me donner un exemple ? | Fais-moi un quiz). Cette ligne devient des boutons.":"")+(window.MFMem?MFMem.prompt():"")+
   (lang()==="en"?"\nReply in English unless the user writes in another language.":"\nRéponds en français simple, sauf si la personne écrit dans une autre langue.");
@@ -2711,13 +2720,28 @@ function ruleCard(st){
   }).join("");
   return '<div class="card"><h2>'+L("Repère 50 / 30 / 20","50 / 30 / 20 guide")+'</h2><p class="small muted">'+(isEx?L("Exemple avec ","Example with ")+fmt(base)+L(" de rentrées dans le mois. "," coming in per month. "):L("Avec tes rentrées de ","With ")+fmt(base)+L(" ce mois-ci. "," coming in this month. "))+L("Moitié pour les besoins (repas, transport, logement, études, téléphone, santé), 30 % pour les envies, 20 % de côté. C'est un repère, pas une règle : avec de petites rentrées, épargner même 5 % compte.","Half for needs (food, transport, housing, studies, phone, health), 30 % for wants, 20 % put aside. It's a guide, not a rule: on a small income, even 5 % counts.")+'</p>'+rows+'</div>';
 }
+/* modifier directement un total du mois : on ajuste les opérations du mois (ajout ou réduction des plus récentes) */
+function sumEditor(st){
+  var k=ui.editSum,lab={in:L("Rentrées du mois","Money in this month"),out:L("Dépenses du mois","Expenses this month"),sv:L("Mis de côté ce mois","Saved this month")}[k];
+  return '<form class="sumedit" data-form="sumedit"><input type="hidden" name="k" value="'+k+'"><label class="f" for="se-amount">'+lab+' ('+esc(sym())+')<input id="se-amount" type="number" name="amount" min="0" step="any" inputmode="decimal" value="'+st[k]+'" required></label><div class="row"><button class="btn red" type="submit">'+L("Enregistrer","Save")+'</button><button class="btn line" type="button" data-act="editsumx">'+L("Annuler","Cancel")+'</button></div></form>';
+}
+function setMonthTotal(k,val){
+  var type={in:"revenu",out:"depense",sv:"epargne"}[k],m=month(),cur=stats()[k],diff=Math.round((val-cur)*100)/100;
+  if(!diff)return 0;
+  if(diff>0){S.tx.push({id:uid8(),type:type,amount:diff,cat:type==="depense"?"Autre":CATS[type][0],note:L("Ajusté depuis le budget","Adjusted from the budget"),date:today()});return diff;}
+  var left=-diff,list=S.tx.filter(function(t){return t.type===type&&t.date.slice(0,7)===m;}).sort(function(a,b){return a.date<b.date?1:-1;});
+  list.forEach(function(t){if(left<=0)return;var take=Math.min(left,t.amount);t.amount=Math.round((t.amount-take)*100)/100;left-=take;});
+  S.tx=S.tx.filter(function(t){return t.amount>0;});
+  return diff;
+}
 function finScreen(){
   var st=stats(),bal=st.in-st.out-st.sv,cm=month(),nM=S.tx.filter(function(t){return t.date.slice(0,7)===cm;}).length;
   var al=budgetAlerts().map(function(b){return '<div class="notice '+(b.over?"err":"warn")+'">'+(b.over?L("Limite dépassée pour ","Limit exceeded for "):L("Limite presque atteinte pour ","Limit nearly reached for "))+'<b>'+esc(catName(b.cat))+'</b> : '+fmt(b.spent)+' / '+fmt(b.limit)+'.</div>';}).join("");
   var g=S.goal,gp=g.target?Math.min(100,Math.round(100*savedTotal()/g.target)):0,nl=Object.keys(S.budgets).length;
   return '<div class="card t-navy sum wide"><div class="head"><span class="eyebrow">'+L("Reste du mois","Left this month")+'</span><button class="btn sm red" data-act="sheet">'+ic("plus")+L("Ajouter","Add")+'</button></div>'+
    '<p class="big'+(bal<0?' neg':'')+'">'+(bal<0?"−":"")+'<span data-count="'+Math.abs(bal)+'">'+numf(Math.abs(bal))+'</span> <span class="cur">'+esc(sym())+'</span></p>'+
-   '<div class="kv" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><small>'+L("Rentrées","Money in")+'</small><b class="num in">'+numf(st.in)+'</b></div><div><small>'+L("Dépenses","Expenses")+'</small><b class="num out">'+numf(st.out)+'</b></div><div><small>'+L("Mis de côté","Saved")+'</small><b class="num sv">'+numf(st.sv)+'</b></div></div></div>'+
+   '<div class="kv" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+[["in","revenu",L("Rentrées","Money in")],["out","depense",L("Dépenses","Expenses")],["sv","epargne",L("Mis de côté","Saved")]].map(function(o){return '<div><small>'+o[2]+'</small><button type="button" class="kvedit'+(ui.editSum===o[0]?" on":"")+'" data-act="editsum" data-k="'+o[0]+'" aria-label="'+o[2]+' '+numf(st[o[0]])+L(", modifier",", edit")+'"><b class="num '+o[0]+'">'+numf(st[o[0]])+'</b>'+ic("pen")+'</button></div>';}).join("")+'</div>'+
+   (ui.editSum?sumEditor(st):"")+'</div>'+
   al+tilesHtml([
     tile("ops","list",L("Opérations","Entries"),nM?plural(nM,"opération","opérations","entry","entries")+L(" ce mois"," this month"):L("Rien ce mois-ci","None this month"),"navy"),
     tile("balance","calendar",L("Jour après jour","Day by day"),L("Ton reste chaque jour","What's left each day"),"blue"),
@@ -3323,6 +3347,8 @@ function act(a,t){
     case "tab":setTab(d.tab);break;
     case "theme":S.settings.theme=effDark()?"light":"dark";queueSave();render();break;
     case "sheet":ui.sheet="quick";ui.focus="qa-amount";render();break;
+    case "editsum":ui.editSum=ui.editSum===d.k?null:d.k;ui.focus=ui.editSum?"se-amount":null;render();break;
+    case "editsumx":ui.editSum=null;render();break;
     case "legal":ui.sheet="legal";ui.focus="sheet-x";render();break;
     case "panel":ui.sheet="panel:"+d.k;ui.focus="sheet-x";render();break;
     case "scrolltiles":(function(){var el=document.querySelector(".tiles-w");if(el)el.scrollIntoView({behavior:reduced()?"auto":"smooth",block:"start"});})();break;
@@ -3472,6 +3498,11 @@ document.addEventListener("submit",function(e){
     S.tx.push({id:uid8(),type:type,amount:amount,cat:String(dd.get("cat")||CATS[type][0]),note:String(dd.get("note")||"").trim(),date:date});
     queueSave();ui.sheet=null;ui.focus=null;
     render();toast(type==="depense"?L("Dépense enregistrée","Expense saved"):type==="revenu"?L("Rentrée enregistrée","Income saved"):L("Épargne enregistrée","Savings saved"));
+  }else if(k==="sumedit"){
+    var se=new FormData(f),sk=String(se.get("k")),sv0=Number(se.get("amount"));
+    if(!(sv0>=0)||["in","out","sv"].indexOf(sk)<0)return;
+    var ch=setMonthTotal(sk,sv0);ui.editSum=null;queueSave();render();
+    toast(ch?L("Montant mis à jour","Amount updated"):L("Aucun changement","No change"));
   }else if(k==="goal"){
     var g=new FormData(f),tg=Number(g.get("gtarget"));
     if(!(tg>0))return;
