@@ -2723,7 +2723,7 @@ function ruleCard(st){
 /* modifier directement un total du mois : on ajuste les opérations du mois (ajout ou réduction des plus récentes) */
 function sumEditor(st){
   var k=ui.editSum,lab={in:L("Rentrées du mois","Money in this month"),out:L("Dépenses du mois","Expenses this month"),sv:L("Mis de côté ce mois","Saved this month")}[k];
-  return '<form class="sumedit" data-form="sumedit"><input type="hidden" name="k" value="'+k+'"><label class="f" for="se-amount">'+lab+' ('+esc(sym())+')<input id="se-amount" type="number" name="amount" min="0" step="any" inputmode="decimal" value="'+st[k]+'" required></label><div class="row"><button class="btn red" type="submit">'+L("Enregistrer","Save")+'</button><button class="btn line" type="button" data-act="editsumx">'+L("Annuler","Cancel")+'</button></div></form>';
+  return '<form class="sumedit" data-form="sumedit"><input type="hidden" name="k" value="'+k+'"><label class="f" for="se-amount">'+lab+' ('+esc(sym())+')<input id="se-amount" type="text" name="amount" inputmode="numeric" autocomplete="off" enterkeyhint="done" value="'+st[k]+'" required></label><div class="row"><button class="btn red" type="button" data-act="sumsave">'+L("Enregistrer","Save")+'</button><button class="btn line" type="button" data-act="editsumx">'+L("Annuler","Cancel")+'</button></div></form>';
 }
 function setMonthTotal(k,val){
   var type={in:"revenu",out:"depense",sv:"epargne"}[k],m=month(),cur=stats()[k],diff=Math.round((val-cur)*100)/100;
@@ -2733,6 +2733,18 @@ function setMonthTotal(k,val){
   list.forEach(function(t){if(left<=0)return;var take=Math.min(left,t.amount);t.amount=Math.round((t.amount-take)*100)/100;left-=take;});
   S.tx=S.tx.filter(function(t){return t.amount>0;});
   return diff;
+}
+function parseAmount(v){v=String(v||"").replace(/[\s\u00a0\u202f]/g,"");if(/^\d{1,3}(\.\d{3})+$/.test(v))v=v.replace(/\./g,"");v=v.replace(",",".");var n=Number(v);return isFinite(n)&&n>=0?Math.round(n*100)/100:null;}
+function saveSum(){
+  var inp=document.getElementById("se-amount"),k=ui.editSum;if(!inp||["in","out","sv"].indexOf(k)<0)return;
+  var v=parseAmount(inp.value);
+  if(v==null){toast(L("Écris un montant en chiffres, par exemple 50000.","Type an amount in digits, e.g. 50000."));inp.focus();return;}
+  try{inp.blur();}catch(e){}
+  var ch=setMonthTotal(k,v);ui.editSum=null;queueSave();render();
+  var st=stats(),rest=st.in-st.out-st.sv;
+  if(!ch)toast(L("Aucun changement","No change"));
+  else if(rest<0&&(k==="sv"||k==="out"))toast(k==="sv"?L("Enregistré. Tu mets de côté plus que ce qui reste : ajoute aussi tes rentrées du mois.","Saved. You are saving more than what is left: add this month's income too."):L("Enregistré. Tes dépenses dépassent tes rentrées du mois.","Saved. Your expenses exceed this month's income."));
+  else toast(L("Montant mis à jour","Amount updated"));
 }
 function finScreen(){
   var st=stats(),bal=st.in-st.out-st.sv,cm=month(),nM=S.tx.filter(function(t){return t.date.slice(0,7)===cm;}).length;
@@ -3323,6 +3335,30 @@ function setTab(t){if(t!==tab&&ui.speakId&&ui.tts){try{ui.tts.stop();}catch(e){}
   function go(){tab=t;ui.sheet=null;try{localStorage.setItem("myfutur.tab",t);}catch(e){}ui.err="";render();window.scrollTo(0,0);if(t==="chat")scrollEnd();}
   if(changed&&!reduced()&&document.startViewTransition){document.documentElement.style.setProperty("--vt",dir);try{var vt=document.startViewTransition(go);[vt.ready,vt.finished,vt.updateCallbackDone].forEach(function(q){if(q&&q.catch)q.catch(function(){});});return;}catch(e){}}
   go();if(changed)entrance(dir);}
+/* glisser à gauche ou à droite pour changer d'onglet ; ignoré sur les bords (geste « retour » du téléphone), dans les champs et les zones qui défilent de côté */
+(function(){
+  var x0=null,y0=0,t0=0;
+  function sideScroll(el){for(;el&&el!==document.body;el=el.parentElement){var cs=getComputedStyle(el);if((cs.overflowX==="auto"||cs.overflowX==="scroll")&&el.scrollWidth>el.clientWidth+2)return true;}return false;}
+  document.addEventListener("touchstart",function(e){
+    x0=null;if(e.touches.length!==1||ui.sheet||ui.editSum||ui.busy)return;
+    var nv=document.getElementById("nav");if(!nv||nv.hidden)return;
+    var t=e.touches[0],el=e.target;
+    if(t.clientX<28||t.clientX>innerWidth-28)return;
+    var fld=el.closest&&el.closest("input,textarea,select,[contenteditable]");
+    if(fld&&(fld===document.activeElement||fld.type==="range"))return;
+    if(el.closest&&el.closest(".lcw,.sheet,.qmodal,[data-noswipe]"))return;
+    if(sideScroll(el))return;
+    x0=t.clientX;y0=t.clientY;t0=Date.now();
+  },{passive:true});
+  document.addEventListener("touchend",function(e){
+    if(x0==null)return;var t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0,dt=Date.now()-t0;x0=null;
+    if(dt>800||Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8)return;
+    var i=TAB_ORDER.indexOf(tab==="test"?"home":tab);if(i<0)return;
+    var n=i+(dx<0?1:-1);if(n<0||n>=TAB_ORDER.length)return;
+    setTab(TAB_ORDER[n]);
+  },{passive:true});
+  document.addEventListener("touchcancel",function(){x0=null;},{passive:true});
+})();
 var SH_T=0;
 function closeSheet(){
   if(!ui.sheet)return;
@@ -3349,6 +3385,7 @@ function act(a,t){
     case "sheet":ui.sheet="quick";ui.focus="qa-amount";render();break;
     case "editsum":ui.editSum=ui.editSum===d.k?null:d.k;ui.focus=ui.editSum?"se-amount":null;render();break;
     case "editsumx":ui.editSum=null;render();break;
+    case "sumsave":saveSum();break;
     case "legal":ui.sheet="legal";ui.focus="sheet-x";render();break;
     case "panel":ui.sheet="panel:"+d.k;ui.focus="sheet-x";render();break;
     case "scrolltiles":(function(){var el=document.querySelector(".tiles-w");if(el)el.scrollIntoView({behavior:reduced()?"auto":"smooth",block:"start"});})();break;
@@ -3499,10 +3536,7 @@ document.addEventListener("submit",function(e){
     queueSave();ui.sheet=null;ui.focus=null;
     render();toast(type==="depense"?L("Dépense enregistrée","Expense saved"):type==="revenu"?L("Rentrée enregistrée","Income saved"):L("Épargne enregistrée","Savings saved"));
   }else if(k==="sumedit"){
-    var se=new FormData(f),sk=String(se.get("k")),sv0=Number(se.get("amount"));
-    if(!(sv0>=0)||["in","out","sv"].indexOf(sk)<0)return;
-    var ch=setMonthTotal(sk,sv0);ui.editSum=null;queueSave();render();
-    toast(ch?L("Montant mis à jour","Amount updated"):L("Aucun changement","No change"));
+    saveSum();
   }else if(k==="goal"){
     var g=new FormData(f),tg=Number(g.get("gtarget"));
     if(!(tg>0))return;
