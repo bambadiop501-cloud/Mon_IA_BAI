@@ -756,3 +756,26 @@ def nom_fichier(titre: str, ext: str) -> str:
     sans_accents = unicodedata.normalize("NFKD", titre).encode("ascii", "ignore").decode()
     base = re.sub(r"[^a-z0-9]+", "-", sans_accents).strip("-")[:40]
     return f"{base or 'document'}-bai.{ext}"
+
+# ---------------------------------------------------------------- clés et mots de passe : jamais envoyés à l'IA
+_SECRETS = [r"\bsk-[A-Za-z0-9_\-]{16,}", r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}", r"\bgithub_pat_[A-Za-z0-9_]{20,}",
+            r"\bAKIA[0-9A-Z]{16}\b", r"\bAIza[0-9A-Za-z_\-]{30,}", r"\bxox[abprs]-[A-Za-z0-9-]{10,}",
+            r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{8,}", r"\b(?:sb_secret|rk_live|sk_live)_[A-Za-z0-9_]{10,}"]
+_AFFECTATION = re.compile(r"((?:api[_ -]?key|apikey|secret|token|password|passwd|mot de passe|bearer|authorization)[\"']?\s*[:=]\s*[\"']?|Bearer\s+)([^\s\"',;)]{8,})", re.I)
+
+
+def masquer_secrets(t: str) -> tuple[str, int]:
+    """Remplace clés d'API, jetons et mots de passe par « [clé masquée] ». Renvoie (texte, nombre masqué)."""
+    n = 0
+    t = str(t or "")
+    for motif in _SECRETS:
+        t, k = re.subn(motif, "[clé masquée]", t)
+        n += k
+
+    def aff(m):
+        nonlocal n
+        if "clé masquée" in m.group(2):
+            return m.group(0)
+        n += 1
+        return m.group(1) + "[clé masquée]"
+    return _AFFECTATION.sub(aff, t), n

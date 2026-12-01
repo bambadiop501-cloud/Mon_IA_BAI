@@ -168,3 +168,8 @@ def test_fleches_listes_numerotees_et_diapo_de_fin():
     assert len(prs.slides) == 3   # couverture, contenu, fin
     texte = "".join(r.text for sh in prs.slides[1].shapes if sh.has_text_frame for p in sh.text_frame.paragraphs for r in p.runs)
     assert "**" not in texte and "Dakar" in texte
+
+
+def test_cles_masquees():
+    t, n = outils.masquer_secrets('const KEY = "sk-312b4f0e9a8c7d6e5f4a3b2c1d0e9f8a"; api_key = "abcdefgh12345678"; La masse vaut 1,00727 u.')
+    assert n == 2 and "sk-312b" not in t and "abcdefgh12345678" not in t and "1,00727 u" in t

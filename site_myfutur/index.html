@@ -863,6 +863,10 @@ h2.st{font-size:2.1rem;padding:0 2px}
 .kv small{color:var(--muted);font-size:.8rem;font-weight:600}
 .kv b{font-size:1.3rem;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .kv b.in{color:var(--good)} .kv b.out{color:var(--bad)} .kv b.sv{color:var(--ink)}
+#qtext{min-height:15em;line-height:1.65;font-size:.97rem;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.qfile-ok{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--good) 12%,transparent);border:1px solid color-mix(in srgb,var(--good) 35%,transparent)}
+.qfile-ok svg{width:22px;height:22px;flex:none;color:var(--good)}
+.qfile-ok div{display:grid;gap:2px;min-width:0}.qfile-ok b{overflow-wrap:anywhere}
 .kvedit{all:unset;display:inline-flex;align-items:center;gap:.35rem;cursor:pointer;border-radius:10px;padding:.15rem .35rem;margin:-.15rem -.35rem;min-height:44px;-webkit-tap-highlight-color:transparent}
 .kvedit svg{width:15px;height:15px;opacity:.55;flex:none}
 .kvedit:hover svg,.kvedit:focus-visible svg,.kvedit.on svg{opacity:1}
@@ -3087,7 +3091,7 @@ function cardsCard(){
 }
 async function genCards(){
   var ta=document.getElementById("qtext");
-  ui.qtext=ta?ta.value:ui.qtext;
+  ui.qtext=maskSecrets(ta?ta.value:ui.qtext).t;
   var text=(ui.qtext||"").trim();
   if(text.length<200){ui.cErr=L("Mets d'abord ton cours dans le champ « Ton cours » (200 caractères au moins).","First put your course in the “Your course” box (at least 200 characters).");render();return;}
   if(!sample||ui.cLoad)return;
@@ -3140,6 +3144,33 @@ function lib(name,srcs){
   return libs[name];
 }
 var PDFV="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+/* texte d'une page PDF : regroupe les morceaux par ligne (position verticale), n'ajoute une espace que s'il y a un vrai blanc, saute une ligne entre paragraphes */
+function pdfPageText(items){
+  var its=items.filter(function(i){return i.str!=null&&i.transform;}).map(function(i){var h=Math.abs(i.transform[3])||Math.abs(i.height)||10;return {s:i.str,x:i.transform[4],y:i.transform[5],w:i.width||0,h:h,eol:i.hasEOL};});
+  if(!its.length)return "";
+  its.sort(function(a,b){return Math.abs(b.y-a.y)>Math.min(a.h,b.h)*0.5?b.y-a.y:a.x-b.x;});
+  var lines=[],cur=null;
+  its.forEach(function(i){
+    if(!cur||Math.abs(cur.y-i.y)>Math.min(cur.h,i.h)*0.5){cur={y:i.y,h:i.h,t:"",end:null};lines.push(cur);}
+    if(cur.end!=null&&i.s){var gap=i.x-cur.end;if(gap>i.h*0.18&&!/\s$/.test(cur.t)&&!/^\s/.test(i.s))cur.t+=" ";}
+    cur.t+=i.s;cur.end=i.x+i.w;cur.h=Math.max(cur.h,i.h);
+  });
+  var out="",prev=null;
+  lines.forEach(function(l){var t=l.t.replace(/\s+/g," ").trim();if(!t)return;
+    if(prev){var gap=prev.y-l.y;out+=gap>prev.h*1.9?"\n\n":"\n";}
+    out+=t;prev=l;});
+  return out;
+}
+/* clés d'API, jetons et mots de passe : jamais affichés ni envoyés */
+var SECRET_RE=[/\bsk-[A-Za-z0-9_\-]{16,}/g,/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}/g,/\bgithub_pat_[A-Za-z0-9_]{20,}/g,/\bAKIA[0-9A-Z]{16}\b/g,/\bAIza[0-9A-Za-z_\-]{30,}/g,/\bxox[abprs]-[A-Za-z0-9-]{10,}/g,/\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{8,}/g,/\b(?:sb_secret|sb_publishable|rk_live|sk_live|pk_live)_[A-Za-z0-9_]{10,}/g];
+function maskSecrets(t){
+  var n=0;t=String(t||"");
+  SECRET_RE.forEach(function(re){t=t.replace(re,function(){n++;return "[clé masquée]";});});
+  t=t.replace(/((?:api[_ -]?key|apikey|secret|token|password|passwd|mot de passe|bearer|authorization)["']?\s*[:=]\s*["']?|Bearer\s+)([^\s"',;)]{8,})/gi,function(m,a,b){if(/clé masquée/.test(b))return m;n++;return a+"[clé masquée]";});
+  return {t:t,n:n};
+}
+function looksLikeCode(t){var ls=String(t).split("\n").filter(function(l){return l.trim();});if(ls.length<8)return false;
+  var k=ls.filter(function(l){return /[{};]\s*$|^\s*(function|const|let|var|import|export|return|if\s*\(|for\s*\(|def |class |#include|<\?php|\/\/)/.test(l);}).length;return k/ls.length>0.45;}
 async function readFile(file){
   var n=file.name.toLowerCase();
   if(/\.pdf$/.test(n)||file.type==="application/pdf"){
@@ -3149,8 +3180,9 @@ async function readFile(file){
     var out=[],max=Math.min(doc.numPages,40),p;
     for(p=1;p<=max;p++){
       var pg=await doc.getPage(p),c=await pg.getTextContent();
-      out.push(c.items.map(function(i){return i.str;}).join(" "));
+      out.push(pdfPageText(c.items));
     }
+    ui.qpages=doc.numPages;
     return out.join("\n\n");
   }
   if(/\.docx$/.test(n)){
@@ -3162,7 +3194,7 @@ async function readFile(file){
 }
 async function loadFiles(files){
   var ta=document.getElementById("qtext");if(ta)ui.qtext=ta.value;
-  ui.qErr="";ui.qRead=true;ui.qfname=files.map(function(f){return f.name;}).join(", ");render();
+  ui.qErr="";ui.qRead=true;ui.qmasked=0;ui.qpages=0;ui.qfname=files.map(function(f){return f.name;}).join(", ");render();
   try{
     var imgs=files.filter(function(f){return /^image\//.test(f.type);}),text="";
     if(imgs.length){
@@ -3170,8 +3202,13 @@ async function loadFiles(files){
       var lim=await sample.limits(),mx=(lim.images&&lim.images.maxCount)||4;
       var r=await sample("Tu reçois des photos ou des captures d'un cours. Transcris fidèlement tout le texte lisible, dans l'ordre. Réponds uniquement avec le texte, sans commentaire.",{images:imgs.slice(0,mx),cache:false});
       text=r.text;
-    }else text=await readFile(files[0]);
-    text=String(text||"").replace(/[ \t]+\n/g,"\n").trim();
+    }else{
+      if(!/\.(pdf|docx|txt|md|csv)$/i.test(files[0].name)&&!/^(application\/pdf|text\/plain|text\/markdown)$/.test(files[0].type))throw {msg:L("Ce fichier n'est pas un cours : choisis un PDF, un fichier Word (.docx) ou un texte (.txt).","This file is not a course: pick a PDF, a Word file (.docx) or a text file (.txt).")};
+      text=await readFile(files[0]);
+    }
+    text=String(text||"").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+    if(looksLikeCode(text))throw {msg:L("Ce fichier ressemble à du code informatique, pas à un cours. Il n'a pas été chargé.","This file looks like computer code, not a course. It was not loaded.")};
+    var ms=maskSecrets(text);text=ms.t;ui.qmasked=ms.n;ui.qshow=false;
     if(text.length<50)throw {msg:L("Aucun texte trouvé. Si c'est un PDF scanné, envoie plutôt une photo des pages ou colle le texte.","No text found. If it's a scanned PDF, send photos of the pages or paste the text.")};
     ui.qtext=text.slice(0,20000);
   }catch(e){ui.qErr=(e&&e.msg)||(e&&e.code?errCopy(e.code):L("Ce fichier n'a pas pu être lu. Essaie un autre format ou colle le texte.","This file couldn't be read. Try another format or paste the text."));}
@@ -3226,11 +3263,13 @@ function quizScreen(){
   }
   var due=dueReviews().length,cdue=dueCards().length,sn=streakNow(),nq=S.quizzes.length,last=nq?S.quizzes[nq-1]:null;
   var todayC=(due||cdue)?'<div class="card t-red today wide"><h2>'+L("À revoir <em>aujourd'hui</em>","Due <em>today</em>")+'</h2><div class="row">'+(due?'<button class="btn cream" data-act="review">'+ic("book")+L("Réviser (","Review (")+Math.min(due,10)+')</button>':'')+(cdue?'<button class="btn cream" data-act="study">'+ic("book")+L("Étudier mes fiches (","Study my cards (")+Math.min(cdue,15)+')</button>':'')+'</div></div>':'';
-  var accept=".txt,.md,.csv,.json,.pdf,.docx"+(ui.imgOk?",image/*":"");
+  var accept=".pdf,.docx,.txt,.md"+(ui.imgOk?",image/*":"");
   return todayC+'<div class="card wide"><h2>'+L("Un quiz sur <em>ton cours</em>","A quiz on <em>your course</em>")+'</h2><p class="muted small">'+L("Envoie ton cours en PDF, Word ou texte","Send your course as PDF, Word or text")+(ui.imgOk?L(", ou en photo",", or as a photo"):'')+L(", ou colle-le. L'assistant écrit les questions et corrige chaque réponse pas à pas.",", or paste it. The assistant writes the questions and explains each answer step by step.")+'</p>'+
   '<label class="btn soft" style="cursor:pointer;align-self:flex-start">'+ic("upload")+(ui.qRead?L("Lecture du fichier…","Reading the file…"):L("Choisir un fichier","Choose a file"))+'<input id="qfile" type="file" accept="'+accept+'"'+(ui.imgOk?' multiple':'')+(ui.qRead?' disabled':'')+' hidden></label>'+
-  (ui.qfname?'<p class="small muted">'+L("Fichier : ","File: ")+esc(ui.qfname)+'</p>':'')+
-  '<label class="f" for="qtext">'+L("Ton cours","Your course")+'<textarea id="qtext" rows="7" placeholder="'+L("Colle ici le texte de ton cours","Paste your course text here")+'">'+esc(ui.qtext||"")+'</textarea></label>'+
+  (ui.qfname&&ui.qtext&&!ui.qRead?'<div class="qfile-ok">'+ic("check")+'<div><b>'+esc(ui.qfname)+'</b><span class="small muted">'+(ui.qpages?plural(ui.qpages,"page","pages","page","pages")+' · ':'')+plural(String(ui.qtext).split(/\s+/).filter(Boolean).length,"mot","mots","word","words")+L(" prêts pour le quiz"," ready for the quiz")+'</span></div></div>':(ui.qfname?'<p class="small muted">'+L("Fichier : ","File: ")+esc(ui.qfname)+'</p>':''))+
+  (ui.qmasked?'<div class="notice warn">'+L("Une clé, un jeton ou un mot de passe trouvé dans ce fichier a été masqué : il n'est ni affiché ni envoyé.","A key, token or password found in this file was hidden: it is neither shown nor sent.")+'</div>':'')+
+  (ui.qfname&&ui.qtext&&!ui.qshow?'<button type="button" class="btn line sm" data-act="qshow" style="align-self:flex-start">'+ic("pen")+L("Voir et modifier le texte","See and edit the text")+'</button>':
+  '<label class="f" for="qtext">'+L("Ton cours","Your course")+'<textarea id="qtext" rows="12" placeholder="'+L("Colle ici le texte de ton cours","Paste your course text here")+'">'+esc(ui.qtext||"")+'</textarea></label>')+
   ((ui.qtext||"").length>14000?'<p class="small muted">'+L("Seuls les 14 000 premiers caractères servent. Envoie un chapitre à la fois.","Only the first 14,000 characters are used. Send one chapter at a time.")+'</p>':'')+
   '<fieldset class="f" style="border:0;padding:0;margin:0"><legend style="padding:0;margin-bottom:6px">'+L("Nombre de questions","Number of questions")+'</legend><div class="pills">'+[5,8,10].map(function(n){return '<label class="pill"><input id="qn'+n+'" type="radio" name="qn" value="'+n+'"'+((ui.qn||5)===n?" checked":"")+'><span>'+n+'</span></label>';}).join("")+'</div></fieldset>'+
   (ui.qErr?'<div class="notice err">'+esc(ui.qErr)+'</div>':"")+(ui.cErr?'<div class="notice err">'+esc(ui.cErr)+'</div>':"")+aiOff()+
@@ -3254,7 +3293,7 @@ function scoresCard(){
 }
 async function genQuiz(){
   var ta=document.getElementById("qtext"),n=Number((document.querySelector('input[name=qn]:checked')||{}).value||ui.qn||5);
-  ui.qtext=ta?ta.value:ui.qtext;ui.qn=n;
+  ui.qtext=maskSecrets(ta?ta.value:ui.qtext).t;ui.qn=n;
   var text=(ui.qtext||"").trim();
   if(text.length<200){ui.qErr=L("Ajoute au moins quelques paragraphes de cours (200 caractères minimum).","Add at least a few paragraphs of course (200 characters minimum).");render();return;}
   if(!sample)return;
@@ -3447,6 +3486,7 @@ function act(a,t){
     case "sharequiz":if(q)shareText(quizText(q),q.title);break;
     case "shareclose":ui.shareFallback=null;render();break;
     case "qgen":genQuiz();break;
+    case "qshow":ui.qshow=true;ui.focus="qtext";render();break;
     case "cgen":genCards();break;
     case "cdel":ui.confirmCards=true;render();break;
     case "cdel-no":ui.confirmCards=false;render();break;
@@ -3562,7 +3602,7 @@ document.addEventListener("submit",function(e){
     if(!jt)return;
     S.journal.push({id:uid8(),date:today(),text:jt});S.journal=S.journal.slice(-200);queueSave();render();toast(L("Note ajoutée","Note added"));
   }else if(k==="chat"){
-    var bx=document.getElementById("chatbox"),v=bx.value;bx.value="";sendChat(v);
+    var bx=document.getElementById("chatbox"),mv=maskSecrets(bx.value),v=mv.t;bx.value="";if(mv.n)toast(L("Une clé ou un mot de passe a été masqué avant l'envoi.","A key or password was hidden before sending."));sendChat(v);
   }
 });
 function markDirty(e){var f=e.target&&e.target.form;if(f&&f.dataset&&f.dataset.form)f.dataset.dirty="1";}

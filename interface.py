@@ -156,6 +156,9 @@ def lire_fichier(f) -> tuple[str, str]:
             suite = f" (40 premières pages sur {len(lecteur.pages)})" if len(lecteur.pages) > 40 else ""
         else:
             texte, suite = f.getvalue().decode("utf-8", errors="replace"), ""
+        texte, masques = outils.masquer_secrets(texte)
+        if masques:
+            suite += " (clé ou mot de passe masqué, non envoyé)"
         if len(texte) > MAX_CARACTERES_DOC:
             texte, suite = texte[:MAX_CARACTERES_DOC], suite + " (début du document seulement)"
         return texte, f"Document lu : {nom}{suite}."
@@ -367,7 +370,7 @@ if action:
 
 photo_url, photo_apercu = "", b""
 if saisie is not None:
-    texte = (saisie.text or "").strip()
+    texte = outils.masquer_secrets((saisie.text or "").strip())[0]
     for f in saisie.files or []:
         if f.name.lower().rsplit(".", 1)[-1] in ("png", "jpg", "jpeg", "webp"):
             try:
