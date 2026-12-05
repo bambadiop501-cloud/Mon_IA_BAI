@@ -14,6 +14,7 @@ import hashlib
 import hmac
 import io
 import json
+import re
 import os
 import sys
 import time
@@ -134,7 +135,10 @@ class handler(BaseHTTPRequestHandler):
     def _meme_origine(self) -> bool:
         hote = self.headers.get("host", "")
         origine = self.headers.get("origin") or self.headers.get("referer") or ""
-        return not origine or hote in origine
+        if not origine or hote in origine:
+            return True
+        # le site séparé de B.AI (projet Vercel « bai ») passe par un relais vers cette API
+        return bool(re.match(r"^https://bai(-[a-z0-9-]+)?\.vercel\.app(/|$)", origine))
 
     def do_GET(self):
         self._json(200, {"ok": True, "service": "B.AI", "ia": bool(_cle_ia())})
