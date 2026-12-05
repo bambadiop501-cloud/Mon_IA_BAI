@@ -1200,5 +1200,19 @@
 "Étiquettes": "تسميات",
 "Chargement de la maquette…": "جاري تحميل المجسم…",
 "Réglages et explications": "إعدادات وشروحات",
-"La 3D n'a pas pu se charger. Vérifie ta connexion et réessaie.": "تعذّر تحميل 3D. تحقق من اتصالك وحاول مرة أخرى."
+"La 3D n'a pas pu se charger. Vérifie ta connexion et réessaie.": "تعذّر تحميل 3D. تحقق من اتصالك وحاول مرة أخرى.",
+"Mémoire pleine : supprime une ancienne maquette.": "الذاكرة ممتلئة: احذف نموذجًا قديمًا.",
+"Organes en coupe": "أعضاء مقطعية",
+"Sur mesure": "مخصص",
+"Vérifie ta connexion.": "تأكد من اتصالك.",
+"B.AI construit ta maquette…": "B.AI يبني نموذجك…",
+"B.AI n'a pas réussi cette maquette. Reformule ta demande plus simplement.": "لم يتمكن B.AI من إنشاء هذا النموذج. أعد صياغة طلبك بشكل أبسط.",
+"Maquette créée et enregistrée sur cet appareil.": "تم إنشاء النموذج وحفظه على هذا الجهاز.",
+"Crédit du jour épuisé. Les maquettes prêtes restent libres.": "انتهى رصيد اليوم. النماذج الجاهزة تبقى مجانية.",
+"Maquette sur mesure par B.AI": "نموذج مخصص من B.AI",
+"Décris la maquette dont tu as besoin. Ex. : une pompe à vélo en coupe avec le piston et le clapet": "صف النموذج الذي تحتاجه. مثال: مضخة دراجة مقطعية مع المكبس والصمام",
+"Décris la maquette dont tu as besoin": "صف النموذج الذي تحتاجه",
+"B.AI construit…": "B.AI يبني…",
+"Créer avec B.AI": "أنشئ باستخدام B.AI",
+"Mes maquettes (sur cet appareil)": "نماذجي (على هذا الجهاز)"
 }

@@ -9,7 +9,8 @@ function tex(w,h,draw){var c=document.createElement("canvas");c.width=w;c.height
 function tube(pts,r,seg,mat,label,info,closed){var cu=new T.CatmullRomCurve3(pts,!!closed);return part(new T.TubeGeometry(cu,seg||64,r,10,!!closed),mat,label,info);}
 function cyl(r1,r2,h,seg){return new T.CylinderGeometry(r1,r2,h,seg||32);}
 function between(a,b,r,mat,label,info){var d=b.clone().sub(a),m=part(cyl(r,r,d.length(),16),mat,label,info);m.position.copy(a).add(b).multiplyScalar(0.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return m;}
-function levels(api,defs){/* chaque niveau construit son groupe à la demande */var root=new T.Group(),made={};
+var EXTRA={},curId="";
+function levels(api,defs){/* chaque niveau construit son groupe à la demande */var root=new T.Group(),made={};defs=defs.concat((EXTRA[curId]||[]).map(function(f){return f(api);}).reduce(function(a,b){return a.concat(b);},[]));
   var out={root:root,levels:defs.map(function(d,i){return {id:d.id,name:d.name,go:function(){Object.keys(made).forEach(function(k){made[k].group.visible=false;});
     if(!made[i]){made[i]=d.build();made[i].group.userData.noPick=false;root.add(made[i].group);}made[i].group.visible=true;api.apply(made[i]);}};})};
   return out;}
@@ -90,12 +91,14 @@ function molecule(api,atoms,bonds,name,info){var g=new T.Group(),M=api.M;g.userD
   return g;}
 function chimie(api){var M=api.M;return levels(api,[
  {id:"titr",name:"Montage de titrage",build:function(){var g=new T.Group(),ex=[],glass=M({c:"#ffffff",r:0.05,tr:1,th:0.02,ior:1.5,ds:true}),steel=M({c:"#B8BDC4",r:0.25,m:1});
-   var base=part(new T.BoxGeometry(0.5,0.03,0.32),M({c:"#2B2F36",r:0.6}),"Socle du support","Base lourde qui stabilise la potence.",{p:V(0,0.015,0)});g.add(base);
+   var bench=part(api.RB(1.1,0.04,0.7,0.01),M({c:"#E9E6DF",r:0.6,tx:"concrete",rep:[2,2],tint:"#F2EFE8",bs:0.3}),"Paillasse","Plan de travail résistant aux produits chimiques.",{p:V(0.05,-0.02,0)});g.add(bench);
+   var base=part(api.RB(0.5,0.03,0.32,0.008),M({c:"#2B2F36",r:0.6}),"Socle du support","Base lourde qui stabilise la potence.",{p:V(0,0.015,0)});g.add(base);
    var rod=part(cyl(0.008,0.008,1.1),steel,"Tige de la potence","Tige en acier sur laquelle on serre la pince.",{p:V(-0.18,0.55,-0.08)});g.add(rod);
    g.add(part(new T.BoxGeometry(0.2,0.02,0.02),steel,"Pince à burette","Elle tient la burette parfaitement verticale.",{p:V(-0.09,0.82,-0.04)}));
    var grad=tex(64,1024,function(x,w,h){x.clearRect(0,0,w,h);x.fillStyle="#123";x.font="bold 20px sans-serif";for(var i=0;i<=50;i++){var y=40+i*(h-80)/50;x.fillRect(0,y,i%5?18:34,i%5?2:3);if(i%10===0)x.fillText(String(i),36,y+7);}});
    var bur=part(cyl(0.012,0.012,0.62,32,1,true),M({c:"#fff",r:0.05,tr:1,th:0.01,ds:true}),"Burette graduée (50 mL)","Elle verse la solution titrante goutte à goutte ; on lit le volume au bas du ménisque, l'œil à hauteur. Précision ±0,05 mL.",{p:V(0,0.86,-0.04)});g.add(bur);
    var lbl=new T.Mesh(new T.CylinderGeometry(0.0125,0.0125,0.58,32,1,true,-0.6,1.2),new T.MeshBasicMaterial({map:grad,transparent:true,depthWrite:false}));lbl.position.copy(bur.position);lbl.userData.noPick=true;g.add(lbl);
+   var men=part(new T.SphereGeometry(0.0105,24,8,0,Math.PI*2,Math.PI/2,Math.PI/2),M({c:"#2F6FD6",r:0.05,tr:0.5,op:0.85}),"Ménisque","Surface courbée du liquide : on lit le volume au bas du ménisque, l'œil à la même hauteur.",{p:V(0,1.16,-0.04),s:V(1,0.35,1)});g.add(men);
    var liq=part(cyl(0.0105,0.0105,0.4,24),M({c:"#2F6FD6",r:0.1,tr:0.6,th:0.02,op:0.85}),"Solution titrante","Solution de concentration connue (ex. soude NaOH à 0,10 mol/L).",{p:V(0,0.96,-0.04)});g.add(liq);
    g.add(part(cyl(0.004,0.002,0.05),glass,"Pointe de la burette","",{p:V(0,0.53,-0.04)}));g.add(part(new T.BoxGeometry(0.03,0.012,0.012),M({c:"#3A6BB8",r:0.4}),"Robinet","On le tourne pour régler le débit, puis goutte à goutte près de l'équivalence.",{p:V(0,0.565,-0.04)}));
    var er=[];for(var i=0;i<=20;i++){var t=i/20;er.push(new T.Vector2(t<0.7?0.075-0.002*t:0.075-(t-0.7)/0.3*0.055,t*0.16));}er.push(new T.Vector2(0.018,0.2));
@@ -135,7 +138,7 @@ function elec(api){var M=api.M;return levels(api,[
    var holes=tex(1024,360,function(x,w,h){x.fillStyle="#F2F0EA";x.fillRect(0,0,w,h);x.fillStyle="#3a3a3a";for(var c=0;c<30;c++)for(var r=0;r<14;r++){var yy=r<2?16+r*22:r<12?88+(r-2)*22+(r>6?24:0):h-60+(r-12)*22;x.fillRect(22+c*33,yy,8,8);}
      x.fillStyle="#D33";x.fillRect(10,10,w-20,3);x.fillStyle="#36C";x.fillRect(10,58,w-20,3);x.fillStyle="#bbb";x.fillRect(0,h/2-6,w,12);});
    var board=part(new T.BoxGeometry(1.65,0.06,0.58),[M({c:"#EEECE6",r:0.6}),M({c:"#EEECE6",r:0.6}),new T.MeshStandardMaterial({map:holes,roughness:0.7}),M({c:"#EEECE6"}),M({c:"#EEECE6"}),M({c:"#EEECE6"})],"Plaque d'essai (breadboard)","Les trous d'une même colonne de 5 sont reliés à l'intérieur ; les lignes + et − sur les bords servent d'alimentation. On monte sans soudure.");g.add(board);
-   var bat=new T.Group();bat.add(part(new T.BoxGeometry(0.26,0.45,0.17),M({c:"#1D1F24",r:0.5,cc:0.4}),"Pile 9 V","Générateur : il impose une tension de 9 V entre ses bornes. Le courant sort par la borne +.",{p:V(0,0.225,0)}));
+   var bat=new T.Group();bat.add(part(api.RB(0.26,0.45,0.17,0.02),M({c:"#1D1F24",r:0.5,cc:0.4}),"Pile 9 V","Générateur : il impose une tension de 9 V entre ses bornes. Le courant sort par la borne +.",{p:V(0,0.225,0)}));
    bat.add(part(new T.BoxGeometry(0.262,0.2,0.172),M({c:"#C9A227",r:0.35,m:0.4}),"Pile 9 V","",{p:V(0,0.08,0)}));bat.add(part(cyl(0.025,0.025,0.03,6),M({c:"#C9CDD2",m:1,r:0.3}),"Borne −","",{p:V(-0.05,0.465,0)}));bat.add(part(cyl(0.02,0.02,0.03,24),M({c:"#C9CDD2",m:1,r:0.3}),"Borne +","",{p:V(0.05,0.465,0)}));
    bat.position.set(-1.05,0,0);g.add(bat);ex.push(bat);tags.push(tag("Pile 9 V",bat));
    // résistance 330 Ω : orange orange marron or
@@ -171,17 +174,17 @@ function elec(api){var M=api.M;return levels(api,[
 
 /* ================================================================ INFORMATIQUE */
 function info(api){var M=api.M;return levels(api,[
- {id:"pc",name:"Unité centrale",build:function(){var g=new T.Group(),ex=[],tags=[],alu=M({c:"#6B7380",r:0.35,m:0.55});
+ {id:"pc",name:"Unité centrale",build:function(){var g=new T.Group(),ex=[],tags=[],alu=M({c:"#6B7380",r:0.38,m:0.75,tx:"brushed",rep:[2,2]}),RB=api.RB;
    var pcb=tex(512,512,function(x,w,h){x.fillStyle="#18321F";x.fillRect(0,0,w,h);x.strokeStyle="#3E7A4E";x.lineWidth=2;for(var i=0;i<120;i++){x.beginPath();var a=rnd()*w,b=rnd()*h;x.moveTo(a,b);x.lineTo(a+(rnd()-0.5)*160,b);x.lineTo(a+(rnd()-0.5)*160,b+(rnd()-0.5)*160);x.stroke();}x.fillStyle="#C9A227";for(var k=0;k<60;k++)x.fillRect(rnd()*w,rnd()*h,6,6);});
    var cas=new T.Group();cas.add(part(new T.BoxGeometry(0.02,0.46,0.45),alu,"Boîtier","Il protège les composants et guide le flux d'air.",{p:V(-0.1,0.23,0)}));cas.add(part(new T.BoxGeometry(0.22,0.02,0.45),alu,"Boîtier","",{p:V(0,0.01,0)}));cas.add(part(new T.BoxGeometry(0.22,0.02,0.45),alu,"Boîtier","",{p:V(0,0.45,0)}));
    cas.add(part(new T.BoxGeometry(0.22,0.46,0.02),alu,"Façade","",{p:V(0,0.23,0.225)}));cas.add(part(new T.BoxGeometry(0.22,0.46,0.02),alu,"Arrière (ports)","",{p:V(0,0.23,-0.225)}));
    var glass=part(new T.BoxGeometry(0.005,0.44,0.43),M({c:"#9FB4C7",r:0.05,tr:0.9,th:0.005,op:0.35}),"Panneau vitré","",{p:V(0.11,0.23,0),dir:[0.8,0,0]});g.add(glass);ex.push(glass);g.add(cas);
-   var mb=part(new T.BoxGeometry(0.008,0.3,0.3),[new T.MeshStandardMaterial({map:pcb,roughness:0.6}),M({c:"#18321F"}),M({c:"#18321F"}),M({c:"#18321F"}),M({c:"#18321F"}),M({c:"#18321F"})],"Carte mère","Elle relie tous les composants par des pistes de cuivre (bus) et distribue l'alimentation.",{p:V(-0.085,0.28,-0.05)});g.add(mb);ex.push(mb);tags.push(tag("Carte mère",mb,V(-0.08,0.38,-0.15)));
+   var mb=part(new T.BoxGeometry(0.008,0.3,0.3),[M({c:"#ffffff",r:0.5,tx:"pcb",cc:0.4}),M({c:"#18321F"}),M({c:"#18321F"}),M({c:"#18321F"}),M({c:"#18321F"}),M({c:"#18321F"})],"Carte mère","Elle relie tous les composants par des pistes de cuivre (bus) et distribue l'alimentation.",{p:V(-0.085,0.28,-0.05)});g.add(mb);ex.push(mb);tags.push(tag("Carte mère",mb,V(-0.08,0.38,-0.15)));
    var cool=new T.Group();for(var f=0;f<16;f++)cool.add(part(new T.BoxGeometry(0.07,0.09,0.002),M({c:"#C9CDD2",m:1,r:0.3}),"Ventirad du processeur","Ailettes + ventilateur : il évacue jusqu'à 100 W de chaleur du processeur.",{p:V(0,0,-0.04+f*0.0055)}));
    var fan=part(cyl(0.042,0.042,0.012,24),M({c:"#1B1D21",r:0.5}),"Ventilateur","",{p:V(0.04,0,0),r:[0,0,Math.PI/2]});cool.add(fan);cool.position.set(-0.04,0.34,-0.02);g.add(cool);ex.push(cool);tags.push(tag("Processeur + ventirad",cool));
    var ram=new T.Group();for(var r=0;r<2;r++)ram.add(part(new T.BoxGeometry(0.035,0.006,0.13),M({c:"#2E5BA8",r:0.35,m:0.5}),"Mémoire vive (RAM)","Mémoire rapide mais volatile : elle garde les programmes en cours d'exécution et s'efface à l'extinction.",{p:V(0,r*0.012,0),r:[0,0,Math.PI/2]}));ram.position.set(-0.06,0.34,0.07);g.add(ram);ex.push(ram);tags.push(tag("RAM",ram));
-   var gpu=part(new T.BoxGeometry(0.04,0.11,0.27),M({c:"#3A3F48",r:0.3,m:0.6}),"Carte graphique","Processeur graphique avec des milliers de petits cœurs : affichage, jeux, calcul d'IA.",{p:V(-0.05,0.18,-0.03),dir:[0.5,0,0]});g.add(gpu);ex.push(gpu);tags.push(tag("Carte graphique",gpu));
-   var psu=part(new T.BoxGeometry(0.15,0.08,0.14),M({c:"#15171A",r:0.5,m:0.3}),"Alimentation","Elle transforme le 230 V alternatif du secteur en 12 V, 5 V et 3,3 V continus.",{p:V(0,0.06,-0.15)});g.add(psu);ex.push(psu);tags.push(tag("Alimentation",psu));
+   var gpu=part(RB(0.04,0.11,0.27,0.004),M({c:"#3A3F48",r:0.3,m:0.6}),"Carte graphique","Processeur graphique avec des milliers de petits cœurs : affichage, jeux, calcul d'IA.",{p:V(-0.05,0.18,-0.03),dir:[0.5,0,0]});g.add(gpu);ex.push(gpu);tags.push(tag("Carte graphique",gpu));
+   var psu=part(RB(0.15,0.08,0.14,0.006),M({c:"#15171A",r:0.5,m:0.3}),"Alimentation","Elle transforme le 230 V alternatif du secteur en 12 V, 5 V et 3,3 V continus.",{p:V(0,0.06,-0.15)});g.add(psu);ex.push(psu);tags.push(tag("Alimentation",psu));
    var ssd=part(new T.BoxGeometry(0.004,0.022,0.08),M({c:"#203A6B",r:0.4}),"SSD M.2","Stockage permanent sans pièce mobile (mémoire flash) : système, logiciels, fichiers.",{p:V(-0.078,0.22,0.09)});g.add(ssd);ex.push(ssd);tags.push(tag("SSD",ssd));
    return {group:g,exp:ex,expK:1.1,th:1.3,ph:1.25,tags:tags,anim:function(t){fan.rotation.y=t*12;},note:"Chaîne de traitement : l'entrée (clavier) → le processeur calcule avec la RAM → le stockage garde → la sortie (écran)."};}},
  {id:"cpu",name:"Processeur",build:function(){var g=new T.Group(),ex=[];
@@ -208,7 +211,7 @@ function info(api){var M=api.M;return levels(api,[
 /* ================================================================ ARCHITECTURE */
 function archi(api){var M=api.M;return levels(api,[
  {id:"house",name:"Maison R+1 (structure en couches)",build:function(){var g=new T.Group(),W=8,D=6,H=3,lay=function(n,c){return {id:n,name:n,c:c,objs:[]};},Lf=lay("Fondations","#8C8C8C"),Ls=lay("Structure béton armé","#B9B4A8"),Lw=lay("Murs et cloisons","#D9C9A8"),Lm=lay("Menuiseries","#6B8FB5"),Lr=lay("Toiture","#8E3B2E");
-   var conc=M({c:"#B9B4A8",r:0.85}),block=M({c:"#D9CFBD",r:0.9}),wood=M({c:"#9A6B3F",r:0.7}),tile=M({c:"#9E4A35",r:0.6}),glass=M({c:"#9FC2DE",r:0.05,tr:0.85,op:0.45}),frame=M({c:"#F0F0F0",r:0.4});
+   var conc=M({c:"#B9B4A8",r:0.85,tx:"concrete",rep:[1.5,1.5],tint:"#E4E0D8"}),block=M({c:"#E9E2D3",r:0.92,tx:"concrete",rep:[2,1],tint:"#F4EFE4",bs:0.6}),wood=M({c:"#9A6B3F",r:0.7,tx:"wood",rep:[1,0.3]}),tile=M({c:"#9E4A35",r:0.6,tx:"brick",rep:[3,2],tint:"#C46A4E"}),glass=M({c:"#9FC2DE",r:0.05,tr:0.85,op:0.45}),frame=M({c:"#F0F0F0",r:0.4});
    function add(o,l){g.add(o);l.objs.push(o);return o;}
    // fondations : semelles filantes + longrines
    [[0,-D/2,W,0.6],[0,D/2,W,0.6],[-W/2,0,0.6,D],[W/2,0,0.6,D]].forEach(function(f){add(part(new T.BoxGeometry(f[2],0.4,f[3]),conc,"Semelle filante","Elle répartit le poids du bâtiment sur le sol (≈ 0,8 m sous le terrain fini, hors gel).",{p:V(f[0],-0.6,f[1])}),Lf);});
@@ -234,8 +237,8 @@ function archi(api){var M=api.M;return levels(api,[
    var all=[].concat(Lr.objs,Lw.objs,Ls.objs,Lf.objs);
    return {group:g,layers:[Lr,Lm,Lw,Ls,Lf],exp:all,expK:1,tags:[tag("Toiture",Lr.objs[5]),tag("Poteau",Ls.objs[0]),tag("Dalle",Ls.objs.filter(function(o){return o.userData.label==="Dalle de l'étage";})[0]),tag("Fondations",Lf.objs[0])],
      note:"Règle la profondeur pour enlever la toiture, puis les murs : il reste l'ossature (poteaux, poutres, dalles) qui porte la maison."};}},
- {id:"beam",name:"Poutre en béton armé",build:function(){var g=new T.Group(),ex=[],L2=4,b=0.25,h=0.45,st=M({c:"#6E6660",m:0.9,r:0.45});
-   var con=part(new T.BoxGeometry(L2,h,b),M({c:"#BDB8AE",r:0.9,op:0.35}),"Béton","Il résiste très bien à la compression (25 MPa pour un C25/30) mais mal à la traction.",{dir:[0,0.9,0]});g.add(con);ex.push(con);
+ {id:"beam",name:"Poutre en béton armé",build:function(){var g=new T.Group(),ex=[],L2=4,b=0.25,h=0.45,st=M({c:"#6E6660",m:0.9,r:0.45,tx:"brushed",rep:[8,1]});
+   var con=part(new T.BoxGeometry(L2,h,b),M({c:"#BDB8AE",r:0.9,op:0.35,tx:"concrete",rep:[4,0.5],tint:"#E0DCD4"}),"Béton","Il résiste très bien à la compression (25 MPa pour un C25/30) mais mal à la traction.",{dir:[0,0.9,0]});g.add(con);ex.push(con);
    var bars=new T.Group();[[-1,-1],[1,-1]].forEach(function(p){bars.add(part(cyl(0.008,0.008,L2-0.06,12),st,"Armatures inférieures (HA14)","En bas, la poutre est tendue : c'est l'acier qui reprend la traction.",{p:V(0,-h/2+0.04,p[0]*(b/2-0.04)),r:[0,0,Math.PI/2]}));});
    [[-1,1],[1,1]].forEach(function(p){bars.add(part(cyl(0.006,0.006,L2-0.06,12),st,"Armatures supérieures (HA10)","Barres de montage qui tiennent les cadres (et reprennent la compression aux appuis).",{p:V(0,h/2-0.04,p[0]*(b/2-0.04)),r:[0,0,Math.PI/2]}));});
    g.add(bars);for(var i=0;i<16;i++){var x=-L2/2+0.12+i*(L2-0.24)/15,pts=[V(x,-h/2+0.03,-b/2+0.03),V(x,h/2-0.03,-b/2+0.03),V(x,h/2-0.03,b/2-0.03),V(x,-h/2+0.03,b/2-0.03)];
@@ -246,7 +249,7 @@ function archi(api){var M=api.M;return levels(api,[
 
 /* ================================================================ INGÉNIERIE */
 function meca(api){var M=api.M;return levels(api,[
- {id:"engine",name:"Moteur 4 temps (animé)",build:function(){var g=new T.Group(),ex=[],steel=M({c:"#9AA3AD",m:1,r:0.3}),dark=M({c:"#3A3F46",m:0.8,r:0.4}),rC=0.045,lR=0.14;
+ {id:"engine",name:"Moteur 4 temps (animé)",build:function(){var g=new T.Group(),ex=[],steel=M({c:"#9AA3AD",m:1,r:0.28,tx:"brushed",rep:[2,2]}),dark=M({c:"#3A3F46",m:0.8,r:0.4}),rC=0.045,lR=0.14;
    var bl=part(new T.CylinderGeometry(0.075,0.075,0.18,48,1,true,0,Math.PI*1.4),M({c:"#7E8790",m:0.7,r:0.4,op:0.55,ds:true}),"Cylindre (bloc moteur)","Le piston y coulisse ; les parois sont refroidies par eau ou par ailettes.",{p:V(0,0.14,0),dir:[0,0,-0.5]});g.add(bl);ex.push(bl);
    var head=part(new T.BoxGeometry(0.2,0.06,0.16),M({c:"#8D959E",m:0.7,r:0.4,op:0.5}),"Culasse","Elle ferme le cylindre et porte les soupapes et la bougie.",{p:V(0,0.262,0),dir:[0,0.8,0]});g.add(head);ex.push(head);
    var pis=new T.Group();pis.add(part(cyl(0.07,0.07,0.07,48),steel,"Piston","Il reçoit la poussée des gaz brûlés et la transmet à la bielle.",{}));for(var s=0;s<3;s++)pis.add(part(new T.TorusGeometry(0.07,0.003,6,48),dark,"Segment","Anneau qui assure l'étanchéité entre piston et cylindre.",{p:V(0,0.025-s*0.012,0),r:[Math.PI/2,0,0]}));g.add(pis);
@@ -272,12 +275,13 @@ function meca(api){var M=api.M;return levels(api,[
    function gear(z,m,th,col){var r=m*z/2,ra=r+m,rf=r-1.25*m,sh=new T.Shape();for(var i=0;i<z;i++){var a0=i/z*2*Math.PI,ta=Math.PI/z;var pts=[[rf,a0-ta*0.55],[r,a0-ta*0.42],[ra,a0-ta*0.22],[ra,a0+ta*0.22],[r,a0+ta*0.42],[rf,a0+ta*0.55]];
        pts.forEach(function(p,k){var x=Math.cos(p[1])*p[0],y=Math.sin(p[1])*p[0];if(i===0&&k===0)sh.moveTo(x,y);else sh.lineTo(x,y);});var nx=(i+1)/z*2*Math.PI-ta*0.55;sh.lineTo(Math.cos(nx)*rf,Math.sin(nx)*rf);}
      var hole=new T.Path();hole.absarc(0,0,r*0.18,0,Math.PI*2,true);sh.holes.push(hole);var geo=new T.ExtrudeGeometry(sh,{depth:th,bevelEnabled:true,bevelSize:m*0.06,bevelThickness:m*0.06,bevelSegments:2,curveSegments:4});geo.translate(0,0,-th/2);
-     return part(geo,M({c:col,m:1,r:0.32}),"Roue dentée de "+z+" dents","Module m = "+m*1000+" mm ; diamètre primitif d = m × Z = "+Math.round(m*z*1000)+" mm.");}
+     return part(geo,M({c:col,m:1,r:0.3,tx:"brushed",rep:[3,3]}),"Roue dentée de "+z+" dents","Module m = "+m*1000+" mm ; diamètre primitif d = m × Z = "+Math.round(m*z*1000)+" mm.");}
    var m=0.01,z1=12,z2=36,a=gear(z1,m,0.03,"#C9A227"),b=gear(z2,m,0.03,"#9AA3AD");a.userData.label="Pignon moteur (12 dents)";b.userData.label="Roue menée (36 dents)";var ent=m*(z1+z2)/2;a.position.x=-ent/2;b.position.x=ent/2;b.rotation.z=Math.PI/z2;g.add(a);g.add(b);
    g.add(part(cyl(0.012,0.012,0.12),M({c:"#555",m:1,r:0.3}),"Arbre moteur","",{p:V(-ent/2,0,0),r:[Math.PI/2,0,0]}));g.add(part(cyl(0.025,0.025,0.12),M({c:"#555",m:1,r:0.3}),"Arbre de sortie","",{p:V(ent/2,0,0),r:[Math.PI/2,0,0]}));
    return {group:g,speed:1,anim:function(t){a.rotation.z=t*1.5;b.rotation.z=-t*1.5*z1/z2+Math.PI/z2;},tags:[tag("Pignon Z = 12",a,V(-ent/2,m*z1/2+0.03,0)),tag("Roue Z = 36",b,V(ent/2,m*z2/2+0.03,0))],
      note:"Rapport de réduction r = Z1 / Z2 = 12 / 36 = 1/3 : la sortie tourne 3 fois moins vite mais avec un couple 3 fois plus grand (aux pertes près). Entraxe a = m(Z1+Z2)/2 = 240 mm."};}}]);}
 
 var B={cellule:cellule,chimie:chimie,elec:elec,info:info,archi:archi,meca:meca};
-return {build:async function(id,api){var f=B[id];if(!f)throw 0;var o=f(api);api.progress(1);return o;}};
+return {B:B,EXTRA:EXTRA,H:{V:V,rnd:rnd,part:part,grp:grp,tag:tag,tex:tex,tube:tube,cyl:cyl,between:between,levels:levels,molecule:molecule,CPK:CPK,NOM:NOM},
+  build:async function(id,api){var f=B[id];if(!f)throw 0;curId=id;var o=f(api);api.progress(1);return o;}};
 };

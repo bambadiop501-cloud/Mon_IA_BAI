@@ -486,7 +486,7 @@ function onKey(e){if(!root)return;if(e.key==="Escape"&&!/INPUT|TEXTAREA|SELECT/.
 var lab=null;
 function lab3dOff(){if(lab){try{lab.destroy();}catch(e){}lab=null;}}
 function lab3dOn(){var el=root.querySelector("#tp-3d");var go=function(){if(!root||st.tab!=="3d"||lab)return;el.innerHTML="";lab=window.MFLab3D({L:L,esc:esc,toast:toast,lang:lang,langLine:langLine,S:S,saveFile:saveFile,fileName:fileName,reduced:reduced,ic:ic});lab.mount(el);};
-  if(window.MFLab3D)return go();var s=document.createElement("script");s.src="js/lab3d.js?v=52";s.onload=go;s.onerror=function(){el.innerHTML='<p class="tp-empty" style="margin:auto">'+L("Le labo 3D n'a pas pu se charger. Vérifie ta connexion.","The 3D lab could not load. Check your connection.")+'</p>';};document.head.appendChild(s);}
+  if(window.MFLab3D)return go();var s=document.createElement("script");s.src="js/lab3d.js?v=53";s.onload=go;s.onerror=function(){el.innerHTML='<p class="tp-empty" style="margin:auto">'+L("Le labo 3D n'a pas pu se charger. Vérifie ta connexion.","The 3D lab could not load. Check your connection.")+'</p>';};document.head.appendChild(s);}
 function onResize(){if(st.tab==="3d")return;fitted=fitted&&true;draw();if(st.tab==="mes")graph();}
 function close(){if(!root)return;save();lab3dOff();window.removeEventListener("popstate",onPop);document.removeEventListener("keydown",onKey);window.removeEventListener("resize",onResize);
   root.remove();root=null;cv=null;cx=null;document.body.classList.remove("lock");if(pushed){pushed=false;try{history.back();}catch(e){}}

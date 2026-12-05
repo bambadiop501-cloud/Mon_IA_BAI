@@ -1214,5 +1214,19 @@
 "Étiquettes": "Etiquetas",
 "Chargement de la maquette…": "Cargando la maqueta…",
 "Réglages et explications": "Ajustes y explicaciones",
-"La 3D n'a pas pu se charger. Vérifie ta connexion et réessaie.": "No se pudo cargar la 3D. Revisa tu conexión e inténtalo de nuevo."
+"La 3D n'a pas pu se charger. Vérifie ta connexion et réessaie.": "No se pudo cargar la 3D. Revisa tu conexión e inténtalo de nuevo.",
+"Mémoire pleine : supprime une ancienne maquette.": "Memoria llena: elimina una maqueta antigua.",
+"Organes en coupe": "Órganos en corte",
+"Sur mesure": "A medida",
+"Vérifie ta connexion.": "Revisa tu conexión.",
+"B.AI construit ta maquette…": "B.AI está creando tu maqueta…",
+"B.AI n'a pas réussi cette maquette. Reformule ta demande plus simplement.": "B.AI no pudo con esta maqueta. Pide algo más sencillo.",
+"Maquette créée et enregistrée sur cet appareil.": "Maqueta creada y guardada en este dispositivo.",
+"Crédit du jour épuisé. Les maquettes prêtes restent libres.": "Crédito del día agotado. Las maquetas listas siguen gratis.",
+"Maquette sur mesure par B.AI": "Maqueta a medida de B.AI",
+"Décris la maquette dont tu as besoin. Ex. : une pompe à vélo en coupe avec le piston et le clapet": "Describe la maqueta que necesitas. Ej.: una bomba de bicicleta en corte con el pistón y la válvula",
+"Décris la maquette dont tu as besoin": "Describe la maqueta que necesitas",
+"B.AI construit…": "B.AI está creando…",
+"Créer avec B.AI": "Crear con B.AI",
+"Mes maquettes (sur cet appareil)": "Mis maquetas (en este dispositivo)"
 }

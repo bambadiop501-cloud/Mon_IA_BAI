@@ -1601,7 +1601,7 @@ async function initCaps(){
 var LANGS=[["fr","Français","FR"],["en","English","EN"],["pt","Português","PT"],["es","Español","ES"],["wo","Wolof","WO"],["ar","العربية","AR"]];
 var LANG_EN={fr:"French",en:"English",pt:"Portuguese",es:"Spanish",wo:"Wolof (as spoken in Senegal, Latin alphabet)",ar:"Arabic (Modern Standard Arabic, simple)"};
 var LOC={fr:"fr-FR",en:"en-GB",pt:"pt-PT",es:"es-ES",wo:"fr-SN",ar:"ar-MA-u-nu-latn"};
-var TR={},TR_V="9",TR_P={};
+var TR={},TR_V="10",TR_P={};
 function lang(){var l=S.settings&&S.settings.lang;for(var i=0;i<LANGS.length;i++)if(LANGS[i][0]===l)return l;return "fr";}
 function loadTr(l){
   if(l==="fr"||l==="en"||TR[l]||TR_P[l]||location.protocol==="file:")return;
@@ -3282,7 +3282,7 @@ function cleanDiagram(d){
   return {title:String(d.title||"").trim().slice(0,80),kind:d.kind==="parts"?"parts":"steps",center:String(d.center||"").trim().slice(0,60),items:it};
 }
 function docsMod(){return lib("docs",["js/docs.js?v=46"]).then(function(){return window.MFDocs({L:L,LOC:LOC,S:S,fileName:fileName,lang:lang,lib:lib,libs:libs,month:month,saveFile:saveFile,toast:toast});});}
-function tpOpen(){lib("tp",["js/tp.js?v=52"]).then(function(){(window.__tp||(window.__tp=window.MFTP({L:L,esc:esc,toast:toast,lang:lang,langLine:langLine,S:S,saveFile:saveFile,fileName:fileName,reduced:reduced,ic:ic}))).open();}).catch(function(){toast(L("Connexion trop faible pour ouvrir TP & TD. Réessaie.","Connection too weak to open Labs. Try again."));});}
+function tpOpen(){lib("tp",["js/tp.js?v=53"]).then(function(){(window.__tp||(window.__tp=window.MFTP({L:L,esc:esc,toast:toast,lang:lang,langLine:langLine,S:S,saveFile:saveFile,fileName:fileName,reduced:reduced,ic:ic}))).open();}).catch(function(){toast(L("Connexion trop faible pour ouvrir TP & TD. Réessaie.","Connection too weak to open Labs. Try again."));});}
 async function makePdf(f){var m;try{m=await docsMod();}catch(e){toast(L("Connexion trop faible pour créer le PDF. Réessaie.","Connection too weak to create the PDF. Try again."));return;}return m.makePdf(f);}
 async function makeSlides(f){var m;try{m=await docsMod();}catch(e){toast(L("Connexion trop faible pour créer le PowerPoint. Réessaie.","Connection too weak to create the PowerPoint. Try again."));return;}return m.makeSlides(f);}
 
