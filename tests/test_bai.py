@@ -79,11 +79,6 @@ def test_memoire_et_noms():
     assert "Échec" in cerveau.executer("creer_powerpoint", {"titre": "X", "diapos": []}, tour)
 
 
-if __name__ == "__main__":
-    for nom, f in list(globals().items()):
-        if nom.startswith("test_"):
-            f()
-            print("OK ", nom)
 
 
 def test_budget_tokens_et_plafonds():
@@ -173,3 +168,37 @@ def test_fleches_listes_numerotees_et_diapo_de_fin():
 def test_cles_masquees():
     t, n = outils.masquer_secrets('const KEY = "sk-312b4f0e9a8c7d6e5f4a3b2c1d0e9f8a"; api_key = "abcdefgh12345678"; La masse vaut 1,00727 u.')
     assert n == 2 and "sk-312b" not in t and "abcdefgh12345678" not in t and "1,00727 u" in t
+
+
+def test_calcul_exact_et_sur():
+    assert outils.calculer("13 500 - 21 500 + 5 000").endswith("= -3000")
+    assert outils.calculer("(12*3 + 14*2)/4").endswith("= 16")
+    assert outils.calculer("15% * 80000").endswith("= 12000")
+    assert outils.calculer("10 % 3").endswith("= 1")
+    assert outils.calculer("1/0").startswith("Échec")
+    assert outils.calculer('__import__("os").system("ls")').startswith("Échec")
+    assert outils.calculer("9**99999").startswith("Échec")
+
+
+def test_lire_page_refuse_adresses_privees():
+    assert outils.lire_page("file:///etc/passwd").startswith("Échec")
+    assert outils.lire_page("http://127.0.0.1/").startswith("Échec")
+    assert outils.lire_page("http://localhost:8501/").startswith("Échec")
+
+
+def test_plan_de_travail():
+    t = cerveau.Tour([], [])
+    r = cerveau.executer("plan_de_travail", {"objectif": "Dossier bourse", "etapes": ["Chercher", "Lire", "Rédiger"], "faites": 0}, t)
+    assert t.plan["faites"] == 0 and "Chercher" in r
+    cerveau.executer("plan_de_travail", {"etapes": ["Chercher", "Lire", "Rédiger"], "faites": 9}, t)
+    assert t.plan["faites"] == 3 and t.plan["objectif"] == "Dossier bourse"
+    assert cerveau.executer("calculer", {"expression": "2+2"}, t).endswith("= 4")
+    noms = {o["function"]["name"] for o in cerveau.OUTILS}
+    assert {"calculer", "lire_page", "plan_de_travail"} <= noms
+
+
+if __name__ == "__main__":
+    for nom, f in list(globals().items()):
+        if nom.startswith("test_"):
+            f()
+            print("OK ", nom)

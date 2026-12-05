@@ -23,6 +23,8 @@ OUTILS = [
     ("image", "creer_image", {"description_en": "a colorful pirogue on a beach at sunset", "format_image": "paysage"}),
     ("photo", "photo_reelle", {"sujet_en": "Lake Retba Senegal"}),
     ("retiens", "retenir", {"fait": "Elle est en terminale à Thiès"}),
+    ("dossier", "plan_de_travail", {"objectif": "Dossier de bourse complet", "etapes": ["Chercher les bourses ouvertes", "Lire les conditions", "Calculer le budget", "Rédiger la lettre en PDF"], "faites": 2}),
+    ("calcule", "calculer", {"expression": "(12*3 + 14*2)/4"}),
     ("actu", "recherche_web", {"requete": "baccalauréat Sénégal 2026", "actualites": True}),
 ]
 

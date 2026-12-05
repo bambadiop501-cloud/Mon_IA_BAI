@@ -5,6 +5,7 @@ sont ajoutés à la liste `pieces` du tour en cours, pour être affichés et té
 """
 from __future__ import annotations
 
+import html
 import io
 import os
 import re
@@ -779,3 +780,121 @@ def masquer_secrets(t: str) -> tuple[str, int]:
         n += 1
         return m.group(1) + "[clé masquée]"
     return _AFFECTATION.sub(aff, t), n
+
+
+# ---------------------------------------------------------------- calcul exact (sans exécuter de code)
+import ast as _ast
+import ipaddress as _ip
+import math as _math
+import socket as _socket
+
+_FONCTIONS = {"sqrt": _math.sqrt, "racine": _math.sqrt, "log": _math.log, "ln": _math.log, "log10": _math.log10,
+              "exp": _math.exp, "sin": _math.sin, "cos": _math.cos, "tan": _math.tan, "abs": abs, "round": round,
+              "arrondi": round, "floor": _math.floor, "ceil": _math.ceil, "factorielle": _math.factorial,
+              "factorial": _math.factorial, "pgcd": _math.gcd, "gcd": _math.gcd, "min": min, "max": max}
+_CONSTANTES = {"pi": _math.pi, "e": _math.e}
+_OPS = {_ast.Add: lambda a, b: a + b, _ast.Sub: lambda a, b: a - b, _ast.Mult: lambda a, b: a * b,
+        _ast.Div: lambda a, b: a / b, _ast.FloorDiv: lambda a, b: a // b, _ast.Mod: lambda a, b: a % b}
+
+
+def _eval(n):
+    if isinstance(n, _ast.Expression):
+        return _eval(n.body)
+    if isinstance(n, _ast.Constant) and isinstance(n.value, (int, float)) and not isinstance(n.value, bool):
+        return n.value
+    if isinstance(n, _ast.Name) and n.id in _CONSTANTES:
+        return _CONSTANTES[n.id]
+    if isinstance(n, _ast.UnaryOp) and isinstance(n.op, (_ast.USub, _ast.UAdd)):
+        v = _eval(n.operand)
+        return -v if isinstance(n.op, _ast.USub) else v
+    if isinstance(n, _ast.BinOp):
+        a, b = _eval(n.left), _eval(n.right)
+        if isinstance(n.op, _ast.Pow):
+            if abs(b) > 1000 or (isinstance(a, (int, float)) and abs(a) > 1e6 and abs(b) > 50):
+                raise ValueError("puissance trop grande")
+            return a ** b
+        if type(n.op) in _OPS:
+            return _OPS[type(n.op)](a, b)
+    if isinstance(n, _ast.Call) and isinstance(n.func, _ast.Name) and n.func.id in _FONCTIONS and not n.keywords:
+        args = [_eval(x) for x in n.args]
+        if n.func.id in ("factorielle", "factorial") and (not args or args[0] > 500):
+            raise ValueError("factorielle trop grande")
+        return _FONCTIONS[n.func.id](*args)
+    raise ValueError("expression non autorisée")
+
+
+def calculer(expression: str) -> str:
+    """Calcule une expression mathématique de façon exacte et sûre (aucun code n'est exécuté)."""
+    e = (expression or "").strip()[:300]
+    e = e.replace("×", "*").replace("÷", "/").replace("^", "**").replace("√", "sqrt").replace(",", ".")
+    e = re.sub(r"(?<=\d)[  ](?=\d{3}\b)", "", e)  # 13 500 -> 13500
+    e = re.sub(r"(\d+(?:\.\d+)?)\s*%(?!\s*[\d(])", r"(\1/100)", e)
+    if not e:
+        return "Échec : expression vide."
+    try:
+        v = _eval(_ast.parse(e, mode="eval"))
+    except ZeroDivisionError:
+        return "Échec : division par zéro."
+    except Exception as x:
+        return f"Échec du calcul ({x}). Utilise seulement des nombres, + - * / ** %, des parenthèses et sqrt, log, sin, cos, round."
+    if isinstance(v, float):
+        if v != v or v in (float("inf"), float("-inf")):
+            return "Échec : résultat non défini."
+        v = round(v, 10)
+        if v == int(v) and abs(v) < 1e15:
+            v = int(v)
+    return f"{expression.strip()} = {v}"
+
+
+# ---------------------------------------------------------------- lecture d'une page web
+def _hote_public(hote: str) -> bool:
+    try:
+        for info in _socket.getaddrinfo(hote, None):
+            a = _ip.ip_address(info[4][0])
+            if a.is_private or a.is_loopback or a.is_link_local or a.is_reserved or a.is_multicast:
+                return False
+        return True
+    except Exception:
+        return False
+
+
+def lire_page(url: str, max_car: int = 6000) -> str:
+    """Récupère le texte principal d'une page web publique (http/https), sans scripts ni menus."""
+    from urllib.parse import urlparse
+    u = (url or "").strip()
+    p = urlparse(u)
+    if p.scheme not in ("http", "https") or not p.hostname:
+        return "Échec : il faut une adresse complète qui commence par http:// ou https://."
+    if not _hote_public(p.hostname):
+        return "Échec : cette adresse n'est pas une page publique."
+    try:
+        r = requests.get(u, timeout=12, headers={"User-Agent": "Mozilla/5.0 (B.AI lecteur)"}, allow_redirects=True, stream=True)
+        if not _hote_public(urlparse(r.url).hostname or ""):
+            return "Échec : la page redirige vers une adresse non publique."
+        brut = r.raw.read(1_500_000, decode_content=True)
+    except Exception as x:
+        return f"Échec : la page ne répond pas ({type(x).__name__})."
+    if r.status_code >= 400:
+        return f"Échec : la page renvoie l'erreur {r.status_code}."
+    typ = r.headers.get("content-type", "")
+    if "pdf" in typ:
+        try:
+            from pypdf import PdfReader
+            t = "\n".join((pg.extract_text() or "") for pg in PdfReader(io.BytesIO(brut)).pages[:15])
+        except Exception:
+            return "Échec : PDF illisible."
+        titre = u
+    else:
+        h = brut.decode(r.encoding or "utf-8", errors="replace")
+        m = re.search(r"<title[^>]*>(.*?)</title>", h, re.S | re.I)
+        titre = html.unescape(re.sub(r"\s+", " ", m.group(1)).strip()) if m else u
+        h = re.sub(r"(?is)<(script|style|noscript|svg|nav|footer|header|form|aside)\b.*?</\1>", " ", h)
+        h = re.sub(r"(?i)<br\s*/?>|</(p|div|li|h[1-6]|tr|section|article)>", "\n", h)
+        t = html.unescape(re.sub(r"<[^>]+>", " ", h))
+    t = re.sub(r"[ \t\r\f\v]+", " ", t)
+    t = "\n".join(l.strip() for l in t.split("\n") if len(l.strip()) > 2)
+    t, _ = masquer_secrets(t)
+    if len(t) < 80:
+        return "Échec : la page ne contient presque pas de texte lisible (elle demande peut-être une connexion)."
+    coupe = " […] (page tronquée)" if len(t) > max_car else ""
+    return f"Page « {titre[:120]} » ({u})\n\n{t[:max_car]}{coupe}"

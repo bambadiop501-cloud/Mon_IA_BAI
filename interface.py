@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import html
 import io
+import json
 import os
 import random
 import time
@@ -235,8 +236,29 @@ with st.sidebar:
                 st.rerun()
         else:
             st.caption("Rien pour l'instant. Dis-lui par exemple « retiens que je suis en terminale ». "
-                       "Cette mémoire reste propre à toi et s'efface quand tu fermes la page.")
-    st.caption(f"{cerveau.NOM} 3.0 · {MODELE if not reflechir else MODELE_FORT}")
+                       "Cette mémoire reste propre à toi : garde-la avec le bouton « Sauvegarder » ci-dessous.")
+        # sauvegarde personnelle : un petit fichier que la personne garde et recharge à sa prochaine visite
+        sauvegarde = {"app": "B.AI", "version": 1, "memoire": S.memoire[-15:], "discussions": [
+            {"titre": d["titre"], "messages": [{"role": x["role"], "content": x["content"]} for x in d["messages"] if not x.get("erreur")]}
+            for d in ([{"titre": titre_discussion(S.messages), "messages": S.messages}] if S.messages else []) + S.discussions][:MAX_DISCUSSIONS]}
+        st.download_button("💾 Sauvegarder mémoire et discussions", json.dumps(sauvegarde, ensure_ascii=False, indent=1),
+                           file_name="bai-sauvegarde.json", mime="application/json", use_container_width=True)
+        fichier_sauv = st.file_uploader("Reprendre une sauvegarde", type=["json"], key="reprise", label_visibility="collapsed")
+        if fichier_sauv is not None and S.get("reprise_id") != fichier_sauv.file_id:
+            S.reprise_id = fichier_sauv.file_id
+            try:
+                d = json.loads(fichier_sauv.getvalue().decode("utf-8")[:2_000_000])
+                assert d.get("app") == "B.AI"
+                S.memoire = [str(f)[:200] for f in d.get("memoire", []) if str(f).strip()][-15:]
+                S.discussions = [{"titre": str(x.get("titre", "Discussion"))[:60], "galerie": [],
+                                  "messages": [{"role": m["role"], "content": str(m["content"])}
+                                               for m in x.get("messages", []) if m.get("role") in ("user", "assistant")]}
+                                 for x in d.get("discussions", [])][:MAX_DISCUSSIONS]
+                st.toast("Sauvegarde reprise : B.AI se souvient de toi.", icon="🧠")
+                st.rerun()
+            except Exception:
+                st.error("Ce fichier n'est pas une sauvegarde de B.AI.")
+    st.caption(f"{cerveau.NOM} 3.1 · {MODELE if not reflechir else MODELE_FORT}")
 
 
 # ---------------------------------------------------------------- affichage d'un message
@@ -279,6 +301,18 @@ def afficher_pieces(pieces: list, prefixe: str, dernier: bool) -> None:
                                key=f"{prefixe}-f-{j}", type="primary", use_container_width=True)
 
 
+def afficher_plan(plan: dict) -> None:
+    """Plan de travail de B.AI : étapes cochées au fur et à mesure."""
+    etapes, faites = plan.get("etapes", []), plan.get("faites", 0)
+    if not etapes:
+        return
+    with st.container(border=True):
+        st.markdown(f"**🗺️ Plan de travail** · {faites}/{len(etapes)}" + (f" — {plan['objectif']}" if plan.get("objectif") else ""))
+        st.progress(faites / len(etapes))
+        for k, e in enumerate(etapes):
+            st.markdown(("✅ ~~" + e + "~~") if k < faites else ("▶️ **" + e + "**" if k == faites else "⬜ " + e))
+
+
 def choisir_suite(cle: str, choix: dict) -> None:
     """Pastille touchée sous la dernière réponse : régénérer ou poser la question proposée."""
     valeur = st.session_state.get(cle)
@@ -292,6 +326,8 @@ def afficher_message(i: int, m: dict, dernier: bool) -> None:
             with st.expander(f"🛠️ {len(m['etapes'])} outil{'s' if len(m['etapes']) > 1 else ''} utilisé{'s' if len(m['etapes']) > 1 else ''}"):
                 for e in m["etapes"]:
                     st.caption(e)
+        if m.get("plan"):
+            afficher_plan(m["plan"])
         if m.get("photo"):
             st.image(m["photo"], width=220)
         if m.get("erreur"):
@@ -441,6 +477,6 @@ if texte and CLE:
         elif not reponse.strip():
             reponse = "Voilà !" if tour.pieces else "Je n'ai pas de réponse cette fois. Tu peux reformuler ?"
     S.messages.append({"role": "assistant", "content": reponse.strip(), "pieces": tour.pieces, "erreur": erreur,
-                       "etapes": tour.etapes, "sources": tour.sources, "suggestions": tour.suggestions,
+                       "etapes": tour.etapes, "sources": tour.sources, "suggestions": tour.suggestions, "plan": tour.plan,
                        "duree": round(time.time() - debut)})
     st.rerun()  # réaffiche proprement : étapes, sources, images, boutons et menu à jour

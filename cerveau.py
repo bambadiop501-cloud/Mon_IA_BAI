@@ -18,7 +18,7 @@ import budget
 import outils
 
 NOM = "B.AI"
-MAX_TOURS_OUTILS = 5
+MAX_TOURS_OUTILS = 8  # assez pour un travail en plusieurs étapes (plan, recherche, lecture, calcul, fichier)
 MAX_HISTORIQUE = 24  # messages gardés pour le contexte
 MAX_ILLUSTRATIONS = 6
 SUGG = ">>>"  # ligne finale de la réponse : >>> question 1 | question 2 | question 3
@@ -82,13 +82,32 @@ OUTILS = [
                 "required": ["titre", "points"]}}},
             "required": ["titre", "diapos"]}}},
     {"type": "function", "function": {
+        "name": "calculer", "description": "Calcule exactement une expression mathématique (budget, moyenne, pourcentage, physique). "
+                                           "Utilise-le pour tout calcul de plus d'une opération au lieu de calculer de tête.",
+        "parameters": {"type": "object", "properties": {"expression": {"type": "string",
+            "description": "Ex. (12*3 + 14*2)/5, 15% * 80000, sqrt(2)*9.81, round(2/3, 2)"}}, "required": ["expression"]}}},
+    {"type": "function", "function": {
+        "name": "lire_page", "description": "Lit le texte d'une page web précise (adresse donnée par la personne ou trouvée par recherche_web) "
+                                            "pour vérifier un détail : dates, conditions, frais, programme.",
+        "parameters": {"type": "object", "properties": {"url": {"type": "string", "description": "Adresse complète en https://"}},
+                       "required": ["url"]}}},
+    {"type": "function", "function": {
+        "name": "plan_de_travail", "description": "Pour une demande en plusieurs étapes (projet, dossier, recherche + document, plan de révision), "
+                                                  "affiche ton plan de travail puis mets-le à jour au fil des étapes. La personne voit la progression.",
+        "parameters": {"type": "object", "properties": {
+            "objectif": {"type": "string", "description": "Résultat attendu, en une phrase"},
+            "etapes": {"type": "array", "items": {"type": "string"}, "description": "3 à 7 étapes courtes, dans l'ordre"},
+            "faites": {"type": "integer", "description": "Nombre d'étapes terminées ET vérifiées (0 au début)"}},
+            "required": ["etapes", "faites"]}}},
+    {"type": "function", "function": {
         "name": "retenir", "description": "Retient une information utile sur la personne pour la suite de la discussion (prénom, études, ville, projet). Seulement si elle le dit ou le demande.",
         "parameters": {"type": "object", "properties": {"fait": {"type": "string", "description": "Une phrase courte"}},
                        "required": ["fait"]}}},
 ]
 
 ETIQUETTES = {"meteo": "🌤️ Météo", "heure": "🕒 Heure", "recherche_web": "🔍 Recherche web", "creer_image": "🎨 Image IA",
-              "photo_reelle": "📷 Photo libre", "creer_pdf": "📄 PDF", "creer_powerpoint": "📊 PowerPoint", "retenir": "🧠 Mémoire"}
+              "photo_reelle": "📷 Photo libre", "creer_pdf": "📄 PDF", "creer_powerpoint": "📊 PowerPoint", "retenir": "🧠 Mémoire",
+              "calculer": "🧮 Calcul", "lire_page": "🌐 Lecture de page", "plan_de_travail": "🗺️ Plan de travail"}
 
 
 @dataclass
@@ -102,6 +121,7 @@ class Tour:
     suggestions: list = field(default_factory=list)
     cout: int = 0  # coût réel du tour, en micro-dollars (tokens envoyés, en cache et produits)
     echecs: dict = field(default_factory=dict)  # échecs par outil pendant ce tour (évite les boucles d'essais)
+    plan: dict = field(default_factory=dict)  # {"objectif", "etapes", "faites"} : plan de travail affiché à la personne
 
 
 def consignes(memoire: list[str], document: str = "", nom_document: str = "", galerie: list | None = None,
@@ -127,7 +147,10 @@ Ton domaine : l'éducation
 - Pour une explication de cours, une méthode ou un plan d'action, tu peux aller jusqu'à 250 mots.
 
 Tes outils
-- Tu as de vrais outils : météo, heure, recherche web, image IA, photo libre, PDF, PowerPoint, mémoire. Utilise-les dès qu'ils servent la demande.
+- Tu as de vrais outils : météo, heure, recherche web, lecture de page, calcul exact, plan de travail, image IA, photo libre, PDF, PowerPoint, mémoire. Utilise-les dès qu'ils servent la demande.
+- Calculs : dès qu'il y a plus d'une opération (moyenne, budget, pourcentage, conversion), utilise calculer, puis donne le résultat.
+- Vérifier : quand une information compte (date, frais, condition d'admission), lis la page de la source avec lire_page au lieu de te fier au seul extrait.
+- Demande complexe (projet, dossier, recherche puis document, plan sur plusieurs semaines) : commence par plan_de_travail (3 à 7 étapes), fais les étapes une par une, vérifie chaque résultat, mets le plan à jour. Ne déclare jamais une tâche terminée sans avoir vérifié son résultat. Pour une question simple, pas de plan.
 - Pour un fichier ou une image, appelle toujours l'outil : ne dis jamais qu'un fichier est prêt si l'outil n'a pas répondu qu'il l'est.
 - Si un outil échoue, dis-le simplement et propose une autre solution.
 - Après une recherche web, appuie-toi sur les sources et cite chaque information avec le numéro de sa source entre crochets, par exemple [1] (seules les sources citées s'affichent sous ta réponse).
@@ -292,6 +315,30 @@ def executer(nom: str, args: dict, tour: Tour) -> str:
             manque = len(specs) - ok
             return (f"PowerPoint de {len(diapos) + 1} diapositives créé, avec {ok} illustration(s) : le bouton de téléchargement est sous ta réponse."
                     + (f" {manque} illustration(s) n'ont pas pu être obtenues (services d'images saturés) : dis-le en une phrase." if manque > 0 else ""))
+        if nom == "calculer":
+            return outils.calculer(str(args.get("expression", "")))
+        if nom == "lire_page":
+            url = str(args.get("url", "")).strip()
+            r = outils.lire_page(url)
+            if not r.startswith("Échec"):
+                n = len(tour.sources) + 1
+                titre = r.split("»")[0].replace("Page «", "").strip()[:120] or url
+                tour.sources.append({"n": n, "titre": titre, "url": url})
+                return f"[{n}] " + r + f"\n\n(Cite cette page avec [{n}].)"
+            return r
+        if nom == "plan_de_travail":
+            etapes = [str(e).strip()[:120] for e in (args.get("etapes") or []) if str(e).strip()][:8]
+            if not etapes:
+                return "Échec : donne au moins une étape."
+            try:
+                faites = max(0, min(int(args.get("faites", 0)), len(etapes)))
+            except (TypeError, ValueError):
+                faites = 0
+            tour.plan = {"objectif": str(args.get("objectif", tour.plan.get("objectif", "")))[:160], "etapes": etapes, "faites": faites}
+            if faites >= len(etapes):
+                return "Plan terminé et affiché. Fais un bilan court : ce qui est fait, ce qui reste éventuellement à la personne."
+            return (f"Plan affiché ({faites}/{len(etapes)}). Étape suivante : « {etapes[faites]} ». Fais-la, vérifie le résultat, "
+                    "puis rappelle plan_de_travail avec faites augmenté.")
         if nom == "retenir":
             fait = str(args.get("fait", "")).strip()[:200]
             if fait and fait not in tour.memoire:
