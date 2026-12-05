@@ -697,8 +697,8 @@ html.eco .tilt{transform:none!important}
 html.lite{--glass:var(--surface);--glass-2:var(--surface-2)}
 html.lite :is(.composer,.glass,.tbtn,.avatar,.sheet,.hpill,.hcard,nav.tabs,.cue,.sheet-bg){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 
-#app{position:relative;z-index:1;max-width:var(--appmax);margin:0 auto;display:flex;flex-direction:column;gap:30px;padding-top:8px;view-transition-name:app}
-#app>.card{content-visibility:auto;contain-intrinsic-size:auto 340px}
+:is(#app,#peek){position:relative;z-index:1;max-width:var(--appmax);margin:0 auto;display:flex;flex-direction:column;gap:30px;padding-top:8px;view-transition-name:app}
+:is(#app,#peek)>.card{content-visibility:auto;contain-intrinsic-size:auto 340px}
 h1,h2,h3,p{margin:0}
 h1,h2{font-family:var(--f-script);font-weight:600;letter-spacing:0;text-wrap:balance}
 h2{font-size:1.72rem;line-height:1.08}
@@ -759,8 +759,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
   mask:var(--m-top) top/100% 30px no-repeat,linear-gradient(#000 0 0) center/100% calc(100% - 56px) no-repeat,var(--m-bot) bottom/100% 30px no-repeat}
 .card::before{z-index:-1;background:var(--cbg)}
 .card::after{z-index:-2;background:var(--cshadow);transform:translate(6px,8px)}
-#app>.card:nth-of-type(3n+2),.pbody>.card:nth-of-type(3n+2){--m-top:var(--t2);--m-bot:var(--b2)}
-#app>.card:nth-of-type(3n){--m-top:var(--t3);--m-bot:var(--b3)}
+:is(#app,#peek)>.card:nth-of-type(3n+2),.pbody>.card:nth-of-type(3n+2){--m-top:var(--t2);--m-bot:var(--b2)}
+:is(#app,#peek)>.card:nth-of-type(3n){--m-top:var(--t3);--m-bot:var(--b3)}
 .card.flat{background:none}
 .card .head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 /* couleurs de bloc */
@@ -986,7 +986,7 @@ textarea{resize:vertical;min-height:96px}
 .delta.down{color:var(--bad)}
 .pills.sm{gap:6px}
 .pills.sm .chipbtn{padding:7px 13px;font-size:.82rem}
-:is(#app,#sheet):not([data-fresh]) :is(.lc .draw,.bc .grp,.ring .arc,.donut .sweep,.radar .rad,.bar i){animation:none}
+:is(:is(#app,#peek),#sheet):not([data-fresh]) :is(.lc .draw,.bc .grp,.ring .arc,.donut .sweep,.radar .rad,.bar i){animation:none}
 .lc .xh{stroke:var(--line-2);stroke-width:1;opacity:0;transition:opacity .15s}
 .lc .hd{opacity:0;transition:opacity .15s}
 .lcw.on .xh,.lcw.on .hd{opacity:1}
@@ -1201,7 +1201,7 @@ nav.tabs .ind.morph{animation:lgMorph .62s cubic-bezier(.3,1.35,.45,1)}
 @keyframes vtOut{to{opacity:0;transform:translate3d(calc(var(--vt,1) * -14px),0,0)}}
 @keyframes vtIn{from{opacity:0;transform:translate3d(calc(var(--vt,1) * 18px),0,0)}}
 @supports (animation-timeline: view()){
-  #app>.card,#app>.tiles-w .tile{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+  :is(#app,#peek)>.card,:is(#app,#peek)>.tiles-w .tile{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
   @keyframes rise{from{opacity:.15;transform:translateY(34px) scale(.97)}}
 }
 
@@ -1223,8 +1223,8 @@ nav.tabs .ind.morph{animation:lgMorph .62s cubic-bezier(.3,1.35,.45,1)}
 @media (min-width:1100px){
   body{--appmax:1040px}
   body.hasnav{--padL:152px;--padR:56px;padding-bottom:56px}
-  #app{gap:38px}
-  #app[data-tab=chat],#app[data-tab=test],#app[data-tab$=-run]{max-width:820px}
+  :is(#app,#peek){gap:38px}
+  :is(#app,#peek)[data-tab=chat],:is(#app,#peek)[data-tab=test],:is(#app,#peek)[data-tab$=-run]{max-width:820px}
   .hero .stage{min-height:100vh}
   .stage .sin{padding-bottom:110px}
   .wordmark{font-size:8.4rem;margin-top:36px}
@@ -1236,10 +1236,10 @@ nav.tabs .ind.morph{animation:lgMorph .62s cubic-bezier(.3,1.35,.45,1)}
   .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:34px 28px}
   .tiles>.tile:nth-child(3n+2){margin:0}
   .tiles>.tile:nth-child(even){margin-top:44px;margin-bottom:-44px}
-  :is(#app[data-tab=home],#app[data-tab=quiz],#app[data-tab=profil]) .tiles{grid-template-columns:repeat(3,minmax(0,1fr));max-width:860px}
-  :is(#app[data-tab=home],#app[data-tab=quiz],#app[data-tab=profil]) .tiles>.tile:nth-child(n){margin:0}
-  :is(#app[data-tab=home],#app[data-tab=quiz],#app[data-tab=profil]) .tiles>.tile:nth-child(3n+2){margin-top:48px;margin-bottom:-48px}
-  #app>.ptitle{padding-top:18px}
+  :is(:is(#app,#peek)[data-tab=home],:is(#app,#peek)[data-tab=quiz],:is(#app,#peek)[data-tab=profil]) .tiles{grid-template-columns:repeat(3,minmax(0,1fr));max-width:860px}
+  :is(:is(#app,#peek)[data-tab=home],:is(#app,#peek)[data-tab=quiz],:is(#app,#peek)[data-tab=profil]) .tiles>.tile:nth-child(n){margin:0}
+  :is(:is(#app,#peek)[data-tab=home],:is(#app,#peek)[data-tab=quiz],:is(#app,#peek)[data-tab=profil]) .tiles>.tile:nth-child(3n+2){margin-top:48px;margin-bottom:-48px}
+  :is(#app,#peek)>.ptitle{padding-top:18px}
   nav.tabs{left:24px;top:50%;bottom:auto;transform:translateY(-50%);width:76px;padding:8px;border-radius:40px}
   nav.tabs .in{grid-template-columns:1fr;gap:8px}
   nav.tabs .ind{width:auto;right:0;bottom:auto;height:calc((100% - 32px)/5);transform:translateY(calc(var(--i,0) * (100% + 8px)));border-radius:46% 54% 50% 50%/52% 46% 54% 48%}
@@ -1288,6 +1288,9 @@ h2.qh{font-family:var(--f-body);font-weight:700;line-height:1.3}
 :root[data-theme="dark"] .mini.file{background:#FEF0D5;color:#012F49}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mini.file{background:#FEF0D5;color:#012F49}}
 .lite .baiav svg{animation:none!important}
+
+#peek{position:fixed!important;top:0;margin:0!important;z-index:0;overflow:hidden;pointer-events:none;will-change:transform;view-transition-name:none!important;height:100vh;box-sizing:border-box}
+#app.dragging,#peek{transition:none}
 </style>
 
 <div id="bg" aria-hidden="true"><svg class="tb ta" viewBox="0 0 320 200"><path pathLength="1" d="M24 150C40 60 120 40 150 100S250 190 296 70"/></svg><svg class="tb tbb" viewBox="0 0 140 420"><path pathLength="1" d="M96 24C20 90 130 150 64 220S30 330 100 396"/></svg><svg class="tb tc" viewBox="0 0 220 190"><path pathLength="1" d="M28 60C90 10 190 30 184 104C178 168 96 170 100 112"/></svg><svg class="tb td" viewBox="0 0 260 150"><path pathLength="1" d="M24 110C60 30 120 30 140 80S210 140 236 50"/></svg><svg class="tb te" viewBox="0 0 200 120"><path pathLength="1" d="M24 92C50 26 150 22 176 92"/></svg><svg class="tb tf" viewBox="0 0 240 200"><path pathLength="1" d="M26 34C140 30 70 160 214 166"/></svg></div>
@@ -1741,6 +1744,18 @@ function langBar(){
   return '<div class="row" style="justify-content:flex-end;gap:6px;padding-top:8px"><button type="button" class="chipbtn'+(l==="fr"?" on":"")+'" data-act="set" data-k="lang" data-v="fr" lang="fr">Français</button><button type="button" class="chipbtn'+(l==="en"?" on":"")+'" data-act="set" data-k="lang" data-v="en" lang="en">English</button></div>';
 }
 var R_LAST=null,R_FT=0;
+/* le contenu complet d'un onglet (en-tête, titre, écran) */
+function viewHtml(t){
+  var keep=tab;tab=t;
+  try{
+  var body=({home:home,chat:chatScreen,fin:finScreen,quiz:quizScreen,profil:profilScreen,test:testScreen}[tab]||home)();
+  var run=!!(ui.quiz||ui.study||ui.test);
+  var TT={fin:[L("Ton <em>budget</em>","Your <em>budget</em>"),monthLabel(month())+" "+month().slice(0,4)],quiz:[L("Tes <em>révisions</em>","Your <em>revision</em>"),L("Un cours, un quiz, des fiches.","A course, a quiz, flashcards.")],profil:[L("Ton <em>profil</em>","Your <em>profile</em>"),""]};
+  var tt=!run&&TT[tab];
+  var h1=tab==="home"?"":tt?'<header class="ptitle"><h1>'+tt[0]+'</h1>'+(tt[1]?'<p>'+tt[1]+'</p>':'')+'</header>':'<h1 class="sr-only">'+({chat:"B.AI",fin:"Budget",quiz:L("Réviser","Revise"),profil:L("Profil","Profile"),test:L("Test d\'orientation","Guidance test")}[tab]||"My Futur")+"</h1>";
+  return (tab==="home"?"":header())+h1+shareBox()+body;
+  }finally{tab=keep;}
+}
 function render(){
   var snap=snapForms(),ff=!!ui.fresh;
   var rk=tab+"|"+(!S.profile.name?"ob":""),fr=false;if(rk!==R_LAST||ui.fresh){fr=true;R_LAST=rk;ui.fresh=false;app.setAttribute("data-fresh","");clearTimeout(R_FT);R_FT=setTimeout(function(){app.removeAttribute("data-fresh");},2000);}
@@ -1755,12 +1770,8 @@ function render(){
     app.innerHTML=langBar()+gate;app.removeAttribute("data-tab");document.body.classList.remove("hasnav");nav.hidden=true;document.documentElement.setAttribute("data-tab","ob");
     paintSheet(sh,oldK,oldSt,"",ff);restoreForms(snap);focusPending();return;
   }
-  var body=({home:home,chat:chatScreen,fin:finScreen,quiz:quizScreen,profil:profilScreen,test:testScreen}[tab]||home)();
   var run=!!(ui.quiz||ui.study||ui.test);
-  var TT={fin:[L("Ton <em>budget</em>","Your <em>budget</em>"),monthLabel(month())+" "+month().slice(0,4)],quiz:[L("Tes <em>révisions</em>","Your <em>revision</em>"),L("Un cours, un quiz, des fiches.","A course, a quiz, flashcards.")],profil:[L("Ton <em>profil</em>","Your <em>profile</em>"),""]};
-  var tt=!run&&TT[tab];
-  var h1=tab==="home"?"":tt?'<header class="ptitle"><h1>'+tt[0]+'</h1>'+(tt[1]?'<p>'+tt[1]+'</p>':'')+'</header>':'<h1 class="sr-only">'+({chat:"B.AI",fin:"Budget",quiz:L("Réviser","Revise"),profil:L("Profil","Profile"),test:L("Test d\'orientation","Guidance test")}[tab]||"My Futur")+"</h1>";
-  app.innerHTML=(tab==="home"?"":header())+h1+shareBox()+body;
+  app.innerHTML=viewHtml(tab);
   app.dataset.tab=tab+(run?"-run":"");
   document.documentElement.setAttribute("data-tab",tab==="test"?"home":tab);
   document.body.classList.add("hasnav");nav.hidden=false;
@@ -3374,12 +3385,26 @@ function setTab(t){if(t!==tab&&ui.speakId&&ui.tts){try{ui.tts.stop();}catch(e){}
   function go(){tab=t;ui.sheet=null;try{localStorage.setItem("myfutur.tab",t);}catch(e){}ui.err="";render();window.scrollTo(0,0);if(t==="chat")scrollEnd();}
   if(changed&&!reduced()&&document.startViewTransition){document.documentElement.style.setProperty("--vt",dir);try{var vt=document.startViewTransition(go);[vt.ready,vt.finished,vt.updateCallbackDone].forEach(function(q){if(q&&q.catch)q.catch(function(){});});return;}catch(e){}}
   go();if(changed)entrance(dir);}
-/* glisser à gauche ou à droite pour changer d'onglet ; ignoré sur les bords (geste « retour » du téléphone), dans les champs et les zones qui défilent de côté */
+/* glisser comme sur Instagram : la page suit le doigt, la page voisine arrive à côté, puis tout se pose en douceur
+   (selon la vitesse du geste) ; en dessous du seuil, la page revient. Ignoré sur les bords (geste retour), dans un champ
+   en cours de saisie, une fenêtre ouverte, un graphique ou une zone qui défile déjà de côté. */
 (function(){
-  var x0=null,y0=0,t0=0;
+  var g=null,EASE_OUT="cubic-bezier(.22,.8,.25,1)";
   function sideScroll(el){for(;el&&el!==document.body;el=el.parentElement){var cs=getComputedStyle(el);if((cs.overflowX==="auto"||cs.overflowX==="scroll")&&el.scrollWidth>el.clientWidth+2)return true;}return false;}
+  function tbVars(t){var h=document.documentElement,old=h.getAttribute("data-tab"),o={};h.setAttribute("data-tab",t==="test"?"home":t);var cs=getComputedStyle(h);["--tb1","--tb2","--tb3","--tb4","--tb5","--tb6"].forEach(function(k){o[k]=cs.getPropertyValue(k);});if(old==null)h.removeAttribute("data-tab");else h.setAttribute("data-tab",old);return o;}
+  function makePeek(t){
+    var r=app.getBoundingClientRect(),p=document.createElement("main");
+    p.id="peek";p.setAttribute("aria-hidden","true");p.inert=true;p.dataset.tab=t;
+    p.style.left=r.left+"px";p.style.width=r.width+"px";p.style.paddingTop=(app.offsetTop)+"px";
+    p.style.background=getComputedStyle(document.body).backgroundColor||"";
+    var v=tbVars(t);Object.keys(v).forEach(function(k){if(v[k])p.style.setProperty(k,v[k]);});
+    try{p.innerHTML=viewHtml(t);}catch(e){p.innerHTML="";}
+    document.body.appendChild(p);return p;
+  }
+  function clear(){if(g&&g.peek)g.peek.remove();app.classList.remove("dragging");app.style.transition="";app.style.transform="";g=null;}
   document.addEventListener("touchstart",function(e){
-    x0=null;if(e.touches.length!==1||ui.sheet||ui.editSum||ui.busy)return;
+    if(g&&g.anim)return;g=null;
+    if(e.touches.length!==1||ui.sheet||ui.editSum||ui.busy||reduced())return;
     var nv=document.getElementById("nav");if(!nv||nv.hidden)return;
     var t=e.touches[0],el=e.target;
     if(t.clientX<28||t.clientX>innerWidth-28)return;
@@ -3387,16 +3412,42 @@ function setTab(t){if(t!==tab&&ui.speakId&&ui.tts){try{ui.tts.stop();}catch(e){}
     if(fld&&(fld===document.activeElement||fld.type==="range"))return;
     if(el.closest&&el.closest(".lcw,.sheet,.qmodal,[data-noswipe]"))return;
     if(sideScroll(el))return;
-    x0=t.clientX;y0=t.clientY;t0=Date.now();
+    g={x0:t.clientX,y0:t.clientY,lock:0,x:0,lx:t.clientX,lt:performance.now(),vx:0};
   },{passive:true});
-  document.addEventListener("touchend",function(e){
-    if(x0==null)return;var t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0,dt=Date.now()-t0;x0=null;
-    if(dt>800||Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8)return;
-    var i=TAB_ORDER.indexOf(tab==="test"?"home":tab);if(i<0)return;
-    var n=i+(dx<0?1:-1);if(n<0||n>=TAB_ORDER.length)return;
-    setTab(TAB_ORDER[n]);
-  },{passive:true});
-  document.addEventListener("touchcancel",function(){x0=null;},{passive:true});
+  document.addEventListener("touchmove",function(e){
+    if(!g||g.anim)return;var t=e.touches[0],dx=t.clientX-g.x0,dy=t.clientY-g.y0;
+    if(!g.lock){
+      if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){g=null;return;}   // défilement vertical : on laisse faire
+      if(Math.abs(dx)<10)return;
+      var i=TAB_ORDER.indexOf(tab==="test"?"home":tab);if(i<0){g=null;return;}
+      g.dir=dx<0?1:-1;g.to=TAB_ORDER[i+g.dir]||null;g.w=innerWidth;g.lock=1;
+      app.classList.add("dragging");app.style.transition="none";
+      if(g.to)g.peek=makePeek(g.to);
+    }
+    if(e.cancelable)e.preventDefault();
+    var now=performance.now(),dt=Math.max(1,now-g.lt);g.vx=0.75*g.vx+0.25*((t.clientX-g.lx)/dt);g.lx=t.clientX;g.lt=now;
+    var x=dx;if(!g.to||(g.dir>0?x>0:x<0))x=x*0.28;   // bord : résistance élastique
+    g.x=x;app.style.transform="translate3d("+x+"px,0,0)";
+    if(g.peek)g.peek.style.transform="translate3d("+(x+g.dir*g.w)+"px,0,0)";
+  },{passive:false});
+  function end(){
+    if(!g||!g.lock||g.anim){if(g&&!g.lock)g=null;return;}
+    var w=g.w,x=g.x,v=g.vx,go=!!g.to&&((-x*g.dir)>w*0.3||(v*-g.dir>0.45&&-x*g.dir>24));
+    var target=go?-g.dir*w:0,dist=Math.abs(target-x),sp=Math.max(Math.abs(v),0.9),dur=Math.round(Math.min(520,Math.max(260,dist/sp*1.6)));
+    g.anim=1;var tr="transform "+dur+"ms "+EASE_OUT;
+    app.style.transition=tr;app.style.transform="translate3d("+target+"px,0,0)";
+    if(g.peek){g.peek.style.transition=tr;g.peek.style.transform="translate3d("+(go?0:g.dir*w)+"px,0,0)";}
+    var to=g.to,done=false;
+    function fin(){if(done)return;done=true;
+      if(go){var keepY=0;if(t0)clearTimeout(t0);
+        tab=to;ui.sheet=null;try{localStorage.setItem("myfutur.tab",to);}catch(e){}ui.err="";
+        app.style.transition="none";app.style.transform="";render();window.scrollTo(0,keepY);if(to==="chat"&&typeof scrollEnd==="function")scrollEnd();}
+      clear();}
+    var t0=setTimeout(fin,dur+60);
+    app.addEventListener("transitionend",function h(ev){if(ev.target!==app)return;app.removeEventListener("transitionend",h);fin();});
+  }
+  document.addEventListener("touchend",end,{passive:true});
+  document.addEventListener("touchcancel",end,{passive:true});
 })();
 var SH_T=0;
 function closeSheet(){
