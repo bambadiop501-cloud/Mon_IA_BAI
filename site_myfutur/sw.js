@@ -1,5 +1,5 @@
 // My Futur : garde la page en cache pour qu'elle s'ouvre même sans connexion. L'assistant, lui, a besoin d'internet.
-const CACHE = "myfutur-v22";
+const CACHE = "myfutur-v23";
 const SHELL = ["/", "/js/docs.js?v=46", "/js/liq.js?v=48", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())); });

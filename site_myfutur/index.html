@@ -504,7 +504,7 @@
     var shown="";
     for(var round=0;round<6;round++){
       var deep=!!(window.MFDeep&&MFDeep.on());
-      var r=await post({device:dev,messages:msgs,tools:defs,stream:true,deep:deep},opts.signal);
+      var r=await post({device:dev,messages:msgs,tools:defs,stream:true,deep:deep,task:opts.task==="model3d"?"model3d":undefined},opts.signal);
       var out;
       try{out=await readStream(r,function(c){if(opts.onText){try{opts.onText({text:shown+c});}catch(e){}}});}
       catch(e){if(e&&e.name==="AbortError")throw err("cancelled");throw err("network");}
@@ -3282,7 +3282,7 @@ function cleanDiagram(d){
   return {title:String(d.title||"").trim().slice(0,80),kind:d.kind==="parts"?"parts":"steps",center:String(d.center||"").trim().slice(0,60),items:it};
 }
 function docsMod(){return lib("docs",["js/docs.js?v=46"]).then(function(){return window.MFDocs({L:L,LOC:LOC,S:S,fileName:fileName,lang:lang,lib:lib,libs:libs,month:month,saveFile:saveFile,toast:toast});});}
-function tpOpen(){lib("tp",["js/tp.js?v=53"]).then(function(){(window.__tp||(window.__tp=window.MFTP({L:L,esc:esc,toast:toast,lang:lang,langLine:langLine,S:S,saveFile:saveFile,fileName:fileName,reduced:reduced,ic:ic}))).open();}).catch(function(){toast(L("Connexion trop faible pour ouvrir TP & TD. Réessaie.","Connection too weak to open Labs. Try again."));});}
+function tpOpen(){lib("tp",["js/tp.js?v=54"]).then(function(){(window.__tp||(window.__tp=window.MFTP({L:L,esc:esc,toast:toast,lang:lang,langLine:langLine,S:S,saveFile:saveFile,fileName:fileName,reduced:reduced,ic:ic}))).open();}).catch(function(){toast(L("Connexion trop faible pour ouvrir TP & TD. Réessaie.","Connection too weak to open Labs. Try again."));});}
 async function makePdf(f){var m;try{m=await docsMod();}catch(e){toast(L("Connexion trop faible pour créer le PDF. Réessaie.","Connection too weak to create the PDF. Try again."));return;}return m.makePdf(f);}
 async function makeSlides(f){var m;try{m=await docsMod();}catch(e){toast(L("Connexion trop faible pour créer le PowerPoint. Réessaie.","Connection too weak to create the PowerPoint. Try again."));return;}return m.makeSlides(f);}
 
