@@ -1401,9 +1401,87 @@ html[dir=rtl],html[dir=rtl] body{overflow-x:hidden}
 [dir=rtl] .fab{right:auto;left:max(18px,calc(env(safe-area-inset-left,0px) + 18px))}
 [dir=rtl] .calh .flip{transform:none}[dir=rtl] .calh .icon-btn:last-child svg{transform:scaleX(-1)}
 [dir=rtl] .btn svg.i,[dir=rtl] .go svg.i{transform:scaleX(-1)}
+
+/* ===== v47 : une seule famille de formes, d'après les trois modèles =====
+   carré aux coins doux (squircle) : cartes, tuiles, blocs ; tache (blob) : pastilles d'icône, avatar ;
+   tache pleine + boucle tracée : décor du fond et emblème des titres. */
+:root{--rad:26px;--rad-s:18px;--blobm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M42 3C55 1 60 13 70 17C84 22 99 24 99 44C99 62 84 66 72 75C60 85 54 99 34 97C14 95 1 82 1 61C1 44 13 36 21 27C29 18 30 5 42 3Z'/%3E%3C/svg%3E")}
+@supports (corner-shape:squircle){:root{--rad:42px;--rad-s:28px}}
+.card::before,.card::after{-webkit-mask:none!important;mask:none!important;border-radius:var(--rad);corner-shape:squircle}
+.card{padding:22px 18px}
+.hcard,.next,.pista,.ob .stage,.portal.main,.cdown,.photo img,.foryou,.qfind{border-radius:var(--rad)!important;corner-shape:squircle}
+.opt,.ob .intro,.obv,.msg.ai,.frow{border-radius:var(--rad-s)!important;corner-shape:squircle}
+.avatar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border-radius:0!important;-webkit-mask:var(--blobm) center/100% 100% no-repeat;mask:var(--blobm) center/100% 100% no-repeat}
+/* tuiles : grille régulière, toutes la même forme, plus compactes */
+.tiles-w{gap:12px}
+h2.st{font-size:1.7rem;display:flex;align-items:center;gap:10px}
+h2.st::before{content:"";width:34px;height:25px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'%3E%3Cpath d='M12 12C18 6 28 7 34 9C40 11 46 8 52 10C58 13 58 22 56 30C54 38 46 41 38 38C32 36 24 38 16 36C8 34 6 26 7 20C8 16 9 14 12 12Z' fill='%23C11020' opacity='.9'/%3E%3Cpath d='M4 24C3 16 10 13 18 13C25 13 30 7 34 3C38 0 42 1 45 6C48 11 52 14 57 16C60 18 60 24 58 30C56 36 50 40 44 41C38 42 32 37 26 40C20 43 14 44 9 39C5 35 4 30 4 24Z' fill='none' stroke='%23012F49' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat}
+.tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;padding-bottom:6px}
+.tiles>.tile:nth-child(n){margin:0!important}
+.tile{aspect-ratio:auto;min-height:120px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border-radius:var(--rad);corner-shape:squircle;
+  background:var(--tbg);box-shadow:0 12px 26px -18px var(--cshadow),0 0 0 1px color-mix(in srgb,var(--tink) 8%,transparent) inset;transition:transform .45s var(--spring)}
+.tile::before,.tile::after{display:none!important}
+.tile .ico{position:static;width:40px;height:40px;border-radius:0;-webkit-mask:var(--blobm) center/100% 100% no-repeat;mask:var(--blobm) center/100% 100% no-repeat}
+.tile .txt{position:static;height:auto;width:100%;padding-right:40px;gap:3px}
+.tile .tl{font-size:clamp(1rem,10.5cqi,1.3rem);line-height:1.05;overflow-wrap:normal;word-break:normal;hyphens:manual}
+.tile .th{font-size:.8rem;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tile .go{position:absolute;left:auto;top:auto;right:12px;bottom:12px;width:34px;height:34px}
+[dir=rtl] .tile .go{right:auto;left:12px}[dir=rtl] .tile .txt{padding-right:0;padding-left:40px}
+@media (hover:hover){.tile:hover{transform:translateY(-2px)}}
+@media (min-width:768px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (min-width:1100px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+/* accueil : moins haut sur téléphone, bas arrondi au lieu de la vague */
+.hero .stage{-webkit-mask:none!important;mask:none!important;border-radius:0 0 var(--rad) var(--rad);corner-shape:squircle}
+@media (max-width:767px){
+  .hero .stage{min-height:0}
+  .stage .sin{padding-bottom:28px;gap:10px}
+  .wordmark{font-size:clamp(2.5rem,12.5vw,4rem);margin-top:6px}
+  .stage .spacer{min-height:14px;flex:0}
+  .stage .credit{bottom:6px}
+}
+/* en-tête : logo collé au nom, un seul menu vertical (langue, PRO, thème) */
+.brand{gap:8px}
+.top .tright{gap:8px;flex-wrap:nowrap;align-items:center}
+.hmw{position:relative}
+.hmb{width:auto!important;padding:0 10px 0 12px;border-radius:99px!important;display:flex!important;gap:4px;font:800 .78rem/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:.05em}
+.hmb svg.i{width:16px!important;height:16px!important;transform:rotate(90deg);transition:transform .3s var(--ease)}
+.hmb[aria-expanded=true] svg.i{transform:rotate(-90deg)}
+.hmb:hover{transform:none!important}
+.hmenu{position:absolute;top:calc(100% + 8px);right:0;z-index:40;display:flex;flex-direction:column;gap:4px;min-width:200px;padding:8px;
+  background:var(--sheet);color:var(--ink);border:1px solid var(--line-2);border-radius:var(--rad-s);corner-shape:squircle;box-shadow:var(--shadow)}
+[dir=rtl] .hmenu{right:auto;left:0}
+.hmenu button{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-radius:14px;color:inherit;font-weight:700;text-align:start;width:100%}
+.hmenu button span{flex:1}
+.hmenu button b{font-size:.72rem;letter-spacing:.06em;padding:3px 8px;border-radius:99px;background:var(--accent-wash);color:var(--accent-ink)}
+.hmenu button:hover,.hmenu button:focus-visible{background:var(--accent-wash)}
+.hmenu .pro b{background:#C11020;color:#FEF0D5}
+@media (max-width:430px){.top .avatar{width:40px;height:40px}.hmb{height:40px!important}}
+/* recherche rapide de l'accueil */
+.qfind{display:flex;flex-direction:column;gap:8px;padding:14px;background:var(--surface);border:1.5px solid var(--line-2)}
+.qfind label{font-weight:800;font-size:.95rem;display:flex;align-items:center;gap:8px}
+.qfind input,#sch-q{width:100%;min-height:46px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line-2);background:var(--field);color:var(--ink);font:inherit}
+.qres{display:flex;flex-direction:column;gap:6px}
+.qres:empty{display:none}
+.frow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;background:var(--cbg);border:1px solid var(--line);color:var(--ink);text-align:start}
+.frow .ico{width:34px;height:34px;flex:none;display:grid;place-items:center;background:var(--accent-wash);color:var(--accent-ink);-webkit-mask:var(--blobm) center/100% 100% no-repeat;mask:var(--blobm) center/100% 100% no-repeat}
+.frow .ico svg.i{width:18px;height:18px}
+.frow span.t{display:flex;flex-direction:column;min-width:0}
+.frow small{color:var(--muted);font-size:.78rem}
+.schtools{display:flex;flex-direction:column;gap:10px}
+#sch-res{display:flex;flex-direction:column;gap:12px}
+/* fond : tache pleine + boucle tracée (au lieu des six tubes) */
+#bg .tb{display:none!important}
+#bg .bl{position:absolute;display:block;overflow:visible}
+#bg .bl path{stroke-dasharray:none;animation:none}
+#bg .bl .f{fill:var(--tb2);stroke:none;opacity:.2}
+#bg .bl .o{fill:none;stroke:var(--tb3);stroke-width:3px;opacity:.55}
+#bg .bl1{top:-50px;right:-110px;width:min(78vw,440px);animation:fl1 19s ease-in-out infinite alternate}
+#bg .bl2{left:-130px;bottom:6vh;width:min(80vw,460px);animation:fl3 23s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){#bg .bl{animation:none}}
+.lite #bg .bl{animation:none}
 </style>
 
-<div id="bg" aria-hidden="true"><canvas id="gl3d"></canvas><div id="spot"></div><div id="fx"><i style="--x:8%;--y:22%;--d:0s">a²+b²=c²</i><i style="--x:72%;--y:14%;--d:-6s">E=mc²</i><i style="--x:18%;--y:64%;--d:-11s">∫ f(x)dx</i><i style="--x:80%;--y:56%;--d:-3s">H₂O</i><i style="--x:44%;--y:84%;--d:-15s">π ≈ 3,14</i><i style="--x:58%;--y:34%;--d:-8s">Δ = b²−4ac</i><i style="--x:6%;--y:88%;--d:-18s">sin²x+cos²x=1</i><i style="--x:86%;--y:90%;--d:-13s">6CO₂+6H₂O</i></div><svg class="tb ta" viewBox="0 0 320 200"><path pathLength="1" d="M24 150C40 60 120 40 150 100S250 190 296 70"/></svg><svg class="tb tbb" viewBox="0 0 140 420"><path pathLength="1" d="M96 24C20 90 130 150 64 220S30 330 100 396"/></svg><svg class="tb tc" viewBox="0 0 220 190"><path pathLength="1" d="M28 60C90 10 190 30 184 104C178 168 96 170 100 112"/></svg><svg class="tb td" viewBox="0 0 260 150"><path pathLength="1" d="M24 110C60 30 120 30 140 80S210 140 236 50"/></svg><svg class="tb te" viewBox="0 0 200 120"><path pathLength="1" d="M24 92C50 26 150 22 176 92"/></svg><svg class="tb tf" viewBox="0 0 240 200"><path pathLength="1" d="M26 34C140 30 70 160 214 166"/></svg></div>
+<div id="bg" aria-hidden="true"><svg class="bl bl1" viewBox="0 0 200 160"><path class="f" d="M30 40C50 22 80 22 100 30C118 36 130 30 150 28C172 26 182 40 184 62C186 84 182 110 160 128C142 142 120 136 100 122C82 110 60 112 40 110C20 108 12 90 12 72C12 58 18 50 30 40Z"/><path class="o" d="M20 70C14 52 30 44 50 44C70 44 86 30 100 14C112 2 124 4 136 18C148 32 158 40 176 48C194 56 196 70 192 90C188 110 178 126 166 132C150 136 140 130 126 132C112 134 104 160 88 158C74 156 66 136 52 128C38 120 26 112 20 70Z"/></svg><svg class="bl bl2" viewBox="0 0 200 160"><path class="f" d="M84 10C100 4 112 12 120 22C130 34 150 30 168 40C186 50 190 72 180 92C170 112 150 112 136 124C120 138 104 150 80 146C56 142 40 128 26 110C12 92 10 70 22 52C34 34 62 18 84 10Z"/><path class="o" d="M30 30C46 14 70 22 86 26C104 30 120 12 140 18C162 24 170 48 178 70C186 92 172 112 150 120C128 128 116 144 94 150C72 156 50 146 38 126C26 106 6 96 8 74C10 54 18 42 30 30Z"/></svg><canvas id="gl3d"></canvas><div id="spot"></div><div id="fx"><i style="--x:8%;--y:22%;--d:0s">a²+b²=c²</i><i style="--x:72%;--y:14%;--d:-6s">E=mc²</i><i style="--x:18%;--y:64%;--d:-11s">∫ f(x)dx</i><i style="--x:80%;--y:56%;--d:-3s">H₂O</i><i style="--x:44%;--y:84%;--d:-15s">π ≈ 3,14</i><i style="--x:58%;--y:34%;--d:-8s">Δ = b²−4ac</i><i style="--x:6%;--y:88%;--d:-18s">sin²x+cos²x=1</i><i style="--x:86%;--y:90%;--d:-13s">6CO₂+6H₂O</i></div><svg class="tb ta" viewBox="0 0 320 200"><path pathLength="1" d="M24 150C40 60 120 40 150 100S250 190 296 70"/></svg><svg class="tb tbb" viewBox="0 0 140 420"><path pathLength="1" d="M96 24C20 90 130 150 64 220S30 330 100 396"/></svg><svg class="tb tc" viewBox="0 0 220 190"><path pathLength="1" d="M28 60C90 10 190 30 184 104C178 168 96 170 100 112"/></svg><svg class="tb td" viewBox="0 0 260 150"><path pathLength="1" d="M24 110C60 30 120 30 140 80S210 140 236 50"/></svg><svg class="tb te" viewBox="0 0 200 120"><path pathLength="1" d="M24 92C50 26 150 22 176 92"/></svg><svg class="tb tf" viewBox="0 0 240 200"><path pathLength="1" d="M26 34C140 30 70 160 214 166"/></svg></div>
 <main id="app"></main>
 <nav class="tabs" id="nav" hidden aria-label="Navigation principale"></nav>
 <div id="toast" class="toast" role="status" hidden></div>
@@ -1578,7 +1656,7 @@ async function initCaps(){
 var LANGS=[["fr","Français","FR"],["en","English","EN"],["pt","Português","PT"],["es","Español","ES"],["wo","Wolof","WO"],["ar","العربية","AR"]];
 var LANG_EN={fr:"French",en:"English",pt:"Portuguese",es:"Spanish",wo:"Wolof (as spoken in Senegal, Latin alphabet)",ar:"Arabic (Modern Standard Arabic, simple)"};
 var LOC={fr:"fr-FR",en:"en-GB",pt:"pt-PT",es:"es-ES",wo:"fr-SN",ar:"ar-MA-u-nu-latn"};
-var TR={},TR_V="5",TR_P={};
+var TR={},TR_V="6",TR_P={};
 function lang(){var l=S.settings&&S.settings.lang;for(var i=0;i<LANGS.length;i++)if(LANGS[i][0]===l)return l;return "fr";}
 function loadTr(l){
   if(l==="fr"||l==="en"||TR[l]||TR_P[l]||location.protocol==="file:")return;
@@ -1682,7 +1760,7 @@ function errCopy(c){
     prompt_too_large:L("Le texte est trop long. Envoie un chapitre à la fois.","The text is too long. Send one chapter at a time."),
     refused:L("L'assistant ne peut pas répondre à cette demande. Reformule-la.","The assistant can't answer this request. Rephrase it."),
     maintenance:L("B.AI fait une pause technique. Reviens dans un moment : le reste de l'appli (test, budget, révisions) marche normalement.","B.AI is taking a short technical break. Come back soon: the rest of the app (test, budget, revision) works normally."),
-    quota:L("Tu as utilisé ton crédit gratuit du jour. Passe à B.AI Pro (bouton PRO en haut) ou reviens demain.","You've used today's free credit. Go Pro (PRO button at the top) or come back tomorrow."),
+    quota:L("Tu as utilisé ton crédit gratuit du jour. Passe à B.AI Pro (menu en haut, à côté de la langue) ou reviens demain.","You've used today's free credit. Go Pro (top menu, next to the language) or come back tomorrow."),
     pro_limit:L("Tu as atteint la limite Pro du jour. Elle revient demain.","You've reached today's Pro limit. It resets tomorrow."),
     busy:L("B.AI est très demandé en ce moment. Réessaie dans quelques minutes.","B.AI is very busy right now. Try again in a few minutes."),
     sampling_disabled:L("L'assistant n'est pas disponible sur ce compte.","The assistant isn't available on this account.")})[c]||(L("Ça n'a pas marché. Réessaie dans un instant.","That didn't work. Try again in a moment.")+(c?" ("+String(c).slice(0,40)+")":""));
@@ -1860,12 +1938,37 @@ function effDark(){
 }
 function numf(n){return nf(0).format(Math.round(n));}
 function header(photo){
-  var dark=effDark();
-  return '<div class="top'+(photo?' onphoto':'')+'"><div class="brand">'+logo(photo?40:38)+'<b>My Futur</b></div><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="tbtn langbtn" data-act="panel" data-k="lang" aria-label="'+lang().toUpperCase()+' – '+L("Langue","Language")+' : '+esc(LANGS.filter(function(x){return x[0]===lang();})[0][1])+'">'+ic("globe")+'<span class="lcode">'+lang().toUpperCase()+'</span></button><button class="tbtn mfpro" type="button" onclick="MFPro.open()" aria-label="B.AI Pro">PRO</button><button class="tbtn" data-act="theme" aria-label="'+(dark?L("Passer au thème clair","Switch to light theme"):L("Passer au thème sombre","Switch to dark theme"))+'">'+ic(dark?"sun":"moon")+'</button><button class="avatar" data-act="tab" data-tab="profil" aria-label="'+L("Mon profil","My profile")+'">'+esc((S.profile.name||"?").charAt(0).toUpperCase())+'</button></div></div>';
+  var dark=effDark(),lc=lang().toUpperCase(),ln=esc(LANGS.filter(function(x){return x[0]===lang();})[0][1]);
+  var menu=ui.hmenu?'<div class="hmenu" id="hmenu" role="menu" aria-label="'+L("Réglages rapides","Quick settings")+'">'+
+    '<button type="button" role="menuitem" data-act="panel" data-k="lang">'+ic("globe")+'<span>'+L("Langue","Language")+'</span><b>'+lc+'</b></button>'+
+    (window.MFPro?'<button type="button" role="menuitem" class="pro" onclick="MFPro.open()">'+ic("sparkle")+'<span>B.AI Pro</span><b>PRO</b></button>':'')+
+    '<button type="button" role="menuitem" data-act="theme">'+ic(dark?"sun":"moon")+'<span>'+(dark?L("Thème clair","Light theme"):L("Thème sombre","Dark theme"))+'</span></button></div>':'';
+  return '<div class="top'+(photo?' onphoto':'')+'"><div class="brand">'+logo(photo?36:34)+'<b>My Futur</b></div><div class="row tright">'+
+   '<div class="hmw"><button type="button" class="tbtn hmb" data-act="hmenu" aria-haspopup="menu" aria-expanded="'+(!!ui.hmenu)+'" aria-label="'+lc+' – '+L("Langue, thème et PRO","Language, theme and PRO")+' ('+ln+')">'+'<span class="lcode">'+lc+'</span>'+ic("chev")+'</button>'+menu+'</div>'+
+   '<button class="avatar" data-act="tab" data-tab="profil" aria-label="'+L("Mon profil","My profile")+'">'+esc((S.profile.name||"?").charAt(0).toUpperCase())+'</button></div></div>';
 }
 function langPills(cls,short){var l=lang();return '<div class="pills langs'+(cls?" "+cls:"")+'" role="group" aria-label="Langue / Language">'+LANGS.map(function(x){return '<button type="button" class="chipbtn'+(l===x[0]?" on":"")+'" data-act="set" data-k="lang" data-v="'+x[0]+'" lang="'+x[0]+'" aria-pressed="'+(l===x[0])+'"'+(short?' aria-label="'+x[2]+' – '+x[1]+'" title="'+x[1]+'"':'')+'>'+(short?x[2]:x[1])+'</button>';}).join("")+'</div>';}
 function langBar(){return '<div class="row langbar" style="justify-content:flex-end;padding-top:8px">'+langPills("",1)+'</div>';}
 var R_LAST=null,R_FT=0;
+/* v47 : menu vertical de l'en-tête (fermeture), recherches en direct */
+document.addEventListener("click",function(e){if(ui.hmenu&&!(e.target.closest&&e.target.closest(".hmw"))){ui.hmenu=false;render();}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&ui.hmenu){ui.hmenu=false;render();var b=document.querySelector(".hmb");if(b)b.focus();}});
+document.addEventListener("input",function(e){var t=e.target;if(!t)return;
+  if(t.id==="qfind"){var r=document.getElementById("qfind-res");if(r)r.innerHTML=findHtml(t.value);}
+  else if(t.id==="sch-q"){ui.schQ=t.value;var r2=document.getElementById("sch-res");if(r2)r2.innerHTML=schResults();}});
+function nrm(x){return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’'`-]/g," ");}
+var TABN={home:["Accueil","Home"],fin:["Budget","Budget"],quiz:["Réviser","Revise"],profil:["Profil","Profile"]};
+function findIndex(){var out=[],seen={};["home","fin","quiz","profil"].forEach(function(tb){var h="";try{h=viewHtml(tb);}catch(e){}
+  var re=/<button type="button" class="tile t-\w+" id="tile-([\w-]+)" ([^>]*)><span class="ico">([\s\S]*?)<\/span><span class="txt"><span class="tl">([\s\S]*?)<\/span><span class="th">([\s\S]*?)<\/span>/g,m;
+  while((m=re.exec(h))){if(seen[m[1]])continue;seen[m[1]]=1;var lab=m[4].replace(/<[^>]+>/g,""),hint=m[5].replace(/<[^>]+>/g,"");out.push({k:m[1],a:m[2],ic:m[3],l:lab,h:hint,tb:tb,s:nrm(lab+" "+hint+" "+m[1])});}});return out;}
+function findHtml(q){q=nrm(q).trim();if(q.length<2)return "";var idx=findIndex(),w=q.split(/\s+/);
+  var hit=idx.filter(function(o){return w.every(function(x){return o.s.indexOf(x)>=0;});}).slice(0,6);
+  var sch=ECOLES.filter(function(e){var t=nrm(e.n+" "+e.v+" "+e.c);return w.every(function(x){return t.indexOf(x)>=0;});}).slice(0,5);
+  var h=hit.map(function(o){return '<button type="button" class="frow" '+o.a+'><span class="ico">'+o.ic+'</span><span class="t"><b>'+esc(o.l)+'</b><small>'+esc(L(TABN[o.tb][0],TABN[o.tb][1]))+(o.h?' · '+esc(o.h):'')+'</small></span></button>';}).join("")+
+   sch.map(function(e){return '<button type="button" class="frow" data-act="schfind" data-q="'+esc(e.n)+'"><span class="ico">'+ic("cap")+'</span><span class="t"><b>'+esc(e.n)+'</b><small>'+esc(e.v)+', '+esc(e.c)+' · '+esc(L((SCH_T[e.t]||SCH_T.pub)[0],(SCH_T[e.t]||SCH_T.pub)[1]))+'</small></span></button>';}).join("");
+  return h||'<p class="small muted">'+L("Rien trouvé. Essaie un autre mot, ou demande à B.AI.","Nothing found. Try another word, or ask B.AI.")+'</p><button type="button" class="btn line sm" data-act="tab" data-tab="chat">'+ic("chat")+L("Demander à B.AI","Ask B.AI")+'</button>';}
+function qfindBox(){return '<div class="qfind wide" role="search"><label for="qfind">'+ic("search")+L("Que cherches-tu ?","What are you looking for?")+'</label><input id="qfind" type="search" autocomplete="off" enterkeyhint="search" placeholder="'+L("ex. bourse, calendrier, Euromed, budget","e.g. scholarship, calendar, Euromed, budget")+'"><div class="qres" id="qfind-res" aria-live="polite"></div></div>';}
+
 /* le contenu complet d'un onglet (en-tête, titre, écran) */
 function viewHtml(t){
   var keep=tab;tab=t;
@@ -2367,7 +2470,7 @@ var ECOLES=[
  {c:"Maroc",n:"OFPPT, formation professionnelle",v:"Tout le pays",u:"https://www.ofppt.ma",t:"court",d:["pro","ingenierie","gestion","com"],x:["Techniciens et techniciens spécialisés, de nombreuses filières.","Technician programmes in many fields."]}
 ];
 var ABROAD_C=["France","Belgique","Suisse","Canada","Allemagne","Royaume-Uni","États-Unis","Chine","Turquie"];
-var SCH_T={pub:["Public","Public"],priv:["Privé reconnu","Recognised private"],dist:["À distance","Online"],court:["Formation courte","Short course"]};
+var SCH_T={pub:["Public","Public"],priv:["Privé","Private"],dist:["À distance","Online"],court:["Formation courte","Short course"]};
 function schoolsFor(c){var k=normC(c);if(!k)return [];if(C_ALIAS[k])k=normC(C_ALIAS[k]);return ECOLES.filter(function(e){return normC(e.c)===k;});}
 function domsForTypes(){var out=[];topTypes().forEach(function(k){(TYPE_DOM[k]||[]).forEach(function(d){if(out.indexOf(d)<0)out.push(d);});});return out;}
 function domFor(txt){
@@ -2375,13 +2478,21 @@ function domFor(txt){
   for(var i=0;i<m.length;i++)if(m[i][1].test(t))return m[i][0];
   return null;
 }
-function schoolRow(e,why){
+function schoolRow(e,why,showC){
   var tag=SCH_T[e.t]||SCH_T.pub;
-  return '<div class="portal sch"><div class="t"><span class="eyebrow">'+esc(e.v)+' · '+esc(L(tag[0],tag[1]))+'</span><b>'+esc(e.n)+'</b>'+
+  return '<div class="portal sch"><div class="t"><span class="eyebrow">'+esc(e.v)+(showC?', '+esc(e.c):'')+' · '+esc(L(tag[0],tag[1]))+'</span><b>'+esc(e.n)+'</b>'+
    (e.x?'<small>'+esc(L(e.x[0],e.x[1]))+'</small>':'')+
-   '<small>'+e.d.map(function(d){return why&&why.indexOf(d)>=0?'<b class="match">'+esc(L(DOMS[d][0],DOMS[d][1]))+'</b>':esc(L(DOMS[d][0],DOMS[d][1]));}).join(" · ")+'</small>'+(e.u?'<span class="host">'+esc(e.u.replace(/^https:\/\/(www\.)?/,""))+'</span>':'<small class="muted">'+L("Pas encore de site vérifié : demande l'adresse à ton lycée.","No verified website yet: ask your school.")+'</small>')+'</div>'+
+   '<small>'+e.d.map(function(d){return why&&why.indexOf(d)>=0?'<b class="match">'+esc(L(DOMS[d][0],DOMS[d][1]))+'</b>':esc(L(DOMS[d][0],DOMS[d][1]));}).join(" · ")+'</small>'+(e.u?'<span class="host">'+esc(e.u.replace(/^https:\/\/(www\.)?/,"").split("/")[0])+'</span>':'<small class="muted">'+L("Pas encore de site vérifié : demande l'adresse à ton lycée.","No verified website yet: ask your school.")+'</small>')+'</div>'+
    (e.u?'<a class="btn line sm" href="'+e.u+'" target="_blank" rel="noopener" aria-label="'+esc(L("Ouvrir le site de ","Open the website of ")+e.n)+'">'+L("Site","Website")+ic("arrow")+'</a>':'')+'</div>';
 }
+function schTypeOk(e){var t=ui.schT||"all";return t==="all"||(t==="priv"?e.t==="priv":e.t!=="priv");}
+function schResults(){var cx=ui.schCtx||[S.profile.country,null],c=cx[0],cur=cx[1],list=schoolsFor(c),q=nrm(ui.schQ||"").trim();
+  if(q.length>=2){var w=q.split(/\s+/),r=ECOLES.filter(function(e){var t=nrm(e.n+" "+e.v+" "+e.c);return schTypeOk(e)&&w.every(function(x){return t.indexOf(x)>=0;});});
+    return '<p class="small"><b>'+plural(r.length,"résultat","résultats","result","results")+'</b> '+L("dans tous les pays","in all countries")+'</p>'+(r.length?r.slice(0,30).map(function(e){return schoolRow(e,null,true);}).join(""):'<p class="small muted">'+L("Pas encore dans notre liste vérifiée. Demande à B.AI de chercher, puis vérifie sur le site officiel de l'école.","Not in our verified list yet. Ask B.AI to search, then check the school's official website.")+'</p>');}
+  if(!c)return '<p class="small muted">'+L("Indique ton pays dans ton profil : on te montrera les écoles et universités de chez toi.","Add your country to your profile and we'll show you schools and universities near you.")+'</p><button class="btn soft sm" data-act="tab" data-tab="profil">'+ic("user")+L("Compléter mon profil","Complete my profile")+'</button>';
+  if(!list.length)return '<p class="small muted">'+L("Nous n'avons pas encore vérifié d'écoles pour ce pays. B.AI peut t'aider à chercher, et ton lycée connaît les établissements reconnus par l'État.","We haven't checked schools for this country yet. B.AI can help you search, and your school knows the state-recognised institutions.")+'</p>';
+  var hits=list.filter(function(e){return e.d.indexOf(cur)>=0&&schTypeOk(e);});
+  return (cx[2]||'')+(cx[3]||'')+(hits.length?hits.map(function(e){return schoolRow(e);}).join(""):'<p class="small muted">'+L("Pas encore d'établissement vérifié pour ce domaine et ce type dans ton pays. Change de filtre, cherche par nom, ou demande à B.AI.","No verified institution for this field and type in your country yet. Change the filter, search by name, or ask B.AI.")+'</p>');}
 function schoolsCard(fromTest){if(MONDE!==2)setTimeout(loadMonde,0);
   var c=ui.schC||S.profile.country,list=schoolsFor(c),doms=domsForTypes();var fd=domFor(S.profile.field);if(fd&&doms.indexOf(fd)<0)doms.unshift(fd);
   var cAll=[],seenC={};ECOLES.forEach(function(e){if(!seenC[e.c]){seenC[e.c]=1;cAll.push(e.c);}});
@@ -2389,27 +2500,26 @@ function schoolsCard(fromTest){if(MONDE!==2)setTimeout(loadMonde,0);
   var csel='<label class="f" for="sch-c">'+L("Pays","Country")+'<select id="sch-c" data-act="schc">'+(S.profile.country&&!seenC[S.profile.country]&&!schoolsFor(S.profile.country).length?'<option value="">'+esc(S.profile.country)+'</option>':'')+'<optgroup label="'+L("Afrique","Africa")+'">'+afr.map(function(x){return '<option'+(normC(x)===normC(C_ALIAS[normC(c)]||c)?' selected':'')+'>'+esc(x)+'</option>';}).join("")+'</optgroup><optgroup label="'+L("Hors d'Afrique","Outside Africa")+'">'+abr.map(function(x){return '<option'+(normC(x)===normC(C_ALIAS[normC(c)]||c)?' selected':'')+'>'+esc(x)+'</option>';}).join("")+'</optgroup></select></label>';
   var mine=domsForTypes().concat(fd?[fd]:[]);S.paths.forEach(function(p){var d=domFor(p.titre);if(d)mine.push(d);});
   var lvl=S.profile.level,wantShort=lvl==="Formation pro";
-  var top=mine.length?list.map(function(e){var m=e.d.filter(function(d){return mine.indexOf(d)>=0;});return {e:e,m:m,sc:m.length*2+(e.t==="pub"?1:0)+(wantShort&&e.t==="court"?2:0)+(e.x?0.5:0)};}).filter(function(o){return o.m.length;}).sort(function(a,b){return b.sc-a.sc;}).slice(0,3):[];
+  var top=mine.length?list.map(function(e){var m=e.d.filter(function(d){return mine.indexOf(d)>=0;});return {e:e,m:m,sc:m.length*2+(e.t==="pub"?1:0)+(wantShort&&e.t==="court"?2:0)+(e.x?0.5:0)};}).filter(function(o){return o.m.length&&schTypeOk(o.e);}).sort(function(a,b){return b.sc-a.sc;}).slice(0,3):[];
   var forYou=top.length?'<div class="foryou"><h3>'+L("Pour toi","For you")+'</h3><p class="small muted">'+L("Choisies d'après ton test, tes pistes et ton domaine.","Picked from your test, your paths and your field.")+'</p>'+top.map(function(o){return schoolRow(o.e,o.m);}).join("")+'</div>':'';
   S.paths.forEach(function(p){var d=domFor(p.titre);if(d&&doms.indexOf(d)<0)doms.push(d);});
   if(!doms.length)doms=Object.keys(DOMS);
   var cur=ui.schDom&&(doms.indexOf(ui.schDom)>=0||!fromTest)?ui.schDom:doms[0];
   var chips='<div class="pills" role="group" aria-label="'+L("Domaines","Fields")+'">'+doms.map(function(d){return '<button type="button" class="chipbtn'+(d===cur?' on':'')+'" aria-pressed="'+(d===cur)+'" data-act="schdom" data-d="'+d+'">'+esc(L(DOMS[d][0],DOMS[d][1]))+'</button>';}).join("")+'</div>';
-  var hits=list.filter(function(e){return e.d.indexOf(cur)>=0;});
-  var po=portalFor(c),body;
-  if(!c)body='<p class="small muted">'+L("Indique ton pays dans ton profil : on te montrera les écoles et universités publiques de chez toi.","Add your country to your profile and we'll show you public schools and universities near you.")+'</p><button class="btn soft sm" data-act="tab" data-tab="profil">'+ic("user")+L("Compléter mon profil","Complete my profile")+'</button>';
-  else if(!list.length)body='<p class="small muted">'+L("Nous n'avons pas encore vérifié d'écoles pour ce pays. B.AI peut t'aider à chercher, et ton lycée connaît les établissements reconnus par l'État.","We haven't checked schools for this country yet. B.AI can help you search, and your school knows the state-recognised institutions.")+'</p>';
-  else body=(hits.length?hits.map(function(e){return schoolRow(e);}).join(""):'<p class="small muted">'+L("Pas encore d'établissement vérifié pour ce domaine dans ton pays. Regarde les autres domaines ou demande à B.AI.","No verified institution for this field in your country yet. Look at other fields or ask B.AI.")+'</p>');
+  ui.schCtx=[c,cur,forYou,chips];var po=portalFor(c),body=schResults();
+  var tsel=ui.schT||"all",tp='<div class="pills" role="group" aria-label="'+L("Type d'établissement","Type of institution")+'">'+[["all",L("Tous","All")],["pub",L("Public","Public")],["priv",L("Privé","Private")]].map(function(x){return '<button type="button" class="chipbtn'+(x[0]===tsel?' on':'')+'" aria-pressed="'+(x[0]===tsel)+'" data-act="schtype" data-v="'+x[0]+'">'+x[1]+'</button>';}).join("")+'</div>';
+  var sq='<label class="f" for="sch-q">'+L("Chercher une école, une ville ou un sigle (tous pays)","Search a school, city or acronym (all countries)")+'<input id="sch-q" type="search" autocomplete="off" value="'+esc(ui.schQ||"")+'" placeholder="'+L("ex. Euromed, USSD, Saint Christopher, Dakar","e.g. Euromed, USSD, Saint Christopher, Dakar")+'"></label>';
+  var sn=normC(c)==="senegal"?'<p class="small muted">'+L("École privée au Sénégal : vérifie que l'école et le diplôme sont accrédités sur le site de l'ANAQ-Sup avant de payer : ","Private school in Senegal: check the school and the degree are accredited on the ANAQ-Sup website before paying: ")+'<a href="https://anaqsup.sn/accreditations/" target="_blank" rel="noopener">anaqsup.sn</a>.</p>':'';
   return '<div class="card"><div class="head"><h2>'+L("Où te <em>former</em>","Where to <em>study</em>")+'</h2>'+(c?'<span class="eyebrow">'+esc(c)+'</span>':'')+'</div>'+
-   '<p class="small">'+(fromTest?L("D'après ton profil, voici des domaines à explorer et les écoles publiques qui y forment.","Based on your profile, here are fields to explore and the public schools that teach them."):L("Choisis un domaine pour voir les écoles et universités qui y forment.","Pick a field to see the schools and universities that teach it."))+'</p>'+csel+forYou+chips+'<div>'+body+'</div>'+
+   '<p class="small">'+(fromTest?L("D'après ton profil, voici des domaines à explorer et les écoles publiques qui y forment.","Based on your profile, here are fields to explore and the public schools that teach them."):L("Choisis un domaine pour voir les écoles et universités qui y forment.","Pick a field to see the schools and universities that teach it."))+'</p>'+csel+'<div class="schtools">'+sq+tp+'</div><div id="sch-res">'+body+'</div>'+sn+
    (po?'<p class="small muted">'+L("Pour t'inscrire après le bac : ","To apply after the baccalaureate: ")+'<a href="'+po.u+'" target="_blank" rel="noopener">'+esc(po.n)+'</a>.</p>':'')+
    '<p class="small muted">'+L("Les conditions d'admission et les frais changent chaque année : vérifie-les sur le site de l'école. Écoles privées : vérifie qu'elles sont reconnues par l'État avant de payer.","Admission rules and fees change every year: check them on the school's website. Private schools: check they are state-recognised before paying.")+'</p>'+
-   '<div class="row"><button class="btn line sm" data-act="askschools" data-d="'+cur+'">'+ic("chat")+L("Demander à B.AI","Ask B.AI")+'</button></div></div>';
+   '<div class="row"><button class="btn line sm" data-act="askschools" data-d="'+cur+'">'+ic("chat")+L("Chercher d'autres écoles avec B.AI","Find more schools with B.AI")+'</button></div></div>';
 }
 /* ---------- dates clés : repères vérifiés (session 2026) + dates de l'élève, avec rappel dans le calendrier du téléphone ---------- */
 var KEYDATES={"Sénégal": [{"k": "exam", "lv": "prim", "t": ["CFEE, fin de l'école élémentaire", "End of primary school certificate (CFEE)"], "w": ["En général en juin.", "Usually in June."], "src": "Ministère de l'Éducation nationale"}, {"k": "exam", "lv": "col", "t": ["BFEM, fin du collège", "BFEM, end of middle school"], "w": ["En général en juillet.", "Usually in July."], "src": "Ministère de l'Éducation nationale"}, {"k": "exam", "lv": "lyc", "t": ["Baccalauréat général (écrits)", "General baccalaureate (written exams)"], "w": ["Fin juin. En 2026 : à partir du 30 juin.", "End of June. In 2026: from 30 June."], "src": "Office du Bac"}, {"k": "exam", "lv": "lyc", "t": ["Baccalauréat technique", "Technical baccalaureate"], "w": ["Mi-juin. En 2026 : à partir du 15 juin.", "Mid-June. In 2026: from 15 June."], "src": "Office du Bac"}, {"k": "inscr", "lv": "sup", "t": ["Campusen : choix des formations après le bac", "Campusen: course choices after the baccalaureate"], "w": ["Août-septembre. En 2026 : du 17 août au 13 septembre à 23 h 59.", "August-September. In 2026: 17 August to 13 September, 11:59 pm."], "u": "https://orientation.campusen.sn"}, {"k": "concours", "lv": "sup", "t": ["Concours ENDSS et centres régionaux de santé", "ENDSS and regional health schools exam"], "w": ["Annoncé par le ministère de la Santé.", "Announced by the Ministry of Health."], "u": "https://www.sante.gouv.sn"}, {"k": "concours", "lv": "sup", "t": ["Concours d'entrée à l'ESP et à l'EPT", "ESP and EPT entrance exams"], "w": ["Après le bac, en général entre juillet et septembre.", "After the baccalaureate, usually July to September."], "u": "https://esp.sn"}]};
 /* écoles et examens des autres pays : fichier data/monde.json, chargé après l'affichage (page plus légère) */
-var MONDE=0;function loadMonde(){if(MONDE||location.protocol==="file:")return;MONDE=1;fetch("data/monde.json?v=1").then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(m){ECOLES=ECOLES.concat(m.ecoles||[]);for(var k in m.exams)KEYDATES[k]=m.exams[k];MONDE=2;if(ui.sheet&&/schools|dates/.test(ui.sheet))render();}).catch(function(){MONDE=0;});}
+var MONDE=0;function loadMonde(){if(MONDE||location.protocol==="file:")return;MONDE=1;fetch("data/monde.json?v=47").then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(m){ECOLES=ECOLES.concat(m.ecoles||[]);for(var k in m.exams)KEYDATES[k]=m.exams[k];MONDE=2;if(ui.sheet&&/schools|dates/.test(ui.sheet))render();}).catch(function(){MONDE=0;});}
 setTimeout(loadMonde,2500);
 function lvKeys(){var l=S.profile.level;return l==="Collège"?["prim","col","lyc"]:l==="Lycée"?["lyc","sup"]:l==="Bac obtenu"||l==="Licence"||l==="Master"||l==="Formation pro"?["sup"]:null;}
 function examsFor(c,all){var ks=keyDatesFor(c),lv=lvKeys();return !all&&lv?ks.filter(function(k){return !k.lv||lv.indexOf(k.lv)>=0;}):ks;}
@@ -2596,7 +2706,7 @@ function home(){
    '<button class="next" '+stepAttr+'><span class="t"><span class="eyebrow">'+L("Prochain pas","Next step")+'</span><b>'+step[0]+'</b><small>'+step[1]+'</small></span><span class="go">'+ic("arrow")+'</span></button></div>'+
    '<button type="button" class="cue" data-act="scrolltiles">'+ic("down")+'<span>'+L("Tes raccourcis","Your shortcuts")+'</span></button></div>'+
    '<p class="credit">'+L("Photo : ","Photo: ")+'Cleopas Monbest / Unsplash</p></div></section>'+
-  reminders()+
+  qfindBox()+reminders()+
   tilesHtml([
     tile("test","target",L("Le test","The test"),S.test?L("Revoir mon profil","See my profile"):L("3 minutes","3 minutes"),"navy",'data-act="tab" data-tab="test"'),
     tile("paths","compass",L("Mes pistes","My paths"),S.paths.length?plural(S.paths.length,"piste","pistes","path","paths"):L("Trois idées pour toi","Three ideas for you"),"navy"),
@@ -3706,7 +3816,11 @@ function closeSheet(){
 })();
 function act(a,t){
   var q=ui.quiz,d=t.dataset;
+  if(a!=="hmenu"&&ui.hmenu)ui.hmenu=false;
   switch(a){
+    case "hmenu":ui.hmenu=!ui.hmenu;render();setTimeout(function(){var m=document.querySelector("#hmenu button");if(m&&ui.hmenu)m.focus();},30);break;
+    case "schtype":ui.schT=d.v;render();break;
+    case "schfind":ui.schQ=d.q;ui.schC=null;ui.sheet="panel:schools";ui.focus="sheet-x";render();break;
     case "tab":setTab(d.tab);break;
     case "theme":S.settings.theme=effDark()?"light":"dark";queueSave();render();break;
     case "sheet":ui.sheet="quick";ui.focus="qa-amount";render();break;
@@ -3744,7 +3858,7 @@ function act(a,t){
     case "dics":{var dx=S.dates.filter(function(x){return x.id===d.id;})[0];if(dx)saveFile(fileName(dx.title,"ics"),new Blob([icsFor(dx)],{type:"text/calendar"}));break;}
     case "schdom":ui.schDom=d.d;render();break;
     case "schopen":ui.schDom=d.d;ui.sheet="panel:schools";ui.focus="sheet-x";render();break;
-    case "askschools":{var dd=DOMS[d.d]||DOMS.sante;ui.sheet=null;setTab("chat");setTimeout(function(){var ta=document.querySelector('#chat-in, textarea[name="msg"], .composer textarea');if(ta){ta.value=L("Quelles écoles ou universités publiques forment en « "+dd[0]+" »  dans mon pays"+(S.profile.country?" ("+S.profile.country+")":"")+" ? Donne les conditions d'entrée et comment candidater.","Which public schools or universities teach « "+dd[1]+" »  in my country"+(S.profile.country?" ("+S.profile.country+")":"")+"? Give entry requirements and how to apply.");ta.focus();ta.dispatchEvent(new Event("input",{bubbles:true}));}},120);break;}
+    case "askschools":{var dd=DOMS[d.d]||DOMS.sante;ui.sheet=null;setTab("chat");setTimeout(function(){var ta=document.querySelector('#chat-in, textarea[name="msg"], .composer textarea');if(ta){ta.value=L("Quelles écoles ou universités (publiques et privées reconnues par l'État) forment en « "+dd[0]+" »  dans mon pays"+(S.profile.country?" ("+S.profile.country+")":"")+" ? Donne les conditions d'entrée, l'ordre de grandeur des frais, comment candidater et comment vérifier qu'une école privée est reconnue.","Which schools or universities (public and state-recognised private) teach « "+dd[1]+" »  in my country"+(S.profile.country?" ("+S.profile.country+")":"")+"? Give entry requirements and how to apply.");ta.focus();ta.dispatchEvent(new Event("input",{bubbles:true}));}},120);break;}
     case "planopen":ui.openPlan=(ui.openPlan===Number(d.p))?null:Number(d.p);render();break;
     case "planstep":
       var pp=S.paths[Number(d.p)],e=pp&&pp.plan&&pp.plan.etapes[Number(d.s)];
