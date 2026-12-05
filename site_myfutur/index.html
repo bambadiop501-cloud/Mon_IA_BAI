@@ -1462,6 +1462,7 @@ var IC={
  copy:"M9 9h11v12H9zM5 15V3h11v3",
  refresh:"M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
  sparkle:"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
+ tp:"M4 20V4l16 16zM8 16v-4l4 4zM14 4l6 6",
  letter:"M4 6h16v12H4zM4 7l8 6 8-6",
  list:"M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
  chart:"M4 20V11M10 20V5M16 20v-6M21 20H3",
@@ -1600,7 +1601,7 @@ async function initCaps(){
 var LANGS=[["fr","Français","FR"],["en","English","EN"],["pt","Português","PT"],["es","Español","ES"],["wo","Wolof","WO"],["ar","العربية","AR"]];
 var LANG_EN={fr:"French",en:"English",pt:"Portuguese",es:"Spanish",wo:"Wolof (as spoken in Senegal, Latin alphabet)",ar:"Arabic (Modern Standard Arabic, simple)"};
 var LOC={fr:"fr-FR",en:"en-GB",pt:"pt-PT",es:"es-ES",wo:"fr-SN",ar:"ar-MA-u-nu-latn"};
-var TR={},TR_V="7",TR_P={};
+var TR={},TR_V="8",TR_P={};
 function lang(){var l=S.settings&&S.settings.lang;for(var i=0;i<LANGS.length;i++)if(LANGS[i][0]===l)return l;return "fr";}
 function loadTr(l){
   if(l==="fr"||l==="en"||TR[l]||TR_P[l]||location.protocol==="file:")return;
@@ -3281,6 +3282,7 @@ function cleanDiagram(d){
   return {title:String(d.title||"").trim().slice(0,80),kind:d.kind==="parts"?"parts":"steps",center:String(d.center||"").trim().slice(0,60),items:it};
 }
 function docsMod(){return lib("docs",["js/docs.js?v=46"]).then(function(){return window.MFDocs({L:L,LOC:LOC,S:S,fileName:fileName,lang:lang,lib:lib,libs:libs,month:month,saveFile:saveFile,toast:toast});});}
+function tpOpen(){lib("tp",["js/tp.js?v=51"]).then(function(){(window.__tp||(window.__tp=window.MFTP({L:L,esc:esc,toast:toast,lang:lang,langLine:langLine,S:S,saveFile:saveFile,fileName:fileName,reduced:reduced,ic:ic}))).open();}).catch(function(){toast(L("Connexion trop faible pour ouvrir TP & TD. Réessaie.","Connection too weak to open Labs. Try again."));});}
 async function makePdf(f){var m;try{m=await docsMod();}catch(e){toast(L("Connexion trop faible pour créer le PDF. Réessaie.","Connection too weak to create the PDF. Try again."));return;}return m.makePdf(f);}
 async function makeSlides(f){var m;try{m=await docsMod();}catch(e){toast(L("Connexion trop faible pour créer le PowerPoint. Réessaie.","Connection too weak to create the PowerPoint. Try again."));return;}return m.makeSlides(f);}
 
@@ -3495,7 +3497,8 @@ function quizScreen(){
     tile("cards","book",L("Mes fiches","My cards"),S.cards.length?plural(S.cards.length,"fiche","fiches","card","cards"):L("Aucune fiche","No cards yet"),"blue"),
     tile("rplan","list",L("Plan de révision","Revision plan"),(function(){var x=rplanTarget();return x?L("Jusqu'à : ","Until: ")+esc(x.title).slice(0,20):L("Jusqu'à l'examen","Until the exam");})(),"navy"),
     tile("annales","file",L("Annales","Past papers"),L("Les vrais sujets","Real past papers"),"cream"),
-    tile("scores","check",L("Mes notes","My scores"),last?esc(last.score+" / "+last.total)+" · "+esc(last.title):L("Pas encore de quiz","No quiz yet"),"red")
+    tile("scores","check",L("Mes notes","My scores"),last?esc(last.score+" / "+last.total)+" · "+esc(last.title):L("Pas encore de quiz","No quiz yet"),"red"),
+    tile("tp","tp",L("TP & TD","Labs & tutorials"),L("Dessine, B.AI modélise","Draw, B.AI models it"),"wine",'data-act="tp"')
   ],L("Tes <em>outils</em>","Your <em>tools</em>"));
 }
 function reviewCard(){
@@ -3808,6 +3811,7 @@ function act(a,t){
     case "grade":if(ui.study)gradeCard(d.ok==="1");break;
     case "studyend":ui.study=null;render();window.scrollTo(0,0);break;
     case "review":startReview();break;
+    case "tp":tpOpen();break;
     case "pick":
       if(q&&q.picked==null){
         var x=q.qs[q.i];
