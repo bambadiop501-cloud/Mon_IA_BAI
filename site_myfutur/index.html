@@ -1320,6 +1320,50 @@ html.has3d #bg .tb{opacity:.45}
 @media (max-width:430px){.top .tbtn,.top .avatar{width:40px;height:40px}.top>.row{gap:5px!important}.top .brand{min-width:0}.top .brand b{font-size:clamp(1.05rem,5.2vw,1.55rem);white-space:nowrap}}
 .pills.langs.big{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .pills.langs.big .chipbtn{min-height:52px;font-size:1.02rem;justify-content:center}
+
+/* v43 : calendrier + compte à rebours */
+.cdwrap{margin:12px 0 4px}
+.cdown{--dc:#C11020;position:relative;display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:center;padding:14px 14px 14px 18px;border-radius:22px;background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);overflow:hidden}
+.cdown::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--dc)}
+.cdl{min-width:0;display:flex;flex-direction:column;gap:2px}
+.cdl b{font-size:1.05rem;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cdl small{color:var(--muted);font-size:.8rem}
+.cdl .eyebrow{display:flex;align-items:center;gap:6px}.cdl .dot{width:8px;height:8px;border-radius:50%;background:var(--dc)}
+.cdn{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cdu{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border-radius:14px;background:color-mix(in srgb,var(--dc) 14%,transparent);border:1px solid color-mix(in srgb,var(--dc) 30%,transparent)}
+.cdu b{font:800 clamp(1.5rem,7.5vw,2.1rem)/1 "Bricolage Grotesque",system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.cdu small{font-size:.72rem;color:var(--muted);margin-top:3px}
+.cdb{position:absolute;top:8px;right:8px;display:flex;gap:2px}
+.cdown .cdl{padding-right:84px;grid-column:1/-1}
+.top.onphoto~.cdwrap .cdown,.stage .cdown{background:rgba(1,30,48,.5);color:var(--p-cream);border-color:rgba(254,240,213,.25)}
+.stage .cdown .cdl small,.stage .cdu small{color:rgba(254,240,213,.75)}
+.stage .cdown .icon-btn{color:var(--p-cream)}
+.cdmini{--dc:#C11020;display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:8px 14px 8px 10px;border-radius:999px;background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);color:var(--ink);font:inherit;cursor:pointer;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.stage .cdmini{background:rgba(1,30,48,.5);color:var(--p-cream);border-color:rgba(254,240,213,.25)}
+.cdmini svg.i{width:18px;height:18px;color:var(--dc)}
+.cdmini b{font-weight:700;font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cdmini .cdj{font:800 .88rem/1 "Bricolage Grotesque",system-ui,sans-serif;padding:4px 8px;border-radius:999px;background:var(--dc);color:#fff;font-variant-numeric:tabular-nums}
+.cal{margin:4px 0 14px}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calh b{text-transform:capitalize;font-size:1.02rem}
+.calh .flip{display:inline-flex;transform:scaleX(-1)}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.calg .wd{font-size:.72rem;color:var(--muted);text-transform:uppercase;padding:2px 0}
+.cday{position:relative;aspect-ratio:1;min-height:38px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--ink);font:600 .92rem/1 inherit;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+.cday:disabled{opacity:.35;cursor:default}
+.cday.has{background:var(--glass);border-color:var(--glass-line)}
+.cday.today{border-color:var(--ink)}
+.cday.sel{background:var(--ink);color:var(--bg)}
+.cday .dots{display:flex;gap:2px;height:5px}.cday .dots i{width:5px;height:5px;border-radius:50%}
+.callg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:.78rem;color:var(--muted)}
+.callg span{display:inline-flex;align-items:center;gap:5px}.callg i{width:8px;height:8px;border-radius:50%}
+.dform{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;margin-bottom:10px}
+.dform label[for=d-title]{grid-column:1/-1}.dform .chk-line{grid-column:1/-1}.dform .btn{grid-column:1/-1;justify-self:start}
+.dline{border-left:4px solid var(--dc);padding-left:8px}
+.icon-btn.on{color:var(--dc,#C11020);background:color-mix(in srgb,var(--dc,#C11020) 16%,transparent)}
+.tx .m .cdtag{color:var(--dc);display:inline;font-size:inherit;font-weight:700}
+.cdset{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+html.lite .cdown,html.lite .cdmini{backdrop-filter:none;-webkit-backdrop-filter:none}
 </style>
 
 <div id="bg" aria-hidden="true"><canvas id="gl3d"></canvas><div id="spot"></div><div id="fx"><i style="--x:8%;--y:22%;--d:0s">a²+b²=c²</i><i style="--x:72%;--y:14%;--d:-6s">E=mc²</i><i style="--x:18%;--y:64%;--d:-11s">∫ f(x)dx</i><i style="--x:80%;--y:56%;--d:-3s">H₂O</i><i style="--x:44%;--y:84%;--d:-15s">π ≈ 3,14</i><i style="--x:58%;--y:34%;--d:-8s">Δ = b²−4ac</i><i style="--x:6%;--y:88%;--d:-18s">sin²x+cos²x=1</i><i style="--x:86%;--y:90%;--d:-13s">6CO₂+6H₂O</i></div><svg class="tb ta" viewBox="0 0 320 200"><path pathLength="1" d="M24 150C40 60 120 40 150 100S250 190 296 70"/></svg><svg class="tb tbb" viewBox="0 0 140 420"><path pathLength="1" d="M96 24C20 90 130 150 64 220S30 330 100 396"/></svg><svg class="tb tc" viewBox="0 0 220 190"><path pathLength="1" d="M28 60C90 10 190 30 184 104C178 168 96 170 100 112"/></svg><svg class="tb td" viewBox="0 0 260 150"><path pathLength="1" d="M24 110C60 30 120 30 140 80S210 140 236 50"/></svg><svg class="tb te" viewBox="0 0 200 120"><path pathLength="1" d="M24 92C50 26 150 22 176 92"/></svg><svg class="tb tf" viewBox="0 0 240 200"><path pathLength="1" d="M26 34C140 30 70 160 214 166"/></svg></div>
@@ -1497,7 +1541,7 @@ async function initCaps(){
 var LANGS=[["fr","Français","FR"],["en","English","EN"],["pt","Português","PT"],["es","Español","ES"],["wo","Wolof","WO"]];
 var LANG_EN={fr:"French",en:"English",pt:"Portuguese",es:"Spanish",wo:"Wolof (as spoken in Senegal, Latin alphabet)"};
 var LOC={fr:"fr-FR",en:"en-GB",pt:"pt-PT",es:"es-ES",wo:"fr-SN"};
-var TR={},TR_V="1",TR_P={};
+var TR={},TR_V="2",TR_P={};
 function lang(){var l=S.settings&&S.settings.lang;for(var i=0;i<LANGS.length;i++)if(LANGS[i][0]===l)return l;return "fr";}
 function loadTr(l){
   if(l==="fr"||l==="en"||TR[l]||TR_P[l])return;
@@ -1793,7 +1837,7 @@ function viewHtml(t){
   var TT={fin:[L("Ton <em>budget</em>","Your <em>budget</em>"),monthLabel(month())+" "+month().slice(0,4)],quiz:[L("Tes <em>révisions</em>","Your <em>revision</em>"),L("Un cours, un quiz, des fiches.","A course, a quiz, flashcards.")],profil:[L("Ton <em>profil</em>","Your <em>profile</em>"),""]};
   var tt=!run&&TT[tab];
   var h1=tab==="home"?"":tt?'<header class="ptitle"><h1>'+tt[0]+'</h1>'+(tt[1]?'<p>'+tt[1]+'</p>':'')+'</header>':'<h1 class="sr-only">'+({chat:"B.AI",fin:L("Budget","Budget"),quiz:L("Réviser","Revise"),profil:L("Profil","Profile"),test:L("Test d\'orientation","Guidance test")}[tab]||"My Futur")+"</h1>";
-  return (tab==="home"?"":header())+h1+shareBox()+body;
+  return (tab==="home"?"":header())+h1+(tab==='fin'||tab==='quiz'||tab==='profil'?cdBar():'')+shareBox()+body;
   }finally{tab=keep;}
 }
 function render(){
@@ -2092,7 +2136,7 @@ function PANELS(){return {
   month:[L("Mon mois","My month"),"wallet",monthCard],
   official:[L("Sites officiels","Official sites"),"pin",officialCard],
   schools:[L("Où te former","Where to study"),"cap",function(){return schoolsCard(false);}],
-  dates:[L("Dates clés","Key dates"),"calendar",datesCard],
+  dates:[L("Calendrier","Calendar"),"calendar",datesCard],
   stories:[L("Parcours d'élèves","Student stories"),"sparkle",storiesCard],
   abroad:[L("Étudier ailleurs","Study abroad"),"globe",function(){return abroadCard(true);}],
   journal:[L("Mon carnet de route","My logbook"),"pen",journalCard],
@@ -2320,19 +2364,59 @@ var KEYDATES={
 function keyDatesFor(c){var k=normC(c);if(C_ALIAS&&C_ALIAS[k])k=normC(C_ALIAS[k]);for(var n in KEYDATES)if(normC(n)===k)return KEYDATES[n];var po=portalFor(c);return po?[{t:["Inscriptions après le bac sur "+po.n,"Applications after the baccalaureate on "+po.n],w:["Les dates sont publiées chaque année sur la plateforme officielle.","Dates are published every year on the official platform."],u:po.u}]:[];}
 function daysTo(d){return Math.round((new Date(d+"T12:00:00")-new Date(today()+"T12:00:00"))/864e5);}
 function upcomingDates(){return S.dates.filter(function(x){return daysTo(x.date)>=0;}).sort(function(a,b){return a.date<b.date?-1:1;});}
+var DTYPES=[["exam","Examen","Exam","#C11020"],["concours","Concours","Entrance exam","#2F6FED"],["inscr","Inscription","Application","#E39B17"],["autre","Autre","Other","#6E7B8B"]];
+function dType(k){for(var i=0;i<DTYPES.length;i++)if(DTYPES[i][0]===k)return DTYPES[i];return DTYPES[3];}
+function dTypeName(k){var t=dType(k);return L(t[1],t[2]);}
+function dWhen(x){return new Date(x.date+"T"+(x.time||"08:00")+":00");}
+function cdTarget(){var now=Date.now(),up=S.dates.filter(function(x){return dWhen(x)>now;}).sort(function(a,b){return dWhen(a)-dWhen(b);});
+  var p=up.filter(function(x){return x.pin;})[0];if(p)return p;return up.filter(function(x){return x.type==="exam"||x.type==="concours";})[0]||up[0]||null;}
+function cdMode(){var m=S.settings.cd;return m==="mini"||m==="off"?m:"full";}
+function cdParts(x){var ms=Math.max(0,dWhen(x)-Date.now()),s=Math.floor(ms/1000);return {d:Math.floor(s/86400),h:Math.floor(s%86400/3600),m:Math.floor(s%3600/60),s:s%60};}
+function p2(n){return String(n).padStart(2,"0");}
+function cdBar(){
+  var x=cdTarget(),m=cdMode();if(!x||m==="off")return "";var c=cdParts(x),t=dType(x.type);
+  if(m==="mini")return '<div class="cdwrap"><button type="button" class="cdmini" data-act="cdmode" data-v="full" style="--dc:'+t[3]+'" aria-label="'+esc(L("Agrandir le compte à rebours : ","Expand the countdown: ")+x.title)+'">'+ic("calendar")+'<b>'+esc(x.title).slice(0,26)+'</b><span class="cdj" data-cdid="'+x.id+'" data-u="j">'+L("J-","D-")+c.d+'</span></button></div>';
+  function u(k,v,lab){return '<span class="cdu"><b data-u="'+k+'">'+v+'</b><small>'+lab+'</small></span>';}
+  return '<div class="cdwrap"><section class="cdown" data-cdid="'+x.id+'" style="--dc:'+t[3]+'" aria-label="'+esc(L("Compte à rebours : ","Countdown: ")+x.title)+'">'+
+   '<div class="cdl"><span class="eyebrow"><i class="dot"></i>'+esc(dTypeName(x.type))+(x.pin?' · '+L("épinglé","pinned"):'')+'</span><b>'+esc(x.title)+'</b><small>'+esc(new Date(x.date+"T12:00:00").toLocaleDateString(LOC[lang()],{weekday:"long",day:"numeric",month:"long"}))+(x.time?' · '+x.time:'')+'</small></div>'+
+   '<div class="cdn" role="timer" aria-live="off">'+u("d",c.d,L("jours","days"))+u("h",p2(c.h),"h")+u("m",p2(c.m),"min")+u("s",p2(c.s),"s")+'</div>'+
+   '<div class="cdb"><button type="button" class="icon-btn" data-act="panel" data-k="dates" aria-label="'+L("Ouvrir le calendrier","Open the calendar")+'">'+ic("calendar")+'</button><button type="button" class="icon-btn" data-act="cdmode" data-v="mini" aria-label="'+L("Réduire le compte à rebours","Shrink the countdown")+'">'+ic("down")+'</button></div></section></div>';
+}
+setInterval(function(){if(document.hidden)return;var els=document.querySelectorAll("[data-cdid]");if(!els.length)return;
+  els.forEach(function(el){var x=S.dates.filter(function(y){return y.id===el.getAttribute("data-cdid");})[0];if(!x)return;var c=cdParts(x);
+   if(el.getAttribute("data-u")==="j"){el.textContent=L("J-","D-")+c.d;return;}
+   var q=function(k,v){var b=el.querySelector('[data-u="'+k+'"]');if(b&&b.textContent!==String(v))b.textContent=v;};q("d",c.d);q("h",p2(c.h));q("m",p2(c.m));q("s",p2(c.s));});},1000);
 function nextDateHint(){var u=upcomingDates()[0];if(!u)return L("Bac, inscriptions, concours","Exams, applications");var n=daysTo(u.date);return esc(u.title).slice(0,22)+(n===0?L(" : aujourd'hui"," : today"):L(" : J-"," : D-")+n);}
 function icsFor(x){
   var d=x.date.replace(/-/g,""),nx=new Date(x.date+"T12:00:00");nx.setDate(nx.getDate()+1);var d2=nx.toISOString().slice(0,10).replace(/-/g,"");
   var esc2=function(t){return String(t).replace(/[\\,;]/g,function(c){return "\\"+c;}).replace(/\n/g," ");};
-  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//My Futur//FR","BEGIN:VEVENT","UID:"+x.id+"@myfutur","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z","DTSTART;VALUE=DATE:"+d,"DTEND;VALUE=DATE:"+d2,"SUMMARY:"+esc2(x.title),"DESCRIPTION:"+esc2(L("Rappel My Futur. Vérifie la date sur le site officiel.","My Futur reminder. Check the date on the official website.")),
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//My Futur//FR","BEGIN:VEVENT","UID:"+x.id+"@myfutur","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z",(x.time?"DTSTART:"+d+"T"+x.time.replace(":","")+"00":"DTSTART;VALUE=DATE:"+d),(x.time?"DURATION:PT2H":"DTEND;VALUE=DATE:"+d2),"SUMMARY:"+esc2(x.title),"DESCRIPTION:"+esc2(L("Rappel My Futur. Vérifie la date sur le site officiel.","My Futur reminder. Check the date on the official website.")),
    "BEGIN:VALARM","TRIGGER:-P3D","ACTION:DISPLAY","DESCRIPTION:"+esc2(x.title),"END:VALARM","BEGIN:VALARM","TRIGGER:-PT12H","ACTION:DISPLAY","DESCRIPTION:"+esc2(x.title),"END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
 }
+function calGrid(){
+  var cm=ui.calM||month(),y=Number(cm.slice(0,4)),mo=Number(cm.slice(5,7))-1,first=new Date(y,mo,1),n=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7,td=today(),out="";
+  var wd=[];for(var i=0;i<7;i++){var dd=new Date(2024,0,1+i);var w;try{w=dd.toLocaleDateString(LOC[lang()],{weekday:"narrow"});}catch(e){w="LMMJVSD"[i];}wd.push('<span class="wd" aria-hidden="true">'+esc(w)+'</span>');}
+  for(i=0;i<off;i++)out+='<span></span>';
+  for(var d=1;d<=n;d++){var k=cm+"-"+p2(d),ev=S.dates.filter(function(x){return x.date===k;}),past=k<td;
+    out+='<button type="button" class="cday'+(k===td?' today':'')+(ev.length?' has':'')+(ui.dDate===k?' sel':'')+'"'+(past?' disabled':'')+' data-act="calday" data-v="'+k+'" aria-label="'+esc(new Date(k+"T12:00:00").toLocaleDateString(LOC[lang()],{day:"numeric",month:"long"})+(ev.length?" : "+ev.map(function(x){return x.title;}).join(", "):""))+'"><span>'+d+'</span>'+(ev.length?'<i class="dots">'+ev.slice(0,3).map(function(x){return '<i style="background:'+dType(x.type)[3]+'"></i>';}).join("")+'</i>':'')+'</button>';}
+  var lab;try{lab=new Date(y,mo,15).toLocaleDateString(LOC[lang()],{month:"long",year:"numeric"});}catch(e){lab=cm;}
+  return '<div class="cal"><div class="calh"><button type="button" class="icon-btn" data-act="calnav" data-v="-1" aria-label="'+L("Mois précédent","Previous month")+'"'+(cm<=month()?' disabled':'')+'><span class="flip">'+ic("arrow")+'</span></button><b>'+esc(lab)+'</b><button type="button" class="icon-btn" data-act="calnav" data-v="1" aria-label="'+L("Mois suivant","Next month")+'">'+ic("arrow")+'</button></div><div class="calg">'+wd.join("")+out+'</div>'+
+   '<div class="callg">'+DTYPES.map(function(t){return '<span><i style="background:'+t[3]+'"></i>'+L(t[1],t[2])+'</span>';}).join("")+'</div></div>';
+}
 function datesCard(){
-  var c=S.profile.country,keys=keyDatesFor(c),up=upcomingDates();
-  var mine=up.length?up.map(function(x){var n=daysTo(x.date);return '<div class="tx"><span class="d">'+fmtDate(x.date)+'</span><span class="m" style="white-space:normal"><b>'+esc(x.title)+'</b><br><small class="muted">'+(n===0?L("Aujourd'hui","Today"):L("Dans ","In ")+plural(n,"jour","jours","day","days"))+'</small></span><span class="txb"><button class="icon-btn" data-act="dics" data-id="'+x.id+'" aria-label="'+L("Ajouter au calendrier du téléphone","Add to phone calendar")+'">'+ic("calendar")+'</button><button class="icon-btn" data-act="ddel" data-id="'+x.id+'" aria-label="'+L("Supprimer cette date","Delete this date")+'">'+ic("x")+'</button></span></div>';}).join(""):'<p class="small muted">'+L("Aucune date pour l'instant. Ajoute celles de ton bac, de tes partiels ou d'un concours.","No dates yet. Add your exams, finals or entrance exams.")+'</p>';
+  var c=S.profile.country,keys=keyDatesFor(c),up=upcomingDates(),cdm=cdMode(),tg=cdTarget();
+  var mine=up.length?up.map(function(x){var n=daysTo(x.date);return '<div class="tx dline" style="--dc:'+dType(x.type)[3]+'"><span class="d">'+fmtDate(x.date)+'</span><span class="m" style="white-space:normal"><b>'+esc(x.title)+'</b><br><small class="muted">'+esc(dTypeName(x.type))+(x.time?' · '+x.time:'')+' · '+(n===0?L("Aujourd'hui","Today"):L("Dans ","In ")+plural(n,"jour","jours","day","days"))+(tg&&tg.id===x.id?' · <b class="cdtag">'+L("compte à rebours","countdown")+'</b>':'')+'</small></span><span class="txb"><button class="icon-btn'+(x.pin?' on':'')+'" data-act="dpin" data-id="'+x.id+'" aria-pressed="'+(!!x.pin)+'" aria-label="'+(x.pin?L("Ne plus épingler","Unpin"):L("Épingler en compte à rebours","Pin as countdown"))+'">'+ic("pin")+'</button><button class="icon-btn" data-act="dics" data-id="'+x.id+'" aria-label="'+L("Ajouter au calendrier du téléphone","Add to phone calendar")+'">'+ic("calendar")+'</button><button class="icon-btn" data-act="ddel" data-id="'+x.id+'" aria-label="'+L("Supprimer cette date","Delete this date")+'">'+ic("x")+'</button></span></div>';}).join(""):'<p class="small muted">'+L("Aucune date pour l'instant. Ajoute celles de ton bac, de tes partiels ou d'un concours.","No dates yet. Add your exams, finals or entrance exams.")+'</p>';
   var watch=keys.length?keys.map(function(k,i){return '<div class="portal"><div class="t"><b>'+esc(L(k.t[0],k.t[1]))+'</b><small>'+esc(L(k.w[0],k.w[1]))+'</small>'+(k.src?'<small class="muted">'+L("Source : ","Source: ")+esc(k.src)+'</small>':'')+(k.u?'<span class="host">'+esc(k.u.replace(/^https:\/\/(www\.)?/,""))+'</span>':'')+'</div><button class="btn line sm" data-act="dpre" data-i="'+i+'">'+ic("plus")+L("Ma date","My date")+'</button></div>';}).join(""):'<p class="small muted">'+(c?L("Pas encore de repères vérifiés pour ce pays : ajoute tes dates toi-même.","No checked dates for this country yet: add your own."):L("Indique ton pays dans ton profil pour voir les dates à surveiller.","Add your country to your profile to see the dates to watch."))+'</p>';
-  return '<div class="card"><div class="head"><h2>'+L("Tes <em>dates</em>","Your <em>dates</em>")+'</h2></div><div>'+mine+'</div>'+
-   '<form class="row" data-form="dates" style="align-items:flex-end;flex-wrap:wrap"><label class="f" for="d-title" style="flex:1 1 180px">'+L("Quoi ?","What?")+'<input id="d-title" type="text" name="dtitle" maxlength="80" required value="'+esc(ui.dPre||"")+'" placeholder="'+L("ex. Partiels de maths","e.g. Maths finals")+'"></label><label class="f" for="d-date" style="flex:0 1 160px">'+L("Quand ?","When?")+'<input id="d-date" type="date" name="ddate" required min="'+today()+'"></label><button class="btn soft" type="submit">'+ic("plus")+L("Ajouter","Add")+'</button></form>'+
+  var cdopts=[["full",L("Grand","Large")],["mini",L("Petit","Small")],["off",L("Caché","Hidden")]];
+  return '<div class="card"><div class="head"><h2>'+L("Ton <em>calendrier</em>","Your <em>calendar</em>")+'</h2></div>'+calGrid()+
+   '<form class="dform" data-form="dates"><label class="f" for="d-title">'+L("Quoi ?","What?")+'<input id="d-title" type="text" name="dtitle" maxlength="80" required value="'+esc(ui.dPre||"")+'" placeholder="'+L("ex. Bac de maths","e.g. Maths exam")+'"></label>'+
+   '<label class="f" for="d-type">'+L("Type","Type")+'<select id="d-type" name="dtype">'+DTYPES.map(function(t){return '<option value="'+t[0]+'"'+((ui.dType||"exam")===t[0]?" selected":"")+'>'+L(t[1],t[2])+'</option>';}).join("")+'</select></label>'+
+   '<label class="f" for="d-date">'+L("Quand ?","When?")+'<input id="d-date" type="date" name="ddate" required min="'+today()+'" value="'+esc(ui.dDate||"")+'"></label>'+
+   '<label class="f" for="d-time">'+L("Heure (facultatif)","Time (optional)")+'<input id="d-time" type="time" name="dtime"></label>'+
+   '<label class="chk-line" for="d-pin"><input id="d-pin" type="checkbox" name="dpin"><span>'+L("Afficher en compte à rebours","Show as countdown")+'</span></label>'+
+   '<button class="btn soft" type="submit">'+ic("plus")+L("Ajouter","Add")+'</button></form>'+
+   '<div>'+mine+'</div>'+
+   '<div class="cdset"><span class="small"><b>'+L("Compte à rebours","Countdown")+'</b></span><div class="pills" role="group" aria-label="'+L("Taille du compte à rebours","Countdown size")+'">'+cdopts.map(function(o){return '<button type="button" class="chipbtn'+(cdm===o[0]?' on':'')+'" aria-pressed="'+(cdm===o[0])+'" data-act="cdmode" data-v="'+o[0]+'">'+o[1]+'</button>';}).join("")+'</div></div>'+
    '<p class="small muted">'+L("Le bouton calendrier ajoute la date à l'agenda de ton téléphone, avec un rappel 3 jours avant et la veille.","The calendar button adds the date to your phone's calendar, with a reminder 3 days before and the day before.")+'</p></div>'+
    '<div class="card"><div class="head"><h2>'+L("À <em>surveiller</em>","To <em>watch</em>")+'</h2>'+(c?'<span class="eyebrow">'+esc(c)+'</span>':'')+'</div><p class="small">'+L("Repères de l'an dernier : les dates exactes sont annoncées chaque année. Quand elles sortent, ajoute-les à tes dates.","Last year's dates: exact dates are announced every year. When they're out, add them to your dates.")+'</p>'+watch+'</div>';
 }
@@ -2388,7 +2472,7 @@ function home(){
   var todo=L("À choisir","To choose"),mine=portalFor(p.country),jn=S.journal.length;
   var stepAttr=step[2]==="panel"?'data-act="panel" data-k="'+step[3]+'"':'data-act="'+step[2]+'" data-tab="'+step[3]+'"';
   return '<section class="hero full"><div class="stage"><div class="sin">'+header(true)+
-   '<div class="hpills" role="group" aria-label="'+L("Ton profil","Your profile")+'">'+pill("pin",L("Pays","Country"),p.country?esc(p.country):todo)+pill("cap",L("Niveau","Level"),p.level?esc(levelName(p.level)):todo)+pill("compass",L("Domaine","Field"),p.field?esc(p.field):L("À préciser","To add"))+'</div>'+
+   '<div class="hpills" role="group" aria-label="'+L("Ton profil","Your profile")+'">'+pill("pin",L("Pays","Country"),p.country?esc(p.country):todo)+pill("cap",L("Niveau","Level"),p.level?esc(levelName(p.level)):todo)+pill("compass",L("Domaine","Field"),p.field?esc(p.field):L("À préciser","To add"))+'</div>'+cdBar()+
    '<h1 class="wordmark"><span>'+L("Construis","Build")+'</span><span>'+L("ton futur","your future")+'</span></h1>'+
    '<p class="lead">'+L("Orientation, révisions et argent : un pas après l'autre, à ton rythme.","Studies, revision and money: one step at a time, at your pace.")+'</p>'+
    logo(0,true)+'<div class="spacer"></div>'+
@@ -2405,7 +2489,7 @@ function home(){
     tile("official","pin",L("Sites officiels","Official sites"),mine?esc(mine.n):L("Les inscriptions","Applications"),"red"),
     tile("schools","cap",L("Écoles","Schools"),schoolsFor(S.profile.country).length?plural(schoolsFor(S.profile.country).length,"établissement","établissements","school","schools"):L("Où te former","Where to study"),"blue"),
     tile("abroad","globe",L("Étudier ailleurs","Study abroad"),DEST.length+L(" pays"," countries"),"cream"),
-    tile("dates","calendar",L("Dates clés","Key dates"),nextDateHint(),"red")
+    tile("dates","calendar",L("Calendrier","Calendar"),nextDateHint(),"red")
   ],L("Ton <em>orientation</em>","Your <em>orientation</em>"))+
   tilesHtml([
     tile("month","wallet",L("Mon mois","My month"),'<span class="num">'+(bal<0?"−":"")+'<span data-count="'+Math.abs(bal)+'">'+numf(Math.abs(bal))+'</span> '+esc(sym())+'</span>',"blue"),
@@ -3691,6 +3775,10 @@ function act(a,t){
     case "plan":genPlan(Number(d.p));break;
     case "quickstart":{var cb=document.getElementById("p-consent");if(!cb||!cb.checked){toast(L("Coche d'abord la case de confidentialité.","Tick the privacy box first."));if(cb)cb.focus();break;}
       var nm=document.getElementById("p-name");S.profile.name=(nm&&nm.value.trim())||L("toi","you");S.consent={v:1,date:today()};queueSave();render();window.scrollTo(0,0);break;}
+    case "calnav":{var cm=ui.calM||month(),yy=Number(cm.slice(0,4)),mm=Number(cm.slice(5,7))-1+Number(d.v),nd=new Date(yy,mm,1);var nk=nd.getFullYear()+"-"+p2(nd.getMonth()+1);if(nk<month())nk=month();ui.calM=nk;render();break;}
+    case "calday":ui.dDate=d.v;render();setTimeout(function(){var e=document.getElementById("d-title");if(e){e.focus();}},60);break;
+    case "dpin":S.dates.forEach(function(x){x.pin=x.id===d.id?!x.pin:false;});if(cdMode()==="off")S.settings.cd="full";queueSave();render();break;
+    case "cdmode":S.settings.cd=d.v;queueSave();render();break;
     case "dpre":{var kd=keyDatesFor(S.profile.country)[Number(d.i)];ui.dPre=kd?L(kd.t[0],kd.t[1]):"";render();setTimeout(function(){var e=document.getElementById("d-date");if(e)e.focus();},60);break;}
     case "ddel":S.dates=S.dates.filter(function(x){return x.id!==d.id;});queueSave();render();break;
     case "dics":{var dx=S.dates.filter(function(x){return x.id===d.id;})[0];if(dx)saveFile(fileName(dx.title,"ics"),new Blob([icsFor(dx)],{type:"text/calendar"}));break;}
@@ -3842,7 +3930,9 @@ document.addEventListener("submit",function(e){
   }else if(k==="dates"){
     var fd=new FormData(f),dt=String(fd.get("dtitle")||"").trim(),dd=String(fd.get("ddate")||"");
     if(!dt||!/^\d{4}-\d{2}-\d{2}$/.test(dd))return;
-    S.dates.push({id:uid8(),title:dt.slice(0,80),date:dd});S.dates=S.dates.slice(-60);ui.dPre="";queueSave();render();toast(L("Date ajoutée","Date added"));
+    var ty=String(fd.get("dtype")||"exam"),tm=String(fd.get("dtime")||""),pn=!!fd.get("dpin"),nid=uid8();
+    if(pn)S.dates.forEach(function(x){x.pin=false;});
+    S.dates.push({id:nid,title:dt.slice(0,80),date:dd,type:dType(ty)[0],time:/^\d{2}:\d{2}$/.test(tm)?tm:"",pin:pn});S.dates=S.dates.slice(-80);ui.dPre="";ui.dDate="";ui.dType=ty;if(pn&&cdMode()==="off")S.settings.cd="full";queueSave();render();toast(L("Date ajoutée","Date added"));
   }else if(k==="story"){
     var sf=new FormData(f),stx=String(sf.get("stext")||"").trim();
     if(stx.length<40){ui.stMsg=L("Écris au moins deux ou trois phrases.","Write at least two or three sentences.");render();return;}
