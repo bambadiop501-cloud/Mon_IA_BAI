@@ -1374,6 +1374,15 @@ html.lite .cdown,html.lite .cdmini{backdrop-filter:none;-webkit-backdrop-filter:
 .foryou h3{margin:0 0 2px}
 .sch b.match{color:var(--ink);font-weight:800}
 #sch-c{margin-top:4px}
+
+/* v45 : projets, simulateurs, banques */
+.gitem{padding:12px 0;border-bottom:1px solid var(--line)}
+.gh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gbar{height:10px;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;margin:8px 0}
+.gbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--k3,#2F6FED),var(--good,#2fae6b));transition:width .6s var(--ease)}
+.gadd{align-items:flex-end;flex-wrap:wrap}
+.simf{margin-top:10px}
+.tipb{padding:10px 0;border-bottom:1px solid var(--line)}.tipb p{margin:4px 0 0}
 </style>
 
 <div id="bg" aria-hidden="true"><canvas id="gl3d"></canvas><div id="spot"></div><div id="fx"><i style="--x:8%;--y:22%;--d:0s">a²+b²=c²</i><i style="--x:72%;--y:14%;--d:-6s">E=mc²</i><i style="--x:18%;--y:64%;--d:-11s">∫ f(x)dx</i><i style="--x:80%;--y:56%;--d:-3s">H₂O</i><i style="--x:44%;--y:84%;--d:-15s">π ≈ 3,14</i><i style="--x:58%;--y:34%;--d:-8s">Δ = b²−4ac</i><i style="--x:6%;--y:88%;--d:-18s">sin²x+cos²x=1</i><i style="--x:86%;--y:90%;--d:-13s">6CO₂+6H₂O</i></div><svg class="tb ta" viewBox="0 0 320 200"><path pathLength="1" d="M24 150C40 60 120 40 150 100S250 190 296 70"/></svg><svg class="tb tbb" viewBox="0 0 140 420"><path pathLength="1" d="M96 24C20 90 130 150 64 220S30 330 100 396"/></svg><svg class="tb tc" viewBox="0 0 220 190"><path pathLength="1" d="M28 60C90 10 190 30 184 104C178 168 96 170 100 112"/></svg><svg class="tb td" viewBox="0 0 260 150"><path pathLength="1" d="M24 110C60 30 120 30 140 80S210 140 236 50"/></svg><svg class="tb te" viewBox="0 0 200 120"><path pathLength="1" d="M24 92C50 26 150 22 176 92"/></svg><svg class="tb tf" viewBox="0 0 240 200"><path pathLength="1" d="M26 34C140 30 70 160 214 166"/></svg></div>
@@ -1485,7 +1494,7 @@ function shiftMonth(k,n){var y=Number(k.slice(0,4)),m=Number(k.slice(5,7))-1+n;y
 function uid8(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 
 /* ---------- état ---------- */
-function defaults(){return {v:2,updatedAt:0,profile:{name:"",country:"",level:"",field:"",goal:"",clarity:0,currency:"FCFA"},tx:[],goal:{name:"",target:0},chat:[],quizzes:[],paths:[],budgets:{},review:[],streak:{last:"",count:0,best:0},test:null,journal:[],clarityLog:[],cards:[],consent:null,settings:{theme:"auto",size:"normal",lang:"fr",sound:"off",data:"auto",v3:1,v4:1,chatMode:"libre",baiLang:"fr"},dates:[]};}
+function defaults(){return {v:2,updatedAt:0,profile:{name:"",country:"",level:"",field:"",goal:"",clarity:0,currency:"FCFA"},tx:[],goal:{name:"",target:0},chat:[],quizzes:[],paths:[],budgets:{},review:[],streak:{last:"",count:0,best:0},test:null,journal:[],clarityLog:[],cards:[],consent:null,settings:{theme:"auto",size:"normal",lang:"fr",sound:"off",data:"auto",v3:1,v4:1,chatMode:"libre",baiLang:"fr"},dates:[],goals:[]};}
 function normalize(o){
   var d=defaults(),s=Object.assign(d,o||{});
   s.profile=Object.assign(defaults().profile,s.profile||{});
@@ -1551,7 +1560,7 @@ async function initCaps(){
 var LANGS=[["fr","Français","FR"],["en","English","EN"],["pt","Português","PT"],["es","Español","ES"],["wo","Wolof","WO"]];
 var LANG_EN={fr:"French",en:"English",pt:"Portuguese",es:"Spanish",wo:"Wolof (as spoken in Senegal, Latin alphabet)"};
 var LOC={fr:"fr-FR",en:"en-GB",pt:"pt-PT",es:"es-ES",wo:"fr-SN"};
-var TR={},TR_V="3",TR_P={};
+var TR={},TR_V="4",TR_P={};
 function lang(){var l=S.settings&&S.settings.lang;for(var i=0;i<LANGS.length;i++)if(LANGS[i][0]===l)return l;return "fr";}
 function loadTr(l){
   if(l==="fr"||l==="en"||TR[l]||TR_P[l]||location.protocol==="file:")return;
@@ -2107,6 +2116,7 @@ function navHtml(cur){
   function first(){EV.forEach(function(t){window.removeEventListener(t,first,true);});setTimeout(function(){if(window.requestIdleCallback)requestIdleCallback(start,{timeout:800});else start();},120);}
   EV.forEach(function(t){window.addEventListener(t,first,{capture:true,passive:true});});
 })();
+document.addEventListener("input",function(ev){var t=ev.target;if(t&&t.dataset&&t.dataset.sim){ui.sim=ui.sim||{m:"ep"};ui.sim[t.dataset.sim]=t.value;var o=document.getElementById("simout");if(o)o.innerHTML=simOut(ui.sim);}});
 document.addEventListener("change",function(ev){var t=ev.target;if(t&&t.id==="sch-c"){ui.schC=t.value||"";ui.schDom=null;render();}});
 /* ----- feuille (ajout rapide, mentions) ----- */
 function catOptions(type){return CATS[type].map(function(c){return '<option value="'+esc(c)+'">'+esc(catName(c))+'</option>';}).join("");}
@@ -2157,6 +2167,9 @@ function PANELS(){return {
   evo:[L("Six mois","Six months"),"chart",evoCard],
   cats:[L("Catégories et limites","Categories and limits"),"pie",function(){return catCard(stats());}],
   goal:[L("Objectif d'épargne","Savings goal"),"trophy",goalCard],
+  goals:[L("Mes projets","My projects"),"target",goalsCard],
+  simu:[L("Simulateurs","Simulators"),"chart",simuCard],
+  banks:[L("Banques et taux","Banks and rates"),"scale",banksCard],
   rule:[L("Repère 50 / 30 / 20","50 / 30 / 20 guide"),"scale",function(){return ruleCard(stats());}],
   advice:[L("Avis sur mon mois","Feedback on my month"),"sparkle",adviceCard],
   review:[L("Révision espacée","Spaced review"),"refresh",reviewCard],
@@ -2947,6 +2960,60 @@ function ringSvg(pct,top,sub){
     '<circle cx="60" cy="60" r="'+r+'" fill="none" stroke="url(#'+gid+')" stroke-width="10" stroke-linecap="round" transform="rotate(-90 60 60)" style="stroke-dasharray:'+f1(C)+';stroke-dashoffset:'+f1(off)+';--c:'+f1(C)+'" class="arc"/>'+
     '<text x="60" y="62" text-anchor="middle" class="c1">'+esc(top)+'</text><text x="60" y="80" text-anchor="middle" class="c2">'+esc(sub)+'</text></svg>';
 }
+/* ---------- v45 : projets d'épargne, simulateurs, banques ---------- */
+function monthsUntil(d){if(!d)return 0;var a=new Date(),b=new Date(d+"T12:00:00");return Math.max(1,(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth());}
+function goalsCard(){
+  var gs=S.goals||[];
+  var list=gs.length?gs.map(function(g){var pct=g.target?Math.min(100,Math.round(100*g.saved/g.target)):0,left=Math.max(0,g.target-g.saved),n=monthsUntil(g.deadline),per=n?Math.ceil(left/n):0;
+    return '<div class="gitem"><div class="gh"><b>'+esc(g.name)+'</b><button class="icon-btn" data-act="gdel" data-id="'+g.id+'" aria-label="'+esc(L("Supprimer le projet ","Delete project ")+g.name)+'">'+ic("x")+'</button></div>'+
+     '<div class="gbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'" aria-label="'+esc(g.name)+'"><i style="width:'+pct+'%"></i></div>'+
+     '<p class="small"><b class="num">'+fmt(g.saved)+'</b> / '+fmt(g.target)+' · '+pct+' %'+(left>0&&g.deadline?'<br>'+L("Pour finir à temps : ","To finish on time: ")+'<b class="num">'+fmt(per)+'</b>'+L(" par mois pendant "," a month for ")+plural(n,"mois","mois","month","months"):'')+(left<=0?' · <b>'+L("Atteint !","Reached!")+'</b>':'')+'</p>'+
+     (left>0?'<form class="row gadd" data-form="gadd" data-id="'+g.id+'"><label class="f" for="ga-'+g.id+'" style="flex:1 1 120px">'+L("Je mets de côté","I put aside")+'<input id="ga-'+g.id+'" type="number" name="gamt" min="1" step="any" inputmode="decimal" required></label><button class="btn soft sm" type="submit">'+ic("plus")+L("Ajouter","Add")+'</button></form>':'')+'</div>';}).join(""):'<p class="small muted">'+L("Aucun projet. Inscription, ordinateur, permis, voyage : fais un projet par envie.","No project yet. Fees, a laptop, a licence, a trip: one project per wish.")+'</p>';
+  return '<div class="card"><div class="head"><h2>'+L("Tes <em>projets</em>","Your <em>projects</em>")+'</h2></div>'+list+
+   '<form class="dform" data-form="gnew"><label class="f" for="gn-name">'+L("Projet","Project")+'<input id="gn-name" type="text" name="gname" maxlength="50" required placeholder="'+L("ex. Ordinateur","e.g. Laptop")+'"></label><label class="f" for="gn-t">'+L("Montant visé","Target")+' ('+esc(sym())+')<input id="gn-t" type="number" name="gtarget" min="1" step="any" inputmode="decimal" required></label><label class="f" for="gn-d">'+L("Pour quand ? (facultatif)","By when? (optional)")+'<input id="gn-d" type="date" name="gdate" min="'+today()+'"></label><button class="btn soft" type="submit">'+ic("plus")+L("Créer le projet","Create project")+'</button></form>'+
+   '<p class="small muted">'+L("Chaque somme ajoutée est aussi notée comme épargne dans ton budget.","Each amount you add is also logged as savings in your budget.")+'</p></div>';
+}
+function simCalc(v){
+  var r={};
+  if(v.m==="ep"){var m=+v.a||0,n=Math.round(+v.n||0),t=(+v.t||0)/1200,c=0;for(var i=0;i<n;i++)c=c*(1+t)+m;r.total=c;r.put=m*n;r.gain=c-m*n;}
+  else{var P=+v.a||0,N=Math.round(+v.n||0),i2=(+v.t||0)/1200,F=+v.f||0;if(P>0&&N>0){var M=i2?P*i2/(1-Math.pow(1+i2,-N)):P/N;r.pay=M;r.cost=M*N-P+F;
+    var net=P-F,lo=0,hi=1;if(net>0){for(var k=0;k<80;k++){var mid=(lo+hi)/2,pv=mid?M*(1-Math.pow(1+mid,-N))/mid:M*N;if(pv>net)lo=mid;else hi=mid;}r.teg=lo*1200;}}}
+  return r;
+}
+function simOut(v){var r=simCalc(v);
+  if(v.m==="ep")return '<div class="kv"><div><small>'+L("Tu auras","You'll have")+'</small><b class="num">'+fmt(Math.round(r.total||0))+'</b></div><div><small>'+L("Tu as versé","You put in")+'</small><b class="num">'+fmt(Math.round(r.put||0))+'</b></div><div><small>'+L("Intérêts gagnés","Interest earned")+'</small><b class="num">'+fmt(Math.round(r.gain||0))+'</b></div></div>';
+  if(!r.pay)return '<p class="small muted">'+L("Remplis le montant et la durée.","Fill in the amount and length.")+'</p>';
+  return '<div class="kv"><div><small>'+L("Mensualité","Monthly payment")+'</small><b class="num">'+fmt(Math.round(r.pay))+'</b></div><div><small>'+L("Coût total du crédit","Total cost of credit")+'</small><b class="num">'+fmt(Math.round(r.cost))+'</b></div><div><small>'+L("TEG estimé","Estimated APR")+'</small><b class="num">'+(r.teg!=null?r.teg.toFixed(2).replace(".",lang()==="en"?".":",")+" %":"–")+'</b></div></div>'+
+   '<p class="small muted">'+L("Le TEG compte les intérêts et les frais : c'est lui qu'il faut comparer entre deux offres. Il ne doit jamais dépasser le taux d'usure publié par ta banque centrale.","The APR includes interest and fees: compare offers on this number. It must never exceed the legal maximum (usury rate) set by your central bank.")+'</p>';}
+function simuCard(){
+  var v=ui.sim||(ui.sim={m:"ep",a:"",n:"12",t:"3",f:""});
+  var tabs='<div class="pills" role="group" aria-label="'+L("Simulateur","Simulator")+'">'+[["ep",L("Épargne","Savings")],["cr",L("Crédit","Loan")]].map(function(o){return '<button type="button" class="chipbtn'+(v.m===o[0]?' on':'')+'" aria-pressed="'+(v.m===o[0])+'" data-act="simm" data-v="'+o[0]+'">'+o[1]+'</button>';}).join("")+'</div>';
+  function fld(k,lab,ph){return '<label class="f" for="sim-'+k+'">'+lab+'<input id="sim-'+k+'" data-sim="'+k+'" type="number" min="0" step="any" inputmode="decimal" value="'+esc(v[k]||"")+'" placeholder="'+ph+'"></label>';}
+  var f=v.m==="ep"?fld("a",L("Chaque mois","Each month")+" ("+esc(sym())+")","5000")+fld("n",L("Pendant (mois)","For (months)"),"12")+fld("t",L("Taux annuel (%)","Annual rate (%)"),"3"):
+    fld("a",L("Montant emprunté","Amount borrowed")+" ("+esc(sym())+")","200000")+fld("n",L("Durée (mois)","Length (months)"),"12")+fld("t",L("Taux annuel annoncé (%)","Advertised annual rate (%)"),"9")+fld("f",L("Frais de dossier","Fees")+" ("+esc(sym())+")","0");
+  return '<div class="card"><div class="head"><h2>'+L("Simule <em>avant</em> de signer","Simulate <em>before</em> you sign")+'</h2></div>'+tabs+'<div class="dform simf">'+f+'</div><div id="simout" aria-live="polite">'+simOut(v)+'</div></div>';
+}
+var BANKZ={uemoa:{c:["Sénégal","Côte d'Ivoire","Burkina Faso","Mali","Niger","Bénin","Togo","Guinée-Bissau"],n:"BCEAO",u:"https://www.bceao.int",x:["Le taux d'usure est fixé par la BCEAO pour toute la zone UEMOA. Les institutions de microfinance (SFD) doivent être agréées : la liste est publiée par la BCEAO.","The usury rate is set by the BCEAO for the whole WAEMU zone. Microfinance institutions (SFD) must be licensed: the BCEAO publishes the list."]},
+ cemac:{c:["Cameroun","Gabon","Congo","Tchad","Centrafrique","Guinée équatoriale"],n:"BEAC / COBAC",u:"https://www.beac.int",x:["La BEAC et la COBAC encadrent les banques et la microfinance de la zone CEMAC.","The BEAC and COBAC supervise banks and microfinance in the CEMAC zone."]},
+ ma:{c:["Maroc"],n:"Bank Al-Maghrib",u:"https://www.bkam.ma",x:["Bank Al-Maghrib publie le taux maximum des intérêts conventionnels et la liste des établissements agréés.","Bank Al-Maghrib publishes the maximum interest rate and the list of licensed institutions."]},
+ tn:{c:["Tunisie"],n:"Banque centrale de Tunisie",u:"https://www.bct.gov.tn",x:["La BCT publie le taux effectif moyen et le seuil d'usure chaque semestre.","The BCT publishes the average effective rate and the usury threshold every six months."]},
+ gn:{c:["Guinée"],n:"BCRG",u:"https://www.bcrg-guinee.org",x:["La Banque centrale de la République de Guinée agrée les banques et la microfinance.","The Central Bank of Guinea licenses banks and microfinance."]},
+ cd:{c:["RDC"],n:"Banque centrale du Congo",u:"https://www.bcc.cd",x:["La BCC publie la liste des banques, institutions de microfinance et services de monnaie électronique agréés.","The BCC lists licensed banks, microfinance institutions and e-money services."]},
+ fr:{c:["France"],n:"Service-public.fr",u:"https://www.service-public.fr",x:["Droit au compte, plafonnement des frais, prêt étudiant garanti par l'État : les règles officielles sont sur service-public.fr.","Right to a bank account, capped fees, state-guaranteed student loan: the official rules are on service-public.fr."]}};
+function bankZone(c){var k=normC(C_ALIAS[normC(c)]||c);for(var z in BANKZ)if(BANKZ[z].c.some(function(x){return normC(x)===k;}))return BANKZ[z];return null;}
+function banksCard(){
+  var z=bankZone(S.profile.country);
+  var tips=[["Compte jeune ou étudiant","Youth or student account","Beaucoup de banques n'en font pas payer la tenue avant 25 ou 26 ans. Demande la grille tarifaire écrite et compare les frais de carte et de retrait.","Many banks charge no account fees until 25 or 26. Ask for the written price list and compare card and withdrawal fees."],
+   ["Mobile money et néobanques","Mobile money and digital banks","Pour envoyer et recevoir de petites sommes, c'est souvent le moins cher. Vérifie que le service est agréé par la banque centrale.","For sending and receiving small amounts it's often the cheapest. Check the service is licensed by the central bank."],
+   ["Mutuelles et coopératives d'épargne","Savings and credit cooperatives","Elles prêtent souvent de petits montants à des taux plus doux que les banques. N'adhère qu'à une structure agréée.","They often lend small amounts at gentler rates than banks. Only join a licensed one."],
+   ["Crédit : compare le TEG","Loans: compare the APR","Le taux annoncé ne suffit pas : demande le TEG (intérêts + frais) et le coût total. Simule-le ici avant de signer.","The advertised rate isn't enough: ask for the APR (interest + fees) and the total cost. Simulate it here before signing."],
+   ["Bourses avant les prêts","Grants before loans","Une bourse ou une aide ne se rembourse pas. Regarde d'abord les bourses de ton pays et des pays d'accueil.","A grant doesn't have to be repaid. Look at grants from your country and host countries first."]];
+  return '<div class="card"><div class="head"><h2>'+L("Banques et <em>taux doux</em>","Banks and <em>low rates</em>")+'</h2>'+(S.profile.country?'<span class="eyebrow">'+esc(S.profile.country)+'</span>':'')+'</div>'+
+   tips.map(function(t){return '<div class="tipb"><b>'+L(t[0],t[1])+'</b><p class="small">'+L(t[2],t[3])+'</p></div>';}).join("")+
+   (z?'<div class="portal main"><div class="t"><span class="eyebrow">'+L("Source officielle","Official source")+'</span><b>'+esc(z.n)+'</b><small>'+esc(L(z.x[0],z.x[1]))+'</small><span class="host">'+esc(z.u.replace(/^https:\/\/(www\.)?/,""))+'</span></div><a class="btn sm" href="'+z.u+'" target="_blank" rel="noopener">'+L("Ouvrir","Open")+ic("arrow")+'</a></div>':'<p class="small muted">'+L("Indique ton pays dans ton profil pour voir l'autorité qui contrôle les banques chez toi.","Add your country to your profile to see who supervises banks where you live.")+'</p>')+
+   '<p class="small muted">'+L("My Futur ne touche aucune commission et ne recommande aucune banque en particulier. Les taux changent : vérifie toujours l'offre écrite.","My Futur takes no commission and recommends no particular bank. Rates change: always check the written offer.")+'</p>'+
+   '<div class="row"><button class="btn line sm" data-act="askbank">'+ic("chat")+L("Comparer avec B.AI","Compare with B.AI")+'</button></div></div>';
+}
 function goalCard(){
   var g=S.goal,sv=savedTotal(),pct=g.target?Math.min(100,Math.round(100*sv/g.target)):0,pr=projection(),prh="",chart="";
   if(pr){
@@ -3053,7 +3120,10 @@ function finScreen(){
     tile("cats","pie",L("Catégories","Categories"),nl?plural(nl,"limite","limites","limit","limits"):L("Où part l'argent","Where it goes"),"cream"),
     tile("goal","trophy",L("Objectif","Goal"),g.target?gp+" %":L("À fixer","To set"),"wine"),
     tile("rule","scale","50 / 30 / 20",L("Besoins, envies, épargne","Needs, wants, savings"),"blue"),
-    tile("advice","sparkle",L("Avis du mois","Monthly check"),L("Trois gestes chiffrés","Three costed steps"),"navy")
+    tile("advice","sparkle",L("Avis du mois","Monthly check"),L("Trois gestes chiffrés","Three costed steps"),"navy"),
+    tile("goals","target",L("Mes projets","My projects"),(S.goals||[]).length?plural(S.goals.length,"projet","projets","project","projects"):L("Plusieurs objectifs","Several goals"),"red"),
+    tile("simu","chart",L("Simulateurs","Simulators"),L("Épargne et crédit","Savings and loans"),"cream"),
+    tile("banks","scale",L("Banques","Banks"),L("Taux doux, frais bas","Low rates, low fees"),"wine")
   ],L("Tout ton <em>budget</em>","Your whole <em>budget</em>"));
 }
 function opsCard(){
@@ -3800,6 +3870,9 @@ function act(a,t){
     case "dpin":S.dates.forEach(function(x){x.pin=x.id===d.id?!x.pin:false;});if(cdMode()==="off")S.settings.cd="full";queueSave();render();break;
     case "cdmode":S.settings.cd=d.v;queueSave();render();break;
     case "schc":break;
+    case "gdel":S.goals=(S.goals||[]).filter(function(x){return x.id!==d.id;});queueSave();render();break;
+    case "simm":ui.sim=ui.sim||{};ui.sim.m=d.v;render();break;
+    case "askbank":{ui.sheet=null;setTab("chat");var cq=S.profile.country||L("mon pays","my country");setTimeout(function(){var ta=document.querySelector('#chat-in, textarea[name="msg"], .composer textarea');if(ta){ta.value=L("Cherche sur des sources officielles les comptes jeunes ou étudiants et les crédits les moins chers en "+cq+" : frais de tenue, TEG, taux d'usure en vigueur. Donne les sources.","Search official sources for the cheapest youth or student accounts and loans in "+cq+": account fees, APR, current usury rate. Give the sources.");ta.focus();}},350);break;}
     case "exall":ui.exAll=!ui.exAll;render();break;
     case "dpre":{var kd=keyDatesFor(S.profile.country)[Number(d.i)];ui.dPre=kd?L(kd.t[0],kd.t[1]):"";ui.dType=kd&&kd.k||"exam";ui.dPin=1;if(ui.sheet!=="panel:dates"){ui.sheet="panel:dates";}toast(L("Choisis la date officielle : le compte à rebours démarre.","Pick the official date: the countdown starts."));render();setTimeout(function(){var e=document.getElementById("d-date");if(e)e.focus();},60);break;}
     case "ddel":S.dates=S.dates.filter(function(x){return x.id!==d.id;});queueSave();render();break;
@@ -3941,6 +4014,12 @@ document.addEventListener("submit",function(e){
     render();toast(type==="depense"?L("Dépense enregistrée","Expense saved"):type==="revenu"?L("Rentrée enregistrée","Income saved"):L("Épargne enregistrée","Savings saved"));
   }else if(k==="sumedit"){
     saveSum();
+  }else if(k==="gnew"){
+    var gf=new FormData(f),gt=Number(gf.get("gtarget")),gnm=String(gf.get("gname")||"").trim();if(!(gt>0)||!gnm)return;
+    S.goals=(S.goals||[]).concat([{id:uid8(),name:gnm.slice(0,50),target:gt,saved:0,deadline:String(gf.get("gdate")||"")}]).slice(-20);queueSave();render();toast(L("Projet créé","Project created"));
+  }else if(k==="gadd"){
+    var ga=Number(new FormData(f).get("gamt")),gid=f.getAttribute("data-id"),gg=(S.goals||[]).filter(function(x){return x.id===gid;})[0];if(!(ga>0)||!gg)return;
+    gg.saved+=ga;S.tx.push({id:uid8(),type:"epargne",amount:ga,cat:CATS.epargne[0],note:gg.name,date:today()});queueSave();render();toast(gg.saved>=gg.target?L("Projet atteint, bravo !","Project reached, well done!"):L("Épargne ajoutée","Savings added"));
   }else if(k==="goal"){
     var g=new FormData(f),tg=Number(g.get("gtarget"));
     if(!(tg>0))return;
