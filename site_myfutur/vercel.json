@@ -45,10 +45,16 @@
       "includeFiles": "bai_lib/**"
     }
   },
-  "rewrites": [
+  "redirects": [
     {
       "source": "/bai",
-      "destination": "/bai.html"
+      "destination": "https://bai-officiel.vercel.app/",
+      "permanent": false
+    },
+    {
+      "source": "/bai.html",
+      "destination": "https://bai-officiel.vercel.app/",
+      "permanent": false
     }
   ]
 }
