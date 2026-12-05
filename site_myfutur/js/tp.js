@@ -483,21 +483,26 @@ function onKey(e){if(!root)return;if(e.key==="Escape"&&!/INPUT|TEXTAREA|SELECT/.
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!/INPUT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();doUndo(e.shiftKey);}
   if(e.key==="Tab"){var f=[].slice.call(root.querySelectorAll("button:not([disabled]),input,select,textarea,canvas[tabindex]")).filter(function(x){return x.offsetParent!==null;});if(!f.length)return;var a=f[0],z=f[f.length-1];
     if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}}}
-function onResize(){fitted=fitted&&true;draw();if(st.tab==="mes")graph();}
-function close(){if(!root)return;save();window.removeEventListener("popstate",onPop);document.removeEventListener("keydown",onKey);window.removeEventListener("resize",onResize);
+var lab=null;
+function lab3dOff(){if(lab){try{lab.destroy();}catch(e){}lab=null;}}
+function lab3dOn(){var el=root.querySelector("#tp-3d");var go=function(){if(!root||st.tab!=="3d"||lab)return;el.innerHTML="";lab=window.MFLab3D({L:L,esc:esc,toast:toast,lang:lang,langLine:langLine,S:S,saveFile:saveFile,fileName:fileName,reduced:reduced,ic:ic});lab.mount(el);};
+  if(window.MFLab3D)return go();var s=document.createElement("script");s.src="js/lab3d.js?v=52";s.onload=go;s.onerror=function(){el.innerHTML='<p class="tp-empty" style="margin:auto">'+L("Le labo 3D n'a pas pu se charger. Vérifie ta connexion.","The 3D lab could not load. Check your connection.")+'</p>';};document.head.appendChild(s);}
+function onResize(){if(st.tab==="3d")return;fitted=fitted&&true;draw();if(st.tab==="mes")graph();}
+function close(){if(!root)return;save();lab3dOff();window.removeEventListener("popstate",onPop);document.removeEventListener("keydown",onKey);window.removeEventListener("resize",onResize);
   root.remove();root=null;cv=null;cx=null;document.body.classList.remove("lock");if(pushed){pushed=false;try{history.back();}catch(e){}}
   if(opener&&opener.focus)try{opener.focus();}catch(e){}}
 
 function render(){
   if(!root)return;var keepOpen=root.querySelector(".tp-side")&&root.querySelector(".tp-side").getAttribute("data-open");
-  root.innerHTML='<div class="tp-top"><button type="button" class="tp-ib tp-close" data-tp="close" aria-label="'+L("Fermer TP et TD","Close labs and tutorials")+'">'+ic("x")+'</button>'+
+  lab3dOff();root.innerHTML='<div class="tp-top"><button type="button" class="tp-ib tp-close" data-tp="close" aria-label="'+L("Fermer TP et TD","Close labs and tutorials")+'">'+ic("x")+'</button>'+
     '<h2>'+L("TP & TD","Labs & tutorials")+'</h2>'+
-    '<div class="tp-seg" role="group" aria-label="'+L("Espace","Space")+'"><button type="button" data-tp="tab" data-v="draw" aria-pressed="'+(st.tab!=="mes")+'">'+L("Tableau","Board")+'</button><button type="button" data-tp="tab" data-v="mes" aria-pressed="'+(st.tab==="mes")+'">'+L("Mesures","Data")+'</button></div>'+
-    '<button type="button" class="tp-ib" data-tp="export" aria-label="'+L("Enregistrer l'image","Save the image")+'">'+ic("download")+'</button></div>'+
-    '<div class="tp-main">'+(st.tab==="mes"?'<div class="tp-stage" style="overflow:auto">'+mesView()+'</div>':
+    '<div class="tp-seg" role="group" aria-label="'+L("Espace","Space")+'"><button type="button" data-tp="tab" data-v="draw" aria-pressed="'+(st.tab==="draw"||!st.tab)+'">'+L("Tableau","Board")+'</button><button type="button" data-tp="tab" data-v="3d" aria-pressed="'+(st.tab==="3d")+'">'+L("3D","3D")+'</button><button type="button" data-tp="tab" data-v="mes" aria-pressed="'+(st.tab==="mes")+'">'+L("Mesures","Data")+'</button></div>'+
+    '<button type="button" class="tp-ib" data-tp="export"'+(st.tab==="3d"?' hidden':'')+' aria-label="'+L("Enregistrer l'image","Save the image")+'">'+ic("download")+'</button></div>'+
+    '<div class="tp-main">'+(st.tab==="3d"?'<div class="tp-stage tp-3d" id="tp-3d"><p class="tp-empty" style="margin:auto">'+L("Chargement du labo 3D…","Loading the 3D lab…")+'</p></div>':st.tab==="mes"?'<div class="tp-stage" style="overflow:auto">'+mesView()+'</div>':
     '<div class="tp-stage"><canvas id="tp-cv" tabindex="0" aria-label="'+L("Tableau de dessin. Le tracé de B.AI est expliqué dans le panneau.","Drawing board. B.AI's drawing is explained in the panel.")+'"></canvas><div class="tp-tools" role="toolbar" aria-label="'+L("Outils de dessin","Drawing tools")+'"></div></div>'+
     '<aside class="tp-side" data-open="'+(keepOpen||"0")+'" aria-label="B.AI"></aside>')+'</div>';
   root.onclick=onClick;
+  if(st.tab==="3d"){lab3dOn();return;}
   if(st.tab==="mes"){bindMes();graph();fixRes();return;}
   cv=root.querySelector("#tp-cv");cx=cv.getContext("2d");
   cv.addEventListener("pointerdown",down);cv.addEventListener("pointermove",move);cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);cv.addEventListener("wheel",wheel,{passive:false});
@@ -580,5 +585,5 @@ function bindMes(){var m=st.mes;["nx","ux","ny","uy"].forEach(function(k){var el
 function exportImg(){if(st.tab==="mes"){var g=root.querySelector("#tp-g");if(!g)return;g.toBlob(function(bl){if(bl)saveFile(fileName(L("mesures","data"),"png"),bl);});return;}
   if(!cv)return;cv.toBlob(function(bl){if(bl)saveFile(fileName((st.model&&st.model.titre)||L("mon-tp","my-lab"),"png"),bl);});}
 
-return {open:open,close:close,_t:{compile:compile,parseModel:parseModel,regress:regress,EX:EX}};
+return {open:open,close:close,_t:{lab:function(){return lab;},compile:compile,parseModel:parseModel,regress:regress,EX:EX}};
 };
