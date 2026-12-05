@@ -1318,6 +1318,7 @@ html.has3d #bg .tb{opacity:.45}
 .langbtn{position:relative}
 .langbtn{flex-direction:column;gap:1px;display:flex!important;align-items:center;justify-content:center}.langbtn svg.i{width:16px!important;height:16px!important}.langbtn .lcode{font:800 9px/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:.06em}
 @media (max-width:430px){.top .tbtn,.top .avatar{width:40px;height:40px}.top>.row{gap:5px!important}.top .brand{min-width:0}.top .brand b{font-size:clamp(1.05rem,5.2vw,1.55rem);white-space:nowrap}}
+.langbar .pills{flex-wrap:nowrap;gap:6px}.langbar .chipbtn{flex:none;min-width:44px;justify-content:center;font-weight:800;letter-spacing:.04em}
 .pills.langs.big{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .pills.langs.big .chipbtn{min-height:52px;font-size:1.02rem;justify-content:center}
 
@@ -1364,6 +1365,15 @@ html.has3d #bg .tb{opacity:.45}
 .tx .m .cdtag{color:var(--dc);display:inline;font-size:inherit;font-weight:700}
 .cdset{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 html.lite .cdown,html.lite .cdmini{backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* v44 : examens, écoles par pays */
+.exrow{--dc:#C11020;border-left:4px solid var(--dc);padding-left:10px}
+.exrow .eyebrow{display:flex;align-items:center;gap:6px}.exrow .dot{width:8px;height:8px;border-radius:50%;background:var(--dc);display:inline-block}
+.exrow a.host{text-decoration:underline;text-underline-offset:2px}
+.foryou{margin:10px 0 14px;padding:12px;border-radius:18px;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line)}
+.foryou h3{margin:0 0 2px}
+.sch b.match{color:var(--ink);font-weight:800}
+#sch-c{margin-top:4px}
 </style>
 
 <div id="bg" aria-hidden="true"><canvas id="gl3d"></canvas><div id="spot"></div><div id="fx"><i style="--x:8%;--y:22%;--d:0s">a²+b²=c²</i><i style="--x:72%;--y:14%;--d:-6s">E=mc²</i><i style="--x:18%;--y:64%;--d:-11s">∫ f(x)dx</i><i style="--x:80%;--y:56%;--d:-3s">H₂O</i><i style="--x:44%;--y:84%;--d:-15s">π ≈ 3,14</i><i style="--x:58%;--y:34%;--d:-8s">Δ = b²−4ac</i><i style="--x:6%;--y:88%;--d:-18s">sin²x+cos²x=1</i><i style="--x:86%;--y:90%;--d:-13s">6CO₂+6H₂O</i></div><svg class="tb ta" viewBox="0 0 320 200"><path pathLength="1" d="M24 150C40 60 120 40 150 100S250 190 296 70"/></svg><svg class="tb tbb" viewBox="0 0 140 420"><path pathLength="1" d="M96 24C20 90 130 150 64 220S30 330 100 396"/></svg><svg class="tb tc" viewBox="0 0 220 190"><path pathLength="1" d="M28 60C90 10 190 30 184 104C178 168 96 170 100 112"/></svg><svg class="tb td" viewBox="0 0 260 150"><path pathLength="1" d="M24 110C60 30 120 30 140 80S210 140 236 50"/></svg><svg class="tb te" viewBox="0 0 200 120"><path pathLength="1" d="M24 92C50 26 150 22 176 92"/></svg><svg class="tb tf" viewBox="0 0 240 200"><path pathLength="1" d="M26 34C140 30 70 160 214 166"/></svg></div>
@@ -1541,10 +1551,10 @@ async function initCaps(){
 var LANGS=[["fr","Français","FR"],["en","English","EN"],["pt","Português","PT"],["es","Español","ES"],["wo","Wolof","WO"]];
 var LANG_EN={fr:"French",en:"English",pt:"Portuguese",es:"Spanish",wo:"Wolof (as spoken in Senegal, Latin alphabet)"};
 var LOC={fr:"fr-FR",en:"en-GB",pt:"pt-PT",es:"es-ES",wo:"fr-SN"};
-var TR={},TR_V="2",TR_P={};
+var TR={},TR_V="3",TR_P={};
 function lang(){var l=S.settings&&S.settings.lang;for(var i=0;i<LANGS.length;i++)if(LANGS[i][0]===l)return l;return "fr";}
 function loadTr(l){
-  if(l==="fr"||l==="en"||TR[l]||TR_P[l])return;
+  if(l==="fr"||l==="en"||TR[l]||TR_P[l]||location.protocol==="file:")return;
   try{var c=localStorage.getItem("myfutur.tr."+l);if(c){var o=JSON.parse(c);if(o&&o.v===TR_V){TR[l]=o.d;return;}}}catch(e){}
   TR_P[l]=1;
   fetch("i18n/"+l+".json?v="+TR_V).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){TR[l]=d;TR_P[l]=0;
@@ -1626,6 +1636,7 @@ function profileText(){
   a.push("Devise : "+sym());
   var po=portalFor(p.country);if(po)a.push("Plateforme officielle vérifiée pour ce pays : "+po.n+" ("+po.u+"). Pour l'orientation ou l'inscription, cite uniquement cette adresse ; n'invente jamais d'autre site.");
   if(S.test){var tt=topTypes().map(function(k){return TYPES[k].n;});if(tt.length)a.push("Test d'orientation (RIASEC), profils dominants : "+tt.join(", "));}
+  var kx=keyDatesFor(p.country);if(kx.length)a.push("Examens et concours repérés pour ce pays (mois habituels, à faire vérifier) : "+kx.map(function(k){return k.t[0]+" : "+k.w[0]+(k.src?" ("+k.src+")":"");}).join(" | "));
   var cs=[],seen={};function addC(c){var k=normC(c);if(k&&!seen[k]&&schoolsFor(c).length){seen[k]=1;cs.push(c);}}addC(p.country);
   var recent=(S.chat||[]).filter(function(m){return m.role==="user";}).slice(-3).map(function(m){return typeof m.content==="string"?m.content:"";}).join(" ").toLowerCase();
   ECOLES.forEach(function(e){if(recent.indexOf(e.c.toLowerCase())>=0||recent.indexOf(normC(e.c))>=0)addC(e.c);});
@@ -1825,8 +1836,8 @@ function header(photo){
   var dark=effDark();
   return '<div class="top'+(photo?' onphoto':'')+'"><div class="brand">'+logo(photo?40:38)+'<b>My Futur</b></div><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="tbtn langbtn" data-act="panel" data-k="lang" aria-label="'+lang().toUpperCase()+' – '+L("Langue","Language")+' : '+esc(LANGS.filter(function(x){return x[0]===lang();})[0][1])+'">'+ic("globe")+'<span class="lcode">'+lang().toUpperCase()+'</span></button><button class="tbtn mfpro" type="button" onclick="MFPro.open()" aria-label="B.AI Pro">PRO</button><button class="tbtn" data-act="theme" aria-label="'+(dark?L("Passer au thème clair","Switch to light theme"):L("Passer au thème sombre","Switch to dark theme"))+'">'+ic(dark?"sun":"moon")+'</button><button class="avatar" data-act="tab" data-tab="profil" aria-label="'+L("Mon profil","My profile")+'">'+esc((S.profile.name||"?").charAt(0).toUpperCase())+'</button></div></div>';
 }
-function langPills(cls){var l=lang();return '<div class="pills langs'+(cls?" "+cls:"")+'" role="group" aria-label="Langue / Language">'+LANGS.map(function(x){return '<button type="button" class="chipbtn'+(l===x[0]?" on":"")+'" data-act="set" data-k="lang" data-v="'+x[0]+'" lang="'+x[0]+'" aria-pressed="'+(l===x[0])+'">'+x[1]+'</button>';}).join("")+'</div>';}
-function langBar(){return '<div class="row" style="justify-content:flex-end;padding-top:8px">'+langPills()+'</div>';}
+function langPills(cls,short){var l=lang();return '<div class="pills langs'+(cls?" "+cls:"")+'" role="group" aria-label="Langue / Language">'+LANGS.map(function(x){return '<button type="button" class="chipbtn'+(l===x[0]?" on":"")+'" data-act="set" data-k="lang" data-v="'+x[0]+'" lang="'+x[0]+'" aria-pressed="'+(l===x[0])+'"'+(short?' aria-label="'+x[2]+' – '+x[1]+'" title="'+x[1]+'"':'')+'>'+(short?x[2]:x[1])+'</button>';}).join("")+'</div>';}
+function langBar(){return '<div class="row langbar" style="justify-content:flex-end;padding-top:8px">'+langPills("",1)+'</div>';}
 var R_LAST=null,R_FT=0;
 /* le contenu complet d'un onglet (en-tête, titre, écran) */
 function viewHtml(t){
@@ -2096,6 +2107,7 @@ function navHtml(cur){
   function first(){EV.forEach(function(t){window.removeEventListener(t,first,true);});setTimeout(function(){if(window.requestIdleCallback)requestIdleCallback(start,{timeout:800});else start();},120);}
   EV.forEach(function(t){window.addEventListener(t,first,{capture:true,passive:true});});
 })();
+document.addEventListener("change",function(ev){var t=ev.target;if(t&&t.id==="sch-c"){ui.schC=t.value||"";ui.schDom=null;render();}});
 /* ----- feuille (ajout rapide, mentions) ----- */
 function catOptions(type){return CATS[type].map(function(c){return '<option value="'+esc(c)+'">'+esc(catName(c))+'</option>';}).join("");}
 function legalHtml(){
@@ -2276,7 +2288,7 @@ var DEST=[
  {c:"Japon",n:"Study in Japan (JASSO)",u:"https://www.studyinjapan.go.jp",d:["Le portail officiel japonais : écoles, bourses et démarches.","The official Japanese portal: schools, scholarships and procedures."]}
 ];
 function normC(s){return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’`'-]/g," ").replace(/\s+/g," ").trim().toLowerCase();}
-var C_ALIAS={"senegal":"Sénégal","ivory coast":"Côte d'Ivoire","cote divoire":"Côte d'Ivoire","rci":"Côte d'Ivoire","ci":"Côte d'Ivoire","burkina":"Burkina Faso","guinea":"Guinée","guinee conakry":"Guinée","guinea conakry":"Guinée","benin":"Bénin","togo":"Togo","cameroon":"Cameroun","cameroun":"Cameroun","morocco":"Maroc","maroc":"Maroc","tunisia":"Tunisie","tunisie":"Tunisie","france":"France","switzerland":"Suisse","suisse":"Suisse","schweiz":"Suisse","canada":"Canada","quebec":"Canada","ontario":"Canada"};
+var C_ALIAS={"senegal":"Sénégal","ivory coast":"Côte d'Ivoire","cote divoire":"Côte d'Ivoire","rci":"Côte d'Ivoire","ci":"Côte d'Ivoire","burkina":"Burkina Faso","guinea":"Guinée","guinee conakry":"Guinée","guinea conakry":"Guinée","benin":"Bénin","togo":"Togo","cameroon":"Cameroun","cameroun":"Cameroun","morocco":"Maroc","maroc":"Maroc","tunisia":"Tunisie","tunisie":"Tunisie","france":"France","switzerland":"Suisse","suisse":"Suisse","schweiz":"Suisse","canada":"Canada","quebec":"Canada","ontario":"Canada","mali":"Mali","niger":"Niger","gabon":"Gabon","congo":"Congo","congo brazzaville":"Congo","rdc":"RDC","rd congo":"RDC","republique democratique du congo":"RDC","drc":"RDC","congo kinshasa":"RDC","tchad":"Tchad","chad":"Tchad","mauritanie":"Mauritanie","mauritania":"Mauritanie","madagascar":"Madagascar","algerie":"Algérie","algeria":"Algérie","egypte":"Égypte","egypt":"Égypte","ghana":"Ghana","nigeria":"Nigeria","kenya":"Kenya","rwanda":"Rwanda","afrique du sud":"Afrique du Sud","south africa":"Afrique du Sud","belgique":"Belgique","belgium":"Belgique","allemagne":"Allemagne","germany":"Allemagne","royaume uni":"Royaume-Uni","uk":"Royaume-Uni","united kingdom":"Royaume-Uni","angleterre":"Royaume-Uni","etats unis":"États-Unis","usa":"États-Unis","united states":"États-Unis","chine":"Chine","china":"Chine","turquie":"Turquie","turkey":"Turquie","maurice":"Maurice","ile maurice":"Maurice","mauritius":"Maurice"};
 /* ---------- écoles et instituts de formation par domaine (établissements publics ; liens vérifiés le 29/11/2026) ---------- */
 var DOMS={sante:["Santé","Health"],sciences:["Sciences","Science"],ingenierie:["Ingénierie, numérique","Engineering, digital"],agri:["Agriculture","Farming"],gestion:["Gestion, commerce","Business"],droit:["Droit","Law"],lettres:["Lettres, langues","Humanities"],education:["Enseignement","Teaching"],com:["Médias, arts","Media, arts"],pro:["Métiers techniques","Technical trades"]};
 var TYPE_DOM={R:["pro","ingenierie","agri"],I:["sante","sciences","ingenierie"],A:["com","lettres"],S:["sante","education","lettres"],E:["gestion","droit"],C:["gestion","droit","pro"]};
@@ -2320,6 +2332,7 @@ var ECOLES=[
  {c:"Niger",n:"Université Abdou Moumouni",v:"Niamey",u:"https://www.uam.edu.ne",t:"pub",d:["sante","sciences","agri","droit","gestion","lettres"]},
  {c:"Maroc",n:"OFPPT, formation professionnelle",v:"Tout le pays",u:"https://www.ofppt.ma",t:"court",d:["pro","ingenierie","gestion","com"],x:["Techniciens et techniciens spécialisés, de nombreuses filières.","Technician programmes in many fields."]}
 ];
+var ABROAD_C=["France","Belgique","Suisse","Canada","Allemagne","Royaume-Uni","États-Unis","Chine","Turquie"];
 var SCH_T={pub:["Public","Public"],priv:["Privé reconnu","Recognised private"],dist:["À distance","Online"],court:["Formation courte","Short course"]};
 function schoolsFor(c){var k=normC(c);if(!k)return [];if(C_ALIAS[k])k=normC(C_ALIAS[k]);return ECOLES.filter(function(e){return normC(e.c)===k;});}
 function domsForTypes(){var out=[];topTypes().forEach(function(k){(TYPE_DOM[k]||[]).forEach(function(d){if(out.indexOf(d)<0)out.push(d);});});return out;}
@@ -2328,15 +2341,22 @@ function domFor(txt){
   for(var i=0;i<m.length;i++)if(m[i][1].test(t))return m[i][0];
   return null;
 }
-function schoolRow(e){
+function schoolRow(e,why){
   var tag=SCH_T[e.t]||SCH_T.pub;
   return '<div class="portal sch"><div class="t"><span class="eyebrow">'+esc(e.v)+' · '+esc(L(tag[0],tag[1]))+'</span><b>'+esc(e.n)+'</b>'+
    (e.x?'<small>'+esc(L(e.x[0],e.x[1]))+'</small>':'')+
-   '<small>'+e.d.map(function(d){return esc(L(DOMS[d][0],DOMS[d][1]));}).join(" · ")+'</small>'+(e.u?'<span class="host">'+esc(e.u.replace(/^https:\/\/(www\.)?/,""))+'</span>':'<small class="muted">'+L("Pas encore de site vérifié : demande l'adresse à ton lycée.","No verified website yet: ask your school.")+'</small>')+'</div>'+
+   '<small>'+e.d.map(function(d){return why&&why.indexOf(d)>=0?'<b class="match">'+esc(L(DOMS[d][0],DOMS[d][1]))+'</b>':esc(L(DOMS[d][0],DOMS[d][1]));}).join(" · ")+'</small>'+(e.u?'<span class="host">'+esc(e.u.replace(/^https:\/\/(www\.)?/,""))+'</span>':'<small class="muted">'+L("Pas encore de site vérifié : demande l'adresse à ton lycée.","No verified website yet: ask your school.")+'</small>')+'</div>'+
    (e.u?'<a class="btn line sm" href="'+e.u+'" target="_blank" rel="noopener" aria-label="'+esc(L("Ouvrir le site de ","Open the website of ")+e.n)+'">'+L("Site","Website")+ic("arrow")+'</a>':'')+'</div>';
 }
-function schoolsCard(fromTest){
-  var c=S.profile.country,list=schoolsFor(c),doms=domsForTypes();
+function schoolsCard(fromTest){if(MONDE!==2)setTimeout(loadMonde,0);
+  var c=ui.schC||S.profile.country,list=schoolsFor(c),doms=domsForTypes();var fd=domFor(S.profile.field);if(fd&&doms.indexOf(fd)<0)doms.unshift(fd);
+  var cAll=[],seenC={};ECOLES.forEach(function(e){if(!seenC[e.c]){seenC[e.c]=1;cAll.push(e.c);}});
+  var afr=cAll.filter(function(x){return ABROAD_C.indexOf(x)<0;}).sort(),abr=cAll.filter(function(x){return ABROAD_C.indexOf(x)>=0;}).sort();
+  var csel='<label class="f" for="sch-c">'+L("Pays","Country")+'<select id="sch-c" data-act="schc">'+(S.profile.country&&!seenC[S.profile.country]&&!schoolsFor(S.profile.country).length?'<option value="">'+esc(S.profile.country)+'</option>':'')+'<optgroup label="'+L("Afrique","Africa")+'">'+afr.map(function(x){return '<option'+(normC(x)===normC(C_ALIAS[normC(c)]||c)?' selected':'')+'>'+esc(x)+'</option>';}).join("")+'</optgroup><optgroup label="'+L("Hors d'Afrique","Outside Africa")+'">'+abr.map(function(x){return '<option'+(normC(x)===normC(C_ALIAS[normC(c)]||c)?' selected':'')+'>'+esc(x)+'</option>';}).join("")+'</optgroup></select></label>';
+  var mine=domsForTypes().concat(fd?[fd]:[]);S.paths.forEach(function(p){var d=domFor(p.titre);if(d)mine.push(d);});
+  var lvl=S.profile.level,wantShort=lvl==="Formation pro";
+  var top=mine.length?list.map(function(e){var m=e.d.filter(function(d){return mine.indexOf(d)>=0;});return {e:e,m:m,sc:m.length*2+(e.t==="pub"?1:0)+(wantShort&&e.t==="court"?2:0)+(e.x?0.5:0)};}).filter(function(o){return o.m.length;}).sort(function(a,b){return b.sc-a.sc;}).slice(0,3):[];
+  var forYou=top.length?'<div class="foryou"><h3>'+L("Pour toi","For you")+'</h3><p class="small muted">'+L("Choisies d'après ton test, tes pistes et ton domaine.","Picked from your test, your paths and your field.")+'</p>'+top.map(function(o){return schoolRow(o.e,o.m);}).join("")+'</div>':'';
   S.paths.forEach(function(p){var d=domFor(p.titre);if(d&&doms.indexOf(d)<0)doms.push(d);});
   if(!doms.length)doms=Object.keys(DOMS);
   var cur=ui.schDom&&(doms.indexOf(ui.schDom)>=0||!fromTest)?ui.schDom:doms[0];
@@ -2345,22 +2365,21 @@ function schoolsCard(fromTest){
   var po=portalFor(c),body;
   if(!c)body='<p class="small muted">'+L("Indique ton pays dans ton profil : on te montrera les écoles et universités publiques de chez toi.","Add your country to your profile and we'll show you public schools and universities near you.")+'</p><button class="btn soft sm" data-act="tab" data-tab="profil">'+ic("user")+L("Compléter mon profil","Complete my profile")+'</button>';
   else if(!list.length)body='<p class="small muted">'+L("Nous n'avons pas encore vérifié d'écoles pour ce pays. B.AI peut t'aider à chercher, et ton lycée connaît les établissements reconnus par l'État.","We haven't checked schools for this country yet. B.AI can help you search, and your school knows the state-recognised institutions.")+'</p>';
-  else body=(hits.length?hits.map(schoolRow).join(""):'<p class="small muted">'+L("Pas encore d'établissement vérifié pour ce domaine dans ton pays. Regarde les autres domaines ou demande à B.AI.","No verified institution for this field in your country yet. Look at other fields or ask B.AI.")+'</p>');
+  else body=(hits.length?hits.map(function(e){return schoolRow(e);}).join(""):'<p class="small muted">'+L("Pas encore d'établissement vérifié pour ce domaine dans ton pays. Regarde les autres domaines ou demande à B.AI.","No verified institution for this field in your country yet. Look at other fields or ask B.AI.")+'</p>');
   return '<div class="card"><div class="head"><h2>'+L("Où te <em>former</em>","Where to <em>study</em>")+'</h2>'+(c?'<span class="eyebrow">'+esc(c)+'</span>':'')+'</div>'+
-   '<p class="small">'+(fromTest?L("D'après ton profil, voici des domaines à explorer et les écoles publiques qui y forment.","Based on your profile, here are fields to explore and the public schools that teach them."):L("Choisis un domaine pour voir les écoles et universités qui y forment.","Pick a field to see the schools and universities that teach it."))+'</p>'+chips+'<div>'+body+'</div>'+
+   '<p class="small">'+(fromTest?L("D'après ton profil, voici des domaines à explorer et les écoles publiques qui y forment.","Based on your profile, here are fields to explore and the public schools that teach them."):L("Choisis un domaine pour voir les écoles et universités qui y forment.","Pick a field to see the schools and universities that teach it."))+'</p>'+csel+forYou+chips+'<div>'+body+'</div>'+
    (po?'<p class="small muted">'+L("Pour t'inscrire après le bac : ","To apply after the baccalaureate: ")+'<a href="'+po.u+'" target="_blank" rel="noopener">'+esc(po.n)+'</a>.</p>':'')+
    '<p class="small muted">'+L("Les conditions d'admission et les frais changent chaque année : vérifie-les sur le site de l'école. Écoles privées : vérifie qu'elles sont reconnues par l'État avant de payer.","Admission rules and fees change every year: check them on the school's website. Private schools: check they are state-recognised before paying.")+'</p>'+
    '<div class="row"><button class="btn line sm" data-act="askschools" data-d="'+cur+'">'+ic("chat")+L("Demander à B.AI","Ask B.AI")+'</button></div></div>';
 }
 /* ---------- dates clés : repères vérifiés (session 2026) + dates de l'élève, avec rappel dans le calendrier du téléphone ---------- */
-var KEYDATES={
- "Sénégal":[
-  {t:["Baccalauréat général (écrits)","General baccalaureate (written exams)"],w:["Fin juin. En 2026 : à partir du 30 juin.","End of June. In 2026: from 30 June."],src:"Office du Bac"},
-  {t:["Baccalauréat technique","Technical baccalaureate"],w:["Mi-juin. En 2026 : à partir du 15 juin.","Mid-June. In 2026: from 15 June."],src:"Office du Bac"},
-  {t:["Campusen : choix des formations après le bac","Campusen: course choices after the baccalaureate"],w:["Août-septembre. En 2026 : du 17 août au 13 septembre à 23 h 59.","August-September. In 2026: 17 August to 13 September, 11:59 pm."],u:"https://orientation.campusen.sn"},
-  {t:["Concours ENDSS et centres régionaux de santé","ENDSS and regional health schools exam"],w:["Annoncé par le ministère de la Santé.","Announced by the Ministry of Health."],u:"https://www.sante.gouv.sn"}
- ]
-};
+var KEYDATES={"Sénégal": [{"k": "exam", "lv": "prim", "t": ["CFEE, fin de l'école élémentaire", "End of primary school certificate (CFEE)"], "w": ["En général en juin.", "Usually in June."], "src": "Ministère de l'Éducation nationale"}, {"k": "exam", "lv": "col", "t": ["BFEM, fin du collège", "BFEM, end of middle school"], "w": ["En général en juillet.", "Usually in July."], "src": "Ministère de l'Éducation nationale"}, {"k": "exam", "lv": "lyc", "t": ["Baccalauréat général (écrits)", "General baccalaureate (written exams)"], "w": ["Fin juin. En 2026 : à partir du 30 juin.", "End of June. In 2026: from 30 June."], "src": "Office du Bac"}, {"k": "exam", "lv": "lyc", "t": ["Baccalauréat technique", "Technical baccalaureate"], "w": ["Mi-juin. En 2026 : à partir du 15 juin.", "Mid-June. In 2026: from 15 June."], "src": "Office du Bac"}, {"k": "inscr", "lv": "sup", "t": ["Campusen : choix des formations après le bac", "Campusen: course choices after the baccalaureate"], "w": ["Août-septembre. En 2026 : du 17 août au 13 septembre à 23 h 59.", "August-September. In 2026: 17 August to 13 September, 11:59 pm."], "u": "https://orientation.campusen.sn"}, {"k": "concours", "lv": "sup", "t": ["Concours ENDSS et centres régionaux de santé", "ENDSS and regional health schools exam"], "w": ["Annoncé par le ministère de la Santé.", "Announced by the Ministry of Health."], "u": "https://www.sante.gouv.sn"}, {"k": "concours", "lv": "sup", "t": ["Concours d'entrée à l'ESP et à l'EPT", "ESP and EPT entrance exams"], "w": ["Après le bac, en général entre juillet et septembre.", "After the baccalaureate, usually July to September."], "u": "https://esp.sn"}]};
+/* écoles et examens des autres pays : fichier data/monde.json, chargé après l'affichage (page plus légère) */
+var MONDE=0;function loadMonde(){if(MONDE||location.protocol==="file:")return;MONDE=1;fetch("data/monde.json?v=1").then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(m){ECOLES=ECOLES.concat(m.ecoles||[]);for(var k in m.exams)KEYDATES[k]=m.exams[k];MONDE=2;if(ui.sheet&&/schools|dates/.test(ui.sheet))render();}).catch(function(){MONDE=0;});}
+setTimeout(loadMonde,2500);
+function lvKeys(){var l=S.profile.level;return l==="Collège"?["prim","col","lyc"]:l==="Lycée"?["lyc","sup"]:l==="Bac obtenu"||l==="Licence"||l==="Master"||l==="Formation pro"?["sup"]:null;}
+function examsFor(c,all){var ks=keyDatesFor(c),lv=lvKeys();return !all&&lv?ks.filter(function(k){return !k.lv||lv.indexOf(k.lv)>=0;}):ks;}
+var KLV={prim:["Primaire","Primary"],col:["Collège","Middle school"],lyc:["Lycée","High school"],sup:["Après le bac","After high school"]};
 function keyDatesFor(c){var k=normC(c);if(C_ALIAS&&C_ALIAS[k])k=normC(C_ALIAS[k]);for(var n in KEYDATES)if(normC(n)===k)return KEYDATES[n];var po=portalFor(c);return po?[{t:["Inscriptions après le bac sur "+po.n,"Applications after the baccalaureate on "+po.n],w:["Les dates sont publiées chaque année sur la plateforme officielle.","Dates are published every year on the official platform."],u:po.u}]:[];}
 function daysTo(d){return Math.round((new Date(d+"T12:00:00")-new Date(today()+"T12:00:00"))/864e5);}
 function upcomingDates(){return S.dates.filter(function(x){return daysTo(x.date)>=0;}).sort(function(a,b){return a.date<b.date?-1:1;});}
@@ -2403,22 +2422,23 @@ function calGrid(){
   return '<div class="cal"><div class="calh"><button type="button" class="icon-btn" data-act="calnav" data-v="-1" aria-label="'+L("Mois précédent","Previous month")+'"'+(cm<=month()?' disabled':'')+'><span class="flip">'+ic("arrow")+'</span></button><b>'+esc(lab)+'</b><button type="button" class="icon-btn" data-act="calnav" data-v="1" aria-label="'+L("Mois suivant","Next month")+'">'+ic("arrow")+'</button></div><div class="calg">'+wd.join("")+out+'</div>'+
    '<div class="callg">'+DTYPES.map(function(t){return '<span><i style="background:'+t[3]+'"></i>'+L(t[1],t[2])+'</span>';}).join("")+'</div></div>';
 }
-function datesCard(){
+function datesCard(){if(MONDE!==2)setTimeout(loadMonde,0);
   var c=S.profile.country,keys=keyDatesFor(c),up=upcomingDates(),cdm=cdMode(),tg=cdTarget();
   var mine=up.length?up.map(function(x){var n=daysTo(x.date);return '<div class="tx dline" style="--dc:'+dType(x.type)[3]+'"><span class="d">'+fmtDate(x.date)+'</span><span class="m" style="white-space:normal"><b>'+esc(x.title)+'</b><br><small class="muted">'+esc(dTypeName(x.type))+(x.time?' · '+x.time:'')+' · '+(n===0?L("Aujourd'hui","Today"):L("Dans ","In ")+plural(n,"jour","jours","day","days"))+(tg&&tg.id===x.id?' · <b class="cdtag">'+L("compte à rebours","countdown")+'</b>':'')+'</small></span><span class="txb"><button class="icon-btn'+(x.pin?' on':'')+'" data-act="dpin" data-id="'+x.id+'" aria-pressed="'+(!!x.pin)+'" aria-label="'+(x.pin?L("Ne plus épingler","Unpin"):L("Épingler en compte à rebours","Pin as countdown"))+'">'+ic("pin")+'</button><button class="icon-btn" data-act="dics" data-id="'+x.id+'" aria-label="'+L("Ajouter au calendrier du téléphone","Add to phone calendar")+'">'+ic("calendar")+'</button><button class="icon-btn" data-act="ddel" data-id="'+x.id+'" aria-label="'+L("Supprimer cette date","Delete this date")+'">'+ic("x")+'</button></span></div>';}).join(""):'<p class="small muted">'+L("Aucune date pour l'instant. Ajoute celles de ton bac, de tes partiels ou d'un concours.","No dates yet. Add your exams, finals or entrance exams.")+'</p>';
-  var watch=keys.length?keys.map(function(k,i){return '<div class="portal"><div class="t"><b>'+esc(L(k.t[0],k.t[1]))+'</b><small>'+esc(L(k.w[0],k.w[1]))+'</small>'+(k.src?'<small class="muted">'+L("Source : ","Source: ")+esc(k.src)+'</small>':'')+(k.u?'<span class="host">'+esc(k.u.replace(/^https:\/\/(www\.)?/,""))+'</span>':'')+'</div><button class="btn line sm" data-act="dpre" data-i="'+i+'">'+ic("plus")+L("Ma date","My date")+'</button></div>';}).join(""):'<p class="small muted">'+(c?L("Pas encore de repères vérifiés pour ce pays : ajoute tes dates toi-même.","No checked dates for this country yet: add your own."):L("Indique ton pays dans ton profil pour voir les dates à surveiller.","Add your country to your profile to see the dates to watch."))+'</p>';
+  var ex=examsFor(c,ui.exAll),lvk=lvKeys(),hidden=keys.length-ex.length;
+  var watch=ex.length?ex.map(function(k){var i=keys.indexOf(k),kt=dType(k.k||"exam");return '<div class="portal exrow" style="--dc:'+kt[3]+'"><div class="t"><span class="eyebrow"><i class="dot"></i>'+esc(L(kt[1],kt[2]))+(k.lv?' · '+esc(L(KLV[k.lv][0],KLV[k.lv][1])):'')+'</span><b>'+esc(L(k.t[0],k.t[1]))+'</b><small>'+esc(L(k.w[0],k.w[1]))+'</small>'+(k.src?'<small class="muted">'+L("Source : ","Source: ")+esc(k.src)+'</small>':'')+(k.u?'<a class="host" href="'+k.u+'" target="_blank" rel="noopener">'+esc(k.u.replace(/^https:\/\/(www\.)?/,""))+'</a>':'')+'</div><button class="btn '+(k.k==="exam"?'line ':'')+'sm" data-act="dpre" data-i="'+i+'">'+ic(k.k==="exam"?"calendar":"target")+(k.k==="exam"?L("J'y passe","I'm sitting it"):L("Je candidate","I'm applying"))+'</button></div>';}).join("")+(lvk&&hidden>0?'<button type="button" class="btn line sm" data-act="exall">'+(ui.exAll?L("Seulement mon niveau","Only my level"):L("Voir aussi les autres niveaux","Also see other levels")+' ('+hidden+')')+'</button>':''):'<p class="small muted">'+(c?L("Pas encore de repères vérifiés pour ce pays : ajoute tes dates toi-même.","No checked dates for this country yet: add your own."):L("Indique ton pays dans ton profil pour voir les dates à surveiller.","Add your country to your profile to see the dates to watch."))+'</p>';
   var cdopts=[["full",L("Grand","Large")],["mini",L("Petit","Small")],["off",L("Caché","Hidden")]];
   return '<div class="card"><div class="head"><h2>'+L("Ton <em>calendrier</em>","Your <em>calendar</em>")+'</h2></div>'+calGrid()+
    '<form class="dform" data-form="dates"><label class="f" for="d-title">'+L("Quoi ?","What?")+'<input id="d-title" type="text" name="dtitle" maxlength="80" required value="'+esc(ui.dPre||"")+'" placeholder="'+L("ex. Bac de maths","e.g. Maths exam")+'"></label>'+
    '<label class="f" for="d-type">'+L("Type","Type")+'<select id="d-type" name="dtype">'+DTYPES.map(function(t){return '<option value="'+t[0]+'"'+((ui.dType||"exam")===t[0]?" selected":"")+'>'+L(t[1],t[2])+'</option>';}).join("")+'</select></label>'+
    '<label class="f" for="d-date">'+L("Quand ?","When?")+'<input id="d-date" type="date" name="ddate" required min="'+today()+'" value="'+esc(ui.dDate||"")+'"></label>'+
    '<label class="f" for="d-time">'+L("Heure (facultatif)","Time (optional)")+'<input id="d-time" type="time" name="dtime"></label>'+
-   '<label class="chk-line" for="d-pin"><input id="d-pin" type="checkbox" name="dpin"><span>'+L("Afficher en compte à rebours","Show as countdown")+'</span></label>'+
+   '<label class="chk-line" for="d-pin"><input id="d-pin" type="checkbox" name="dpin"'+(ui.dPin?' checked':'')+'><span>'+L("Afficher en compte à rebours","Show as countdown")+'</span></label>'+
    '<button class="btn soft" type="submit">'+ic("plus")+L("Ajouter","Add")+'</button></form>'+
    '<div>'+mine+'</div>'+
    '<div class="cdset"><span class="small"><b>'+L("Compte à rebours","Countdown")+'</b></span><div class="pills" role="group" aria-label="'+L("Taille du compte à rebours","Countdown size")+'">'+cdopts.map(function(o){return '<button type="button" class="chipbtn'+(cdm===o[0]?' on':'')+'" aria-pressed="'+(cdm===o[0])+'" data-act="cdmode" data-v="'+o[0]+'">'+o[1]+'</button>';}).join("")+'</div></div>'+
    '<p class="small muted">'+L("Le bouton calendrier ajoute la date à l'agenda de ton téléphone, avec un rappel 3 jours avant et la veille.","The calendar button adds the date to your phone's calendar, with a reminder 3 days before and the day before.")+'</p></div>'+
-   '<div class="card"><div class="head"><h2>'+L("À <em>surveiller</em>","To <em>watch</em>")+'</h2>'+(c?'<span class="eyebrow">'+esc(c)+'</span>':'')+'</div><p class="small">'+L("Repères de l'an dernier : les dates exactes sont annoncées chaque année. Quand elles sortent, ajoute-les à tes dates.","Last year's dates: exact dates are announced every year. When they're out, add them to your dates.")+'</p>'+watch+'</div>';
+   '<div class="card"><div class="head"><h2>'+L("Examens et <em>concours</em>","Exams and <em>entrance exams</em>")+'</h2>'+(c?'<span class="eyebrow">'+esc(c)+'</span>':'')+'</div><p class="small">'+L("Les mois habituels, du collège à l'après-bac. Les dates exactes sortent chaque année : dès que tu as la tienne, touche « J'y passe » ou « Je candidate » et le compte à rebours démarre.","The usual months, from middle school to after high school. Exact dates come out every year: once you have yours, tap « I'm sitting it » or « I'm applying » and the countdown starts.")+'</p>'+watch+'</div>';
 }
 /* ---------- parcours d'élèves (témoignages réels, validés par l'administrateur avant publication) ---------- */
 var STORIES={list:null,err:false,loading:false};
@@ -3779,7 +3799,9 @@ function act(a,t){
     case "calday":ui.dDate=d.v;render();setTimeout(function(){var e=document.getElementById("d-title");if(e){e.focus();}},60);break;
     case "dpin":S.dates.forEach(function(x){x.pin=x.id===d.id?!x.pin:false;});if(cdMode()==="off")S.settings.cd="full";queueSave();render();break;
     case "cdmode":S.settings.cd=d.v;queueSave();render();break;
-    case "dpre":{var kd=keyDatesFor(S.profile.country)[Number(d.i)];ui.dPre=kd?L(kd.t[0],kd.t[1]):"";render();setTimeout(function(){var e=document.getElementById("d-date");if(e)e.focus();},60);break;}
+    case "schc":break;
+    case "exall":ui.exAll=!ui.exAll;render();break;
+    case "dpre":{var kd=keyDatesFor(S.profile.country)[Number(d.i)];ui.dPre=kd?L(kd.t[0],kd.t[1]):"";ui.dType=kd&&kd.k||"exam";ui.dPin=1;if(ui.sheet!=="panel:dates"){ui.sheet="panel:dates";}toast(L("Choisis la date officielle : le compte à rebours démarre.","Pick the official date: the countdown starts."));render();setTimeout(function(){var e=document.getElementById("d-date");if(e)e.focus();},60);break;}
     case "ddel":S.dates=S.dates.filter(function(x){return x.id!==d.id;});queueSave();render();break;
     case "dics":{var dx=S.dates.filter(function(x){return x.id===d.id;})[0];if(dx)saveFile(fileName(dx.title,"ics"),new Blob([icsFor(dx)],{type:"text/calendar"}));break;}
     case "schdom":ui.schDom=d.d;render();break;
@@ -3932,7 +3954,7 @@ document.addEventListener("submit",function(e){
     if(!dt||!/^\d{4}-\d{2}-\d{2}$/.test(dd))return;
     var ty=String(fd.get("dtype")||"exam"),tm=String(fd.get("dtime")||""),pn=!!fd.get("dpin"),nid=uid8();
     if(pn)S.dates.forEach(function(x){x.pin=false;});
-    S.dates.push({id:nid,title:dt.slice(0,80),date:dd,type:dType(ty)[0],time:/^\d{2}:\d{2}$/.test(tm)?tm:"",pin:pn});S.dates=S.dates.slice(-80);ui.dPre="";ui.dDate="";ui.dType=ty;if(pn&&cdMode()==="off")S.settings.cd="full";queueSave();render();toast(L("Date ajoutée","Date added"));
+    S.dates.push({id:nid,title:dt.slice(0,80),date:dd,type:dType(ty)[0],time:/^\d{2}:\d{2}$/.test(tm)?tm:"",pin:pn});S.dates=S.dates.slice(-80);ui.dPre="";ui.dDate="";ui.dPin=0;ui.dType=ty;if(pn&&cdMode()==="off")S.settings.cd="full";queueSave();render();toast(L("Date ajoutée","Date added"));
   }else if(k==="story"){
     var sf=new FormData(f),stx=String(sf.get("stext")||"").trim();
     if(stx.length<40){ui.stMsg=L("Écris au moins deux ou trois phrases.","Write at least two or three sentences.");render();return;}
