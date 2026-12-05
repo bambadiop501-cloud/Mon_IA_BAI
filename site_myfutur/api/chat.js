@@ -53,8 +53,10 @@ module.exports = async (req, res) => {
     return;
   }
   // Modèle : Flash (lit aussi les images) ; V4 Pro pour « Réfléchir plus » (abonnés Pro).
+  // Maquette 3D sur mesure : description JSON longue, réflexion courte (le coût réel reste compté dans le quota).
+  const big = body.task === "model3d" && !images && !deep;
   const payload = { model: deep ? "deepseek-v4-pro" : "deepseek-flash", messages: msgs,
-    max_tokens: deep ? 6000 : q.max ? 6000 : q.pro ? 3000 : 1800, reasoning_effort: deep ? "high" : q.pro ? "high" : "low" };
+    max_tokens: deep ? 6000 : q.max ? 6000 : big ? 5000 : q.pro ? 3000 : 1800, reasoning_effort: big ? "low" : deep ? "high" : q.pro ? "high" : "low" };
   if (Array.isArray(body.tools) && body.tools.length) payload.tools = body.tools.slice(0, 20);
   const stream = body.stream === true;
   if (stream) { payload.stream = true; payload.stream_options = { include_usage: true }; }
