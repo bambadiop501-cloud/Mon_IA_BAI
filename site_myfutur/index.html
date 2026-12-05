@@ -1313,6 +1313,13 @@ html.swiping #fx i{animation-play-state:paused}
 html.has3d #bg .tb{opacity:.45}
 .lite #gl3d,.lite #spot::after,.lite #fx{display:none}
 @media (prefers-reduced-motion: reduce){#fx i{animation:none}#gl3d{display:none}}
+
+/* v42 : langues */
+.langbtn{position:relative}
+.langbtn{flex-direction:column;gap:1px;display:flex!important;align-items:center;justify-content:center}.langbtn svg.i{width:16px!important;height:16px!important}.langbtn .lcode{font:800 9px/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:.06em}
+@media (max-width:430px){.top .tbtn,.top .avatar{width:40px;height:40px}.top>.row{gap:5px!important}.top .brand{min-width:0}.top .brand b{font-size:clamp(1.05rem,5.2vw,1.55rem);white-space:nowrap}}
+.pills.langs.big{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.pills.langs.big .chipbtn{min-height:52px;font-size:1.02rem;justify-content:center}
 </style>
 
 <div id="bg" aria-hidden="true"><canvas id="gl3d"></canvas><div id="spot"></div><div id="fx"><i style="--x:8%;--y:22%;--d:0s">a²+b²=c²</i><i style="--x:72%;--y:14%;--d:-6s">E=mc²</i><i style="--x:18%;--y:64%;--d:-11s">∫ f(x)dx</i><i style="--x:80%;--y:56%;--d:-3s">H₂O</i><i style="--x:44%;--y:84%;--d:-15s">π ≈ 3,14</i><i style="--x:58%;--y:34%;--d:-8s">Δ = b²−4ac</i><i style="--x:6%;--y:88%;--d:-18s">sin²x+cos²x=1</i><i style="--x:86%;--y:90%;--d:-13s">6CO₂+6H₂O</i></div><svg class="tb ta" viewBox="0 0 320 200"><path pathLength="1" d="M24 150C40 60 120 40 150 100S250 190 296 70"/></svg><svg class="tb tbb" viewBox="0 0 140 420"><path pathLength="1" d="M96 24C20 90 130 150 64 220S30 330 100 396"/></svg><svg class="tb tc" viewBox="0 0 220 190"><path pathLength="1" d="M28 60C90 10 190 30 184 104C178 168 96 170 100 112"/></svg><svg class="tb td" viewBox="0 0 260 150"><path pathLength="1" d="M24 110C60 30 120 30 140 80S210 140 236 50"/></svg><svg class="tb te" viewBox="0 0 200 120"><path pathLength="1" d="M24 92C50 26 150 22 176 92"/></svg><svg class="tb tf" viewBox="0 0 240 200"><path pathLength="1" d="M26 34C140 30 70 160 214 166"/></svg></div>
@@ -1419,7 +1426,7 @@ function addDays(x,n){return new Date(dayMs(x)+n*86400000).toISOString().slice(0
 function fmtDate(x){return x.slice(8,10)+"/"+x.slice(5,7);}
 var MONTHS=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
 var MONTHS_EN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-function monthLabel(k){return (lang()==="en"?MONTHS_EN:MONTHS)[Number(k.slice(5,7))-1];}
+function monthLabel(k){var l=lang(),i=Number(k.slice(5,7))-1;if(l==="fr"||l==="wo")return MONTHS[i];if(l==="en")return MONTHS_EN[i];try{return new Intl.DateTimeFormat(LOC[l],{month:"short"}).format(new Date(2026,i,15));}catch(e){return MONTHS_EN[i];}}
 function shiftMonth(k,n){var y=Number(k.slice(0,4)),m=Number(k.slice(5,7))-1+n;y+=Math.floor(m/12);m=((m%12)+12)%12;return y+"-"+String(m+1).padStart(2,"0");}
 function uid8(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 
@@ -1486,12 +1493,25 @@ async function initCaps(){
 }
 
 /* ---------- langue ---------- */
-function lang(){return (S.settings&&S.settings.lang)==="en"?"en":"fr";}
-function L(fr,en){return lang()==="en"?en:fr;}
-function langLine(){return lang()==="en"?"\nIMPORTANT: write every text value (questions, options, explanations, advice, titles) in English.":"";}
-function catName(c){return lang()==="en"?(CAT_EN[c]||c):c;}
-function levelName(l){var i=LEVELS.indexOf(l);return lang()==="en"&&i>=0?LEVELS_EN[i]:l;}
-function clarName(n){return (lang()==="en"?CLARITY_EN:CLARITY)[n-1]||"";}
+/* langues : le français et l'anglais sont dans la page ; les autres se téléchargent seulement si on les choisit (fichier i18n/xx.json) */
+var LANGS=[["fr","Français","FR"],["en","English","EN"],["pt","Português","PT"],["es","Español","ES"],["wo","Wolof","WO"]];
+var LANG_EN={fr:"French",en:"English",pt:"Portuguese",es:"Spanish",wo:"Wolof (as spoken in Senegal, Latin alphabet)"};
+var LOC={fr:"fr-FR",en:"en-GB",pt:"pt-PT",es:"es-ES",wo:"fr-SN"};
+var TR={},TR_V="1",TR_P={};
+function lang(){var l=S.settings&&S.settings.lang;for(var i=0;i<LANGS.length;i++)if(LANGS[i][0]===l)return l;return "fr";}
+function loadTr(l){
+  if(l==="fr"||l==="en"||TR[l]||TR_P[l])return;
+  try{var c=localStorage.getItem("myfutur.tr."+l);if(c){var o=JSON.parse(c);if(o&&o.v===TR_V){TR[l]=o.d;return;}}}catch(e){}
+  TR_P[l]=1;
+  fetch("i18n/"+l+".json?v="+TR_V).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){TR[l]=d;TR_P[l]=0;
+    try{localStorage.setItem("myfutur.tr."+l,JSON.stringify({v:TR_V,d:d}));}catch(e){}if(lang()===l){nav.dataset.lang="";render();}})
+   .catch(function(){TR_P[l]=0;});
+}
+function L(fr,en){var l=lang();if(l==="fr")return fr;if(l==="en")return en;var d=TR[l];if(!d)loadTr(l);var t=d&&d[fr];return t!=null&&t!==""?t:(l==="wo"?fr:en);}
+function langLine(){var l=lang();return l==="fr"?"":"\nIMPORTANT: write every text value (questions, options, explanations, advice, titles) in "+LANG_EN[l]+".";}
+function catName(c){return L(c,CAT_EN[c]||c);}
+function levelName(l){var i=LEVELS.indexOf(l);return i>=0?L(l,LEVELS_EN[i]):l;}
+function clarName(n){return CLARITY[n-1]?L(CLARITY[n-1],CLARITY_EN[n-1]):"";}
 function plural(n,fr1,frn,en1,enn){return n+" "+(n>1?L(frn,enn):L(fr1,en1));}
 
 /* ---------- calculs ---------- */
@@ -1759,12 +1779,10 @@ function effDark(){
 function numf(n){return nf(0).format(Math.round(n));}
 function header(photo){
   var dark=effDark();
-  return '<div class="top'+(photo?' onphoto':'')+'"><div class="brand">'+logo(photo?40:38)+'<b>My Futur</b></div><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="tbtn mfpro" type="button" onclick="MFPro.open()" aria-label="B.AI Pro">PRO</button><button class="tbtn" data-act="theme" aria-label="'+(dark?L("Passer au thème clair","Switch to light theme"):L("Passer au thème sombre","Switch to dark theme"))+'">'+ic(dark?"sun":"moon")+'</button><button class="avatar" data-act="tab" data-tab="profil" aria-label="'+L("Mon profil","My profile")+'">'+esc((S.profile.name||"?").charAt(0).toUpperCase())+'</button></div></div>';
+  return '<div class="top'+(photo?' onphoto':'')+'"><div class="brand">'+logo(photo?40:38)+'<b>My Futur</b></div><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="tbtn langbtn" data-act="panel" data-k="lang" aria-label="'+lang().toUpperCase()+' – '+L("Langue","Language")+' : '+esc(LANGS.filter(function(x){return x[0]===lang();})[0][1])+'">'+ic("globe")+'<span class="lcode">'+lang().toUpperCase()+'</span></button><button class="tbtn mfpro" type="button" onclick="MFPro.open()" aria-label="B.AI Pro">PRO</button><button class="tbtn" data-act="theme" aria-label="'+(dark?L("Passer au thème clair","Switch to light theme"):L("Passer au thème sombre","Switch to dark theme"))+'">'+ic(dark?"sun":"moon")+'</button><button class="avatar" data-act="tab" data-tab="profil" aria-label="'+L("Mon profil","My profile")+'">'+esc((S.profile.name||"?").charAt(0).toUpperCase())+'</button></div></div>';
 }
-function langBar(){
-  var l=lang();
-  return '<div class="row" style="justify-content:flex-end;gap:6px;padding-top:8px"><button type="button" class="chipbtn'+(l==="fr"?" on":"")+'" data-act="set" data-k="lang" data-v="fr" lang="fr">Français</button><button type="button" class="chipbtn'+(l==="en"?" on":"")+'" data-act="set" data-k="lang" data-v="en" lang="en">English</button></div>';
-}
+function langPills(cls){var l=lang();return '<div class="pills langs'+(cls?" "+cls:"")+'" role="group" aria-label="Langue / Language">'+LANGS.map(function(x){return '<button type="button" class="chipbtn'+(l===x[0]?" on":"")+'" data-act="set" data-k="lang" data-v="'+x[0]+'" lang="'+x[0]+'" aria-pressed="'+(l===x[0])+'">'+x[1]+'</button>';}).join("")+'</div>';}
+function langBar(){return '<div class="row" style="justify-content:flex-end;padding-top:8px">'+langPills()+'</div>';}
 var R_LAST=null,R_FT=0;
 /* le contenu complet d'un onglet (en-tête, titre, écran) */
 function viewHtml(t){
@@ -1774,7 +1792,7 @@ function viewHtml(t){
   var run=!!(ui.quiz||ui.study||ui.test);
   var TT={fin:[L("Ton <em>budget</em>","Your <em>budget</em>"),monthLabel(month())+" "+month().slice(0,4)],quiz:[L("Tes <em>révisions</em>","Your <em>revision</em>"),L("Un cours, un quiz, des fiches.","A course, a quiz, flashcards.")],profil:[L("Ton <em>profil</em>","Your <em>profile</em>"),""]};
   var tt=!run&&TT[tab];
-  var h1=tab==="home"?"":tt?'<header class="ptitle"><h1>'+tt[0]+'</h1>'+(tt[1]?'<p>'+tt[1]+'</p>':'')+'</header>':'<h1 class="sr-only">'+({chat:"B.AI",fin:"Budget",quiz:L("Réviser","Revise"),profil:L("Profil","Profile"),test:L("Test d\'orientation","Guidance test")}[tab]||"My Futur")+"</h1>";
+  var h1=tab==="home"?"":tt?'<header class="ptitle"><h1>'+tt[0]+'</h1>'+(tt[1]?'<p>'+tt[1]+'</p>':'')+'</header>':'<h1 class="sr-only">'+({chat:"B.AI",fin:L("Budget","Budget"),quiz:L("Réviser","Revise"),profil:L("Profil","Profile"),test:L("Test d\'orientation","Guidance test")}[tab]||"My Futur")+"</h1>";
   return (tab==="home"?"":header())+h1+shareBox()+body;
   }finally{tab=keep;}
 }
@@ -1877,7 +1895,7 @@ function entrance(dir){
 })();
 /* indicateur du dock */
 function navHtml(cur){
-  var tabs=[["home",L("Accueil","Home"),"home"],["chat","B.AI","chat"],["fin","Budget","wallet"],["quiz",L("Réviser","Revise"),"cap"],["profil",L("Profil","Profile"),"user"]];
+  var tabs=[["home",L("Accueil","Home"),"home"],["chat","B.AI","chat"],["fin",L("Budget","Budget"),"wallet"],["quiz",L("Réviser","Revise"),"cap"],["profil",L("Profil","Profile"),"user"]];
   var idx=Math.max(0,TAB_ORDER.indexOf(cur));
   if(nav.dataset.lang===lang()&&nav.querySelector(".ind")){
     nav.querySelector(".ind").style.setProperty("--i",idx);
@@ -2090,6 +2108,7 @@ function PANELS(){return {
   scores:[L("Mes notes","My scores"),"check",scoresCard],
   profile:[L("Modifier mon profil","Edit my profile"),"user",profileFormCard],
   display:[L("Affichage","Display"),"sun",settingsCard],
+  lang:[L("Langue du site","Site language"),"globe",function(){return '<div class="card"><p class="small">'+L("Tout le site passe dans la langue choisie, B.AI aussi. Tu peux changer à tout moment.","The whole site switches to the chosen language, B.AI too. You can change at any time.")+'</p>'+langPills("big")+'<p class="small muted">'+L("Português, Español et Wolof : traductions automatiques relues, signale-nous une erreur. Le wolof est en version bêta.","Português, Español and Wolof: reviewed machine translations, tell us about any error. Wolof is in beta.")+'</p></div>';}],
   account:[L("Mon compte","My account"),"lock",accountCard],
   data:[L("Mes données","My data"),"download",dataCard]
 };}
@@ -2135,7 +2154,7 @@ function profilScreen(){
   var p=S.profile,l=lang(),sub=[p.country,p.level?levelName(p.level):""].filter(Boolean).map(esc).join(" · ");
   var id='<div class="card t-navy idc wide"><div class="idrow"><span class="bigav" aria-hidden="true">'+esc((p.name||"?").charAt(0).toUpperCase())+'</span><div class="stack-s"><h2>'+esc(p.name)+'</h2>'+(sub?'<p class="small">'+sub+'</p>':'')+'</div></div>'+
    (p.goal?'<p class="capline">'+L("Ton cap : ","Your aim: ")+'<em>'+esc(p.goal)+'</em></p>':'')+
-   '<div class="row langs" role="group" aria-label="Langue / Language"><button type="button" class="chipbtn'+(l==="fr"?" on":"")+'" data-act="set" data-k="lang" data-v="fr" lang="fr" aria-pressed="'+(l==="fr")+'">Français</button><button type="button" class="chipbtn'+(l==="en"?" on":"")+'" data-act="set" data-k="lang" data-v="en" lang="en" aria-pressed="'+(l==="en")+'">English</button></div></div>';
+   langPills()+'</div>';
   var th={auto:L("Comme le téléphone","Like my phone"),light:L("Clair","Light"),dark:L("Sombre","Dark")}[S.settings.theme]||"";
   return id+tilesHtml([
     tile("profile","pen",L("Mon profil","My profile"),L("Pays, niveau, objectif","Country, level, goal"),"red"),
@@ -2159,7 +2178,7 @@ function settingsCard(){
   function seg(name,opts,label){
     return '<div class="f"><span>'+label+'</span><div class="pills" role="group" aria-label="'+esc(label)+'">'+opts.map(function(o){return '<button type="button" class="chipbtn'+(st[name]===o[0]?" on":"")+'" data-act="set" data-k="'+name+'" data-v="'+o[0]+'" aria-pressed="'+(st[name]===o[0])+'">'+o[1]+'</button>';}).join("")+'</div></div>';
   }
-  return '<div class="card"><h2>'+L("Affichage","Display")+'</h2>'+seg("lang",[["fr","Français"],["en","English"]],"Langue / Language")+seg("theme",[["auto",L("Comme le téléphone","Like my phone")],["light",L("Clair","Light")],["dark",L("Sombre","Dark")]],L("Thème","Theme"))+seg("size",[["normal",L("Normal","Normal")],["large",L("Grand","Large")]],L("Taille du texte","Text size"))+seg("sound",[["off",L("Coupés","Off")],["on",L("Activés","On")]],L("Sons","Sounds"))+seg("data",[["auto","Auto"],["on",L("Activée","On")],["off",L("Désactivée","Off")]],L("Économie de données","Data saver"))+
+  return '<div class="card"><h2>'+L("Affichage","Display")+'</h2>'+seg("lang",LANGS,"Langue / Language")+seg("theme",[["auto",L("Comme le téléphone","Like my phone")],["light",L("Clair","Light")],["dark",L("Sombre","Dark")]],L("Thème","Theme"))+seg("size",[["normal",L("Normal","Normal")],["large",L("Grand","Large")]],L("Taille du texte","Text size"))+seg("sound",[["off",L("Coupés","Off")],["on",L("Activés","On")]],L("Sons","Sounds"))+seg("data",[["auto","Auto"],["on",L("Activée","On")],["off",L("Désactivée","Off")]],L("Économie de données","Data saver"))+
   '<p class="small muted">'+(isEco()?L("Activée","On")+(st.data==="auto"?L(" automatiquement sur ce téléphone"," automatically on this phone"):"")+L(" : polices du téléphone, pas de photos ni d'animations. Environ 80 à 100 Ko de moins à l'ouverture."," : phone fonts, no photos or animations. About 80 to 100 KB less when opening."):L("Auto l'active sur les téléphones à petite mémoire ou en mode économie de données. Elle retire les photos, les animations et les polices téléchargées.","Auto turns it on for low-memory phones or data saver mode. It removes photos, animations and downloaded fonts."))+'</p>'+
   '</div>';
 }
@@ -2536,7 +2555,7 @@ function chatRules(){
   ".\n"+modeLine()+VOICE+" Réponds en 120 mots au plus, sauf pour une explication de cours, une méthode, un plan d'action, un brouillon de lettre ou si on te demande plus. Adapte-toi à son niveau et à son pays ; si le pays manque et qu'il change la réponse, demande-le. Pour l'argent : habitudes simples, pas de placement risqué, pas de crédit. Termine, quand c'est utile, par une seule action à faire cette semaine. Si la personne écrit dans une autre langue (wolof, anglais, etc.), réponds dans cette langue si tu la maîtrises."+(S.settings.baiLang==="wo"?" IMPORTANT : réponds en wolof du Sénégal, écrit en alphabet latin officiel (ex. « Nanga def ? », « Jërëjëf »), phrases simples ; garde en français les termes techniques, les formules, les noms d'écoles et les adresses de sites. Si tu n'es pas sûr d'un mot wolof, mets le mot français.":"")+
   (ui.toolsOk?" Tu disposes d'outils pour agir dans l'application. Appelle get_overview avant un conseil de budget. N'enregistre une opération, une limite, un objectif, une note ou un changement de profil que si la personne le demande clairement, puis confirme en une phrase ce que tu as fait. Si tu crées un quiz ou des fiches, dis-le en une phrase : un bouton pour les ouvrir s'affiche sous ta réponse. Quand on te demande un document (fiche, lettre, CV, exposé, résumé), appelle create_pdf ; une présentation, appelle create_slides ; écris toi-même un contenu complet et soigné, puis dis en une phrase que le bouton de téléchargement est sous ta réponse. Pour montrer des étapes, un cycle ou les parties d'un tout (organe, plante, machine), ajoute un schéma : diagrams dans un PDF (placé avec une ligne [[diagram 1]]), diagram sur une diapositive. N'écris jamais de schéma avec des caractères (|, —, ->). Tu peux mettre de vraies photos dans un PDF (images libres de Wikimedia Commons, créditées automatiquement) : paramètre photos de create_pdf, chacune placée avec une ligne [[photo 1]]. Utilise-les quand l'élève demande des images réelles ou quand une photo aide vraiment (anatomie, géographie, monument, matériel). Ne dis jamais à l'élève d'ajouter lui-même les images. Ne dis jamais qu'un fichier est prêt sans avoir appelé l'outil. Pour l'heure ou la date exactes, appelle get_time.":"")+
   (ui.toolsOk?" Mémoire : dès que le message de l'élève contient un fait durable sur lui (classe, série, ville, matières fortes ou faibles, projet d'études ou de métier, contraintes, goûts) qui n'est pas déjà dans ce que tu sais de lui, appelle d'abord remember (un appel par fait, phrase courte), puis réponds normalement ; jamais de mot de passe, de numéro de pièce, de santé ni de détail intime. S'il te demande d'oublier quelque chose, appelle forget_memory. Recherche : pour l'actualité, une date (examens, concours, inscriptions), un prix, une école, une définition, un chiffre, une personne, un lieu ou tout fait dont tu n'es pas certain ou qui a pu changer, appelle web_search (news: true pour l'actualité récente), appuie-toi sur les résultats et cite la source entre crochets [1], [2] ; ne cite que des sources renvoyées par l'outil. Maths et sciences : écris les formules en LaTeX entre \\( et \\), ou entre \\[ et \\] pour une formule seule sur sa ligne. Pour comparer plusieurs éléments, un petit tableau Markdown est permis. Pour finir : ajoute toujours une toute dernière ligne qui commence par >>> suivie de 2 ou 3 courtes questions que l'élève pourrait te poser ensuite, séparées par |, écrites comme s'il parlait (exemple : >>> Tu peux me donner un exemple ? | Fais-moi un quiz). Cette ligne devient des boutons.":"")+(window.MFMem?MFMem.prompt():"")+
-  (lang()==="en"?"\nReply in English unless the user writes in another language.":"\nRéponds en français simple, sauf si la personne écrit dans une autre langue.");
+  (lang()==="fr"?"\nRéponds en français simple, sauf si la personne écrit dans une autre langue.":"\nReply in "+LANG_EN[lang()]+" unless the user writes in another language.");
 }
 function actionTools(){
   function note(s){ui.actions.push(s);}
@@ -2587,7 +2606,7 @@ function actionTools(){
       if(qs.length<2)throw new Error("need at least 2 valid questions");ui.newQuiz={title:String(i.title||"Quiz").slice(0,60),qs:qs};note(L("Quiz prêt : ","Quiz ready: ")+qs.length+" questions");ui.links.push({kind:"quiz",label:L("Lancer le quiz","Start the quiz")});return "ok";}},
    {name:"get_time",description:"Returns the current date and time on the student's device.",
     execute:function(){var d=new Date(),tz="";try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone;}catch(e){}
-      return {date:d.toLocaleDateString(lang()==="en"?"en-GB":"fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"}),time:d.toLocaleTimeString(lang()==="en"?"en-GB":"fr-FR",{hour:"2-digit",minute:"2-digit"}),timezone:tz};}},
+      return {date:d.toLocaleDateString(LOC[lang()],{weekday:"long",day:"numeric",month:"long",year:"numeric"}),time:d.toLocaleTimeString(LOC[lang()],{hour:"2-digit",minute:"2-digit"}),timezone:tz};}},
    {name:"create_pdf",description:"Creates a downloadable PDF document (revision sheet, course, cover letter, CV, report, summary). Write the complete content yourself in simple Markdown: # and ## headings, - bullet points, **bold**. Add real diagrams with diagrams (steps or parts) and place each one with a line [[diagram 1]], [[diagram 2]]… You CAN also add real photos (free-licence pictures from Wikimedia Commons, credited automatically) with photos: give each a precise search in English (e.g. 'human heart anatomy diagram', 'Dakar Grand Mosque') and a short French caption, and place each one with a line [[photo 1]], [[photo 2]]… (4 photos max). When the student asks for real images or photos, use photos. A download button appears under your answer.",
     inputSchema:{type:"object",properties:{title:{type:"string"},content:{type:"string"},photos:{type:"array",items:{type:"object",properties:{search:{type:"string",description:"precise search words in English for Wikimedia Commons"},caption:{type:"string",description:"short caption in the student's language"}},required:["search"]}},diagrams:{type:"array",items:{type:"object",properties:{title:{type:"string"},kind:{type:"string",enum:["steps","parts"],description:"steps = steps or cycle linked by arrows; parts = a central element and its parts"},center:{type:"string",description:"parts only: the central element"},labels:{type:"array",items:{type:"string"},description:"2 to 8 short labels (6 words max)"}},required:["kind","labels"]}}},required:["title","content"]},
     execute:function(i){var t=String(i.title||"").trim().slice(0,90),c=String(i.content||"").trim().slice(0,20000);if(!t||c.length<20)throw new Error("title and content are required");
@@ -3089,7 +3108,7 @@ async function makePdf(f){
   band(true);
   doc.setTextColor(254,240,213);doc.setFont("helvetica","bold");doc.setFontSize(19);
   var tl=doc.splitTextToSize(pdfTxt(f.title),maxW).slice(0,2);doc.text(tl,M,17);
-  doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text("My Futur · B.AI · "+new Date().toLocaleDateString(lang()==="en"?"en-GB":"fr-FR",{day:"numeric",month:"long",year:"numeric"}),M,36);
+  doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text("My Futur · B.AI · "+new Date().toLocaleDateString(LOC[lang()],{day:"numeric",month:"long",year:"numeric"}),M,36);
   y=54;doc.setTextColor(1,47,73);
   var dg=f.diagrams||[],used={};
   function newPage(){page();return y;}
@@ -3175,7 +3194,7 @@ async function makeSlides(f){
     await Promise.all(f.slides.map(function(d,i){if(!d.photo)return null;return fetch("/api/photo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q:d.photo})}).then(function(r){return r.json();}).then(function(j){if(j&&j.ok)pics[i]=j;}).catch(function(){});}));}
   var P=new window.PptxGenJS();P.layout="LAYOUT_WIDE";P.title=cleanTxt(f.title);
   var NAVY="012F49",CREAM="FEF0D5",RED="C11020",GREY="5A6B78",FONT="Arial",title=cleanTxt(f.title).replace(/\*\*/g,"").trim()||L("Présentation","Presentation"),credits=[],
-    when=new Date().toLocaleDateString(lang()==="en"?"en-GB":"fr-FR",{day:"numeric",month:"long",year:"numeric"});
+    when=new Date().toLocaleDateString(LOC[lang()],{day:"numeric",month:"long",year:"numeric"});
   /* **gras** dans un point -> morceaux de texte */
   function runsOf(t){var out=[],re=/\*\*([^*]+)\*\*/g,last=0,m;t=cleanTxt(t);
     while((m=re.exec(t))){if(m.index>last)out.push({text:t.slice(last,m.index),options:{}});out.push({text:m[1],options:{bold:true}});last=re.lastIndex;}
@@ -3499,9 +3518,9 @@ var TQL={
 };
 var TQ=[];
 (function(){var i;for(i=0;i<3;i++)Object.keys(TQL).forEach(function(k){TQ.push([k,TQL[k][i]]);});})();
-function tName(k){return lang()==="en"?TYPES[k].en[0]:TYPES[k].n;}
-function tDesc(k){return lang()==="en"?TYPES[k].en[1]:TYPES[k].d;}
-function tFields(k){return lang()==="en"?TYPES[k].en[2]:TYPES[k].f;}
+function tName(k){return L(TYPES[k].n,TYPES[k].en[0]);}
+function tDesc(k){return L(TYPES[k].d,TYPES[k].en[1]);}
+function tFields(k){return L(TYPES[k].f,TYPES[k].en[2]);}
 function topTypes(){
   if(!S.test)return [];
   var sc=S.test.scores;
