@@ -255,7 +255,7 @@ async function go(id,lvl){if(busy)return;st.scn=id;save();var my=++gen;select(nu
   cur.lvl=lvl!=null?lvl:0;if(cur.levels&&cur.levels[cur.lvl]){cur.lvlName=cur.levels[cur.lvl].name;if(id!=="corps"||lvl)cur.levels[cur.lvl].go();}
   panel();dirty=true;}
 function addJs(u){return new Promise(function(ok,ko){var s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=ko;document.head.appendChild(s);});}
-var smod=null;function scenesMod(){return smod||(smod=(window.MFLab3DScenes?Promise.resolve():addJs("js/lab3d_scenes.js?v=53")).then(function(){return window.MFLab3DMore?0:addJs("js/lab3d_more.js?v=53");}).then(function(){var m=window.MFLab3DScenes(T);if(window.MFLab3DMore)window.MFLab3DMore(T,m);return m;}).catch(function(){smod=null;throw 0;}));}
+var smod=null;function scenesMod(){return smod||(smod=(window.MFLab3DScenes?Promise.resolve():addJs("js/lab3d_scenes.js?v=54")).then(function(){return window.MFLab3DMore?0:addJs("js/lab3d_more.js?v=54");}).then(function(){var m=window.MFLab3DScenes(T);if(window.MFLab3DMore)window.MFLab3DMore(T,m);return m;}).catch(function(){smod=null;throw 0;}));}
 function disposeTree(o){o.traverse(function(m){if(m.isMesh){if(!m.userData.shared&&m.geometry)m.geometry.dispose();var ms=Array.isArray(m.material)?m.material:[m.material];ms.forEach(function(x){if(x&&!x.userData.shared){["map","roughnessMap","bumpMap"].forEach(function(k){if(x[k]&&x[k].userData.tx)x[k].dispose();else if(x[k]&&!x[k].userData.shared)x[k].dispose();});x.dispose();}});}});}
 
 /* ------------------------------------------------------------ boucle de rendu (s'arrête quand rien ne bouge) */
@@ -281,7 +281,7 @@ var mkBusy=false;
 async function create(desc){if(mkBusy||busy)return;var s;try{s=window.claude&&await window.claude.use("sample");}catch(e){}if(!s){toast(L("B.AI n'est pas disponible.","B.AI isn't available."));return;}
   var mod;try{mod=await scenesMod();}catch(e){toast(L("Vérifie ta connexion.","Check your connection."));return;}
   mkBusy=true;panel();status(L("B.AI construit ta maquette…","B.AI is building your model…"));
-  try{var r=await s("Besoin de l'étudiant : "+desc+"\nNiveau : "+((S.profile&&S.profile.level)||"lycée / université")+".",{system:mod.SPEC_PROMPT+langLine()});
+  try{var r=await s("Besoin de l'étudiant : "+desc+"\nNiveau : "+((S.profile&&S.profile.level)||"lycée / université")+".",{system:mod.SPEC_PROMPT+langLine(),task:"model3d"});
     var spec=mod.parseSpec(String(r&&r.text||""));
     if(!spec){toast(L("B.AI n'a pas réussi cette maquette. Reformule ta demande plus simplement.","B.AI couldn't build that model. Try a simpler request."));}
     else{var a=persoList();a.unshift({t:spec.titre,s:spec,q:desc.slice(0,200),d:Date.now()});if(persoSave(a)){st.pm=0;save();mkBusy=false;status("");await go("perso");toast(L("Maquette créée et enregistrée sur cet appareil.","Model created and saved on this device."));return;}}}
