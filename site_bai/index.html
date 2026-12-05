@@ -334,7 +334,7 @@ function side(){
     h+='<div class="ci'+(c.id===conv.id?" on":"")+'"><button class="t" data-open="'+esc(c.id)+'"'+(c.id===conv.id?' aria-current="page"':'')+'>'+esc(c.titre||"Discussion")+'</button><button class="ib more" data-more="'+esc(c.id)+'" aria-label="Options de la discussion" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#i-dots"/></svg></button></div>';});
   $("#convs").innerHTML=h||'<div class="grp" style="text-transform:none;letter-spacing:0">'+(q?"Aucun résultat.":"Tes discussions s'afficheront ici.")+'</div>';
   var nm=(ST.name||"").trim();$("#av").textContent=(nm||"B").charAt(0).toUpperCase();$("#me-name").textContent=nm||"Toi";
-  var tok=store("bai.jeton");$("#me-plan").textContent=tok?"Propriétaire · illimité":(ST.plan||"Gratuit");
+  var tok=jeton();$("#me-plan").textContent=tok?"Propriétaire · illimité":cle()&&CLE_OK?"Propriétaire · toucher pour Face ID":(ST.plan||"Gratuit");
   var m=$("#meter");if(!tok&&ST.pct!=null){m.hidden=false;m.firstChild.style.width=Math.max(2,ST.pct)+"%";}else m.hidden=true;
 }
 $("#find").addEventListener("input",side);
@@ -438,7 +438,7 @@ async function send(text,regen){
     pending={photo:null,doc:null};$("#q").value="";grow();
   }
   conv.t=Date.now();conv.msgs.forEach(function(m){delete m.sugg;});
-  var body={action:"chat",device:dev(),messages:apiMsgs(photo),memoire:conv.memoire||[],doc:conv.doc||"",doc_nom:conv.doc_nom||"",prof:!!ST.prof,reflechir:!!ST.deep,creativite:ST.crea,jeton:store("bai.jeton")||""};
+  var body={action:"chat",device:dev(),messages:apiMsgs(photo),memoire:conv.memoire||[],doc:conv.doc||"",doc_nom:conv.doc_nom||"",prof:!!ST.prof,reflechir:!!ST.deep,creativite:ST.crea,jeton:jeton()||""};
   var m={role:"assistant",content:""};conv.msgs.push(m);render();bottom(true);
   var el=$("#fil").querySelector(".msg.a:last-of-type"),bub=el.querySelector(".bub");el.classList.add("busy");
   el.querySelector(".act")&&el.querySelector(".act").remove();
@@ -460,6 +460,7 @@ async function send(text,regen){
       m.pieces=fin.pieces||[];m.sugg=fin.suggestions||[];m.etapes=(fin.etapes||[]).length>1?fin.etapes:null;
       m.sources=(fin.sources||[]).filter(function(s){return m.content.indexOf("["+s.n+"]")>=0;});
       if(Array.isArray(fin.memoire))conv.memoire=fin.memoire;
+      if(fin.proprio===false&&store("bai.jeton")){store("bai.jeton",null);}
       if(fin.quota){ST.pct=fin.quota.pct_left;ST.plan=(fin.quota.pro?"Pro":"Gratuit")+(fin.quota.pct_left!=null?" · "+Math.round(fin.quota.pct_left)+" % du crédit":"");}
       if(!m.content)m.content=m.pieces.length?"Voilà !":"Je n'ai pas de réponse cette fois. Tu peux reformuler ?";
     }else if(!m.content){m.content="La réponse a été coupée. Réessaie.";m.err=1;}
@@ -515,19 +516,57 @@ $("#file").addEventListener("change",function(){
 });
 
 /* ---------- réglages ---------- */
+/* ---------- mode propriétaire : mot de passe une fois, puis Face ID / empreinte ---------- */
+function b64u(buf){var b=new Uint8Array(buf),s="";for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function b64uDec(t){t=t.replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";var s=atob(t),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
+function jeton(){var j=store("bai.jeton");if(j&&+(j.split(".")[0])*1000<Date.now()){store("bai.jeton",null);j=null;}return j;}
+function cle(){try{return JSON.parse(store("bai.cle")||"null");}catch(e){return null;}}
+var CLE_OK=!!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext);
+async function post(o){var r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)});var j={};try{j=await r.json();}catch(e){}j._s=r.status;return j;}
+async function cleCreer(){
+  var d=await post({action:"defi"});if(!d.defi)throw 0;
+  var c=await navigator.credentials.create({publicKey:{challenge:new TextEncoder().encode(d.defi),rp:{name:"B.AI",id:location.hostname},
+    user:{id:crypto.getRandomValues(new Uint8Array(16)),name:"proprietaire",displayName:"Propriétaire B.AI"},
+    pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257},{type:"public-key",alg:-8}],
+    authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"preferred"},timeout:60000,attestation:"none"}});
+  var r=c.response,pub=r.getPublicKey&&r.getPublicKey(),alg=r.getPublicKeyAlgorithm&&r.getPublicKeyAlgorithm();
+  if(!pub)throw "vieux";
+  var j=await post({action:"cle_enreg",jeton:jeton(),id:c.id,pub:b64u(pub),alg:alg,client:b64u(r.clientDataJSON)});
+  if(!j.cert)throw 0;
+  store("bai.cle",JSON.stringify({id:c.id,pub:b64u(pub),alg:alg,cert:j.cert}));
+}
+async function cleConnexion(){
+  var k=cle();if(!k)throw 0;var d=await post({action:"defi"});if(!d.defi)throw 0;
+  var a=await navigator.credentials.get({publicKey:{challenge:new TextEncoder().encode(d.defi),rpId:location.hostname,allowCredentials:[{type:"public-key",id:b64uDec(k.id)}],userVerification:"required",timeout:60000}});
+  var r=a.response,j=await post({action:"cle_connexion",id:k.id,pub:k.pub,alg:k.alg,cert:k.cert,client:b64u(r.clientDataJSON),auth:b64u(r.authenticatorData),sig:b64u(r.signature)});
+  if(!j.jeton)throw "refus";
+  store("bai.jeton",j.jeton);
+}
 function setDlg(){
   $("#s-name").value=ST.name||"";
   document.querySelectorAll("#s-theme button").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-v")===ST.theme));});
   $("#s-crea").value=ST.crea;
-  var tok=store("bai.jeton"),box=$("#s-owner");
-  box.innerHTML=tok?'<div class="row"><span style="flex:1;font-size:.88rem">✅ Actif sur cet appareil</span><button class="chip" id="p-out">Quitter</button></div>':
-    '<div class="row"><label for="pw" class="sr">Mot de passe propriétaire</label><input type="password" id="pw" placeholder="Mot de passe" autocomplete="current-password"><button class="pbtn" id="p-ok">Valider</button></div><small id="p-msg" style="display:block;margin-top:6px;color:var(--mute)"></small>';
-  var ok=$("#p-ok");if(ok)ok.onclick=async function(){var v=$("#pw").value;if(!v)return;$("#p-msg").textContent="Vérification…";
-    try{var r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"proprio",pass:v})});var j=await r.json();
-      if(j.ok&&j.jeton){store("bai.jeton",j.jeton);setDlg();side();}else $("#p-msg").textContent=r.status===429?"Trop d'essais. Réessaie dans 15 minutes.":"Mot de passe refusé.";}catch(e){$("#p-msg").textContent="Connexion impossible.";}};
+  var tok=jeton(),k=cle(),box=$("#s-owner"),h="";
+  if(tok){
+    h='<div class="row"><span style="flex:1;font-size:.88rem">✅ Actif sur cet appareil</span><button class="chip" id="p-out">Quitter</button></div>';
+    if(CLE_OK)h+=k?'<div class="row" style="margin-top:10px"><span style="flex:1;font-size:.85rem;color:var(--ink2)">Face ID / empreinte activé : plus besoin du mot de passe ici.</span><button class="chip" id="k-off">Retirer</button></div>'
+      :'<button class="pbtn" id="k-on" style="margin-top:10px;width:100%">Activer Face ID / empreinte</button><small style="display:block;margin-top:6px;color:var(--mute)">Ensuite, ton visage ou ton doigt suffit pour revenir en mode propriétaire.</small>';
+  }else{
+    if(k&&CLE_OK)h+='<button class="pbtn" id="k-go" style="width:100%;margin-bottom:10px">Déverrouiller avec Face ID</button>';
+    h+='<div class="row"><label for="pw" class="sr">Mot de passe propriétaire</label><input type="password" id="pw" placeholder="'+(k?"Ou le mot de passe":"Mot de passe")+'" autocomplete="current-password"><button class="pbtn" id="p-ok">Valider</button></div>';
+  }
+  box.innerHTML=h+'<small id="p-msg" role="status" style="display:block;margin-top:6px;color:var(--mute)"></small>';
+  var msg=function(t){$("#p-msg").textContent=t;};
+  var ok=$("#p-ok");if(ok)ok.onclick=async function(){var v=$("#pw").value;if(!v)return;msg("Vérification…");
+    try{var j=await post({action:"proprio",pass:v});
+      if(j.jeton){store("bai.jeton",j.jeton);setDlg();side();if(CLE_OK&&!cle())msg("Tu peux maintenant activer Face ID.");}else msg(j._s===429?"Trop d'essais. Réessaie dans 15 minutes.":"Mot de passe refusé.");}catch(e){msg("Connexion impossible.");}};
   var out=$("#p-out");if(out)out.onclick=function(){store("bai.jeton",null);setDlg();side();};
+  var on=$("#k-on");if(on)on.onclick=async function(){msg("Regarde ton téléphone…");try{await cleCreer();setDlg();msg("Face ID activé ✓");}catch(e){msg(e==="vieux"?"Ce navigateur est trop ancien pour Face ID.":"Activation annulée.");}};
+  var off=$("#k-off");if(off)off.onclick=function(){store("bai.cle",null);setDlg();};
+  var go=$("#k-go");if(go)go.onclick=ownerFaceId;
 }
-$("#b-me").onclick=function(){setDlg();$("#d-set").showModal();};
+async function ownerFaceId(){try{var m=$("#p-msg");if(m)m.textContent="Regarde ton téléphone…";await cleConnexion();setDlg();side();var m2=$("#p-msg");if(m2)m2.textContent="Mode propriétaire actif ✓";}catch(e){var m3=$("#p-msg");if(m3)m3.textContent=e==="refus"?"Clé refusée : reconnecte-toi avec le mot de passe.":"Face ID annulé.";}}
+$("#b-me").onclick=function(){setDlg();$("#d-set").showModal();if(!jeton()&&cle()&&CLE_OK)ownerFaceId();};
 $("#s-name").addEventListener("change",function(){ST.name=this.value.trim().slice(0,30);save();render();});
 $("#s-theme").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;ST.theme=b.getAttribute("data-v");theme();save();setDlg();});
 $("#s-crea").addEventListener("change",function(){ST.crea=parseFloat(this.value)||0.7;save();});

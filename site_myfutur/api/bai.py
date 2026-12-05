@@ -75,6 +75,70 @@ def _jeton_valide(j: str) -> bool:
     return bool(_cle_serveur()) and exp > time.time() and hmac.compare_digest(_signer(exp), str(j))
 
 
+# ---------------------------------------------------------------- clé d'accès (Face ID, empreinte) sans base de données
+# Le téléphone garde la clé privée (déverrouillée par Face ID). Le serveur signe un « certificat » (HMAC) qui
+# lie la clé publique au propriétaire ; à chaque connexion il vérifie la signature du téléphone puis rend un jeton.
+_ORIGINES_CLE = re.compile(r"^https://(bai(-[a-z0-9-]+)?\.vercel\.app|myfutur\.vercel\.app)$")
+
+
+def _b64d(t: str) -> bytes:
+    t = str(t or "")
+    return base64.urlsafe_b64decode(t + "=" * (-len(t) % 4))
+
+
+def _hm(msg: str) -> str:
+    return hmac.new(_cle_serveur().encode(), msg.encode(), hashlib.sha256).hexdigest()
+
+
+def _defi() -> str:
+    ts = int(time.time())
+    return f"{ts}.{_hm(f'defi|{ts}')[:32]}"
+
+
+def _defi_ok(d: str) -> bool:
+    try:
+        ts = int(str(d).split(".", 1)[0])
+    except Exception:
+        return False
+    return 0 <= time.time() - ts <= 180 and hmac.compare_digest(f"{ts}.{_hm(f'defi|{ts}')[:32]}", str(d))
+
+
+def _client_ok(client_b64: str, genre: str):
+    """Vérifie clientDataJSON ; rend (hôte, octets bruts) ou None."""
+    try:
+        brut = _b64d(client_b64)
+        cd = json.loads(brut)
+        defi = _b64d(cd.get("challenge", "")).decode()
+    except Exception:
+        return None
+    origine = str(cd.get("origin", ""))
+    if cd.get("type") != genre or not _defi_ok(defi) or not _ORIGINES_CLE.match(origine):
+        return None
+    return origine.split("://", 1)[1].split(":", 1)[0], brut
+
+
+def _cert(hote: str, cid: str, pub: bytes, alg: int) -> str:
+    return _hm(f"cle|{hote}|{cid}|{hashlib.sha256(pub).hexdigest()}|{alg}")[:48]
+
+
+def _verifier_signature(pub_der: bytes, alg: int, donnees: bytes, sig: bytes) -> bool:
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec, padding
+    try:
+        cle = serialization.load_der_public_key(pub_der)
+        if alg == -7:
+            cle.verify(sig, donnees, ec.ECDSA(hashes.SHA256()))
+        elif alg == -257:
+            cle.verify(sig, donnees, padding.PKCS1v15(), hashes.SHA256())
+        elif alg == -8:
+            cle.verify(sig, donnees)
+        else:
+            return False
+        return True
+    except Exception:
+        return False
+
+
 # ---------------------------------------------------------------- contrôle des messages reçus
 def _messages_propres(msgs) -> list | None:
     if not isinstance(msgs, list) or not msgs or len(msgs) > 40:
@@ -159,6 +223,12 @@ class handler(BaseHTTPRequestHandler):
         action = b.get("action")
         if action == "proprio":
             return self._proprio(b)
+        if action == "defi":
+            return self._json(200, {"ok": bool(_cle_serveur()), "defi": _defi()})
+        if action == "cle_enreg":
+            return self._cle_enreg(b)
+        if action == "cle_connexion":
+            return self._cle_connexion(b)
         if action == "doc":
             return self._doc(b)
         if action == "chat":
@@ -177,6 +247,46 @@ class handler(BaseHTTPRequestHandler):
         if r.get("reason") == "locked":
             return self._json(429, {"ok": False, "erreur": "bloque"})
         if not r.get("ok") or r.get("reason") == "no_db":
+            return self._json(401, {"ok": False, "erreur": "refuse"})
+        return self._json(200, {"ok": True, "jeton": _signer(int(time.time()) + 30 * 86400)})
+
+    # -------------------------------------------------------------- Face ID : enregistrer la clé (propriétaire déjà connecté)
+    def _cle_enreg(self, b: dict):
+        if not _jeton_valide(b.get("jeton", "")):
+            return self._json(401, {"ok": False, "erreur": "refuse"})
+        c = _client_ok(b.get("client", ""), "webauthn.create")
+        cid = str(b.get("id", ""))[:300]
+        try:
+            alg = int(b.get("alg"))
+            pub = _b64d(b.get("pub", ""))
+            from cryptography.hazmat.primitives import serialization
+            serialization.load_der_public_key(pub)
+        except Exception:
+            return self._json(400, {"ok": False, "erreur": "cle"})
+        if not c or not cid or alg not in (-7, -257, -8) or len(pub) > 1000:
+            return self._json(400, {"ok": False, "erreur": "cle"})
+        return self._json(200, {"ok": True, "cert": _cert(c[0], cid, pub, alg)})
+
+    # -------------------------------------------------------------- Face ID : connexion → nouveau jeton 30 jours
+    def _cle_connexion(self, b: dict):
+        c = _client_ok(b.get("client", ""), "webauthn.get")
+        try:
+            cid = str(b.get("id", ""))[:300]
+            alg = int(b.get("alg"))
+            pub = _b64d(b.get("pub", ""))
+            auth = _b64d(b.get("auth", ""))
+            sig = _b64d(b.get("sig", ""))
+        except Exception:
+            return self._json(400, {"ok": False, "erreur": "cle"})
+        if not c or len(auth) < 37:
+            return self._json(401, {"ok": False, "erreur": "refuse"})
+        hote, brut = c
+        if not hmac.compare_digest(_cert(hote, cid, pub, alg), str(b.get("cert", ""))):
+            return self._json(401, {"ok": False, "erreur": "refuse"})
+        # l'empreinte du site doit correspondre, et l'élève doit avoir été vérifié (Face ID / code du téléphone)
+        if auth[:32] != hashlib.sha256(hote.encode()).digest() or (auth[32] & 0x05) != 0x05:
+            return self._json(401, {"ok": False, "erreur": "refuse"})
+        if not _verifier_signature(pub, alg, auth + hashlib.sha256(brut).digest(), sig):
             return self._json(401, {"ok": False, "erreur": "refuse"})
         return self._json(200, {"ok": True, "jeton": _signer(int(time.time()) + 30 * 86400)})
 
